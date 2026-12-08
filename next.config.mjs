@@ -33,15 +33,10 @@ const nextConfig = {
 	outputFileTracingRoot: path.join(__dirname),
 	async redirects() {
 		return [
-			{
-				source: '/portfolio/brand-private',
-				destination: '/portfolio/lepizzapie',
-				permanent: true
-			}
+			{ source: '/portfolio/brand-private', destination: '/portfolio/lepizzapie', permanent: true },
+			{ source: '/markword', destination: 'https://markword.blahmonster.com', permanent: true },
+			{ source: '/markword/:path*', destination: 'https://markword.blahmonster.com', permanent: true }
 		];
-	},
-	async rewrites() {
-		return [{ source: '/markword', destination: '/markword/index.html' }];
 	},
 	async headers() {
 		return [

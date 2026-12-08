@@ -13,7 +13,7 @@ const work: Work[] = [
 	{ num: '001', name: 'Hank', tag: 'Mac App · 2026', href: '/portfolio/hank' },
 	{ num: '002', name: 'Keepset', tag: 'Web · 2026', href: 'https://keepset.io', external: true },
 	{ num: '003', name: 'TapClick', tag: 'iOS & Watch · 2026', href: '/portfolio/tapclick' },
-	{ num: '004', name: 'Markword', tag: 'Web Game · 2026', href: '/portfolio/markword' },
+	{ num: '004', name: 'Markword ↗', tag: 'Web Game · 2026', href: 'https://markword.blahmonster.com', external: true },
 	{ num: '005', name: 'Editorial Spots', tag: 'Illustration · 2024' },
 	{ num: '006', name: 'Brand Identity', tag: 'Branding · 2024', href: '/portfolio/lepizzapie' },
 	{
