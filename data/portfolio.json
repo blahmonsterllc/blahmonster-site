@@ -46,7 +46,7 @@
 		"num": "005",
 		"title": "Wordcrossing",
 		"slug": "wordcrossing",
-		"description": "A daily crossword inked onto a notebook page. Everyone gets the same puzzle each day, timed and ranked. It grows through the week: a 5×5 with easy clues on Monday, a 7×7 midweek, and a 9×9 with tricky clues at the weekend.\n\nThe grids come from my own crossword engine, filled from a dictionary of about 24,000 clued words, with a theme in every puzzle. Plays in the browser on any phone.",
+		"description": "A daily crossword dressed as road signs: words crossing ahead. Everyone gets the same puzzle each day, timed and ranked. It grows through the week, from a quick 5×5 on Monday to a 9×9 at the weekend, with familiar words and fair clues.\n\nThe grids come from my own crossword engine, filled from a dictionary of about 24,000 clued words, with a theme in every puzzle. Plays in the browser on any phone.",
 		"category": "Web Game",
 		"year": 2026,
 		"url": "https://wordcrossing.blahmonster.com"
