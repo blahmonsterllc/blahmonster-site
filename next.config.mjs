@@ -35,7 +35,9 @@ const nextConfig = {
 		return [
 			{ source: '/portfolio/brand-private', destination: '/portfolio/lepizzapie', permanent: true },
 			{ source: '/markword', destination: 'https://markword.blahmonster.com', permanent: true },
-			{ source: '/markword/:path*', destination: 'https://markword.blahmonster.com', permanent: true }
+			{ source: '/markword/:path*', destination: 'https://markword.blahmonster.com', permanent: true },
+			{ source: '/wordcrossing', destination: 'https://wordcrossing.blahmonster.com', permanent: true },
+			{ source: '/wordcrossing/:path*', destination: 'https://wordcrossing.blahmonster.com', permanent: true }
 		];
 	},
 	async headers() {

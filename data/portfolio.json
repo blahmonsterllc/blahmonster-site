@@ -42,8 +42,18 @@
 		"url": "https://markword.blahmonster.com"
 	},
 	{
-		"id": "editorial-spots",
+		"id": "wordcrossing",
 		"num": "005",
+		"title": "Wordcrossing",
+		"slug": "wordcrossing",
+		"description": "A daily crossword inked onto a notebook page. Everyone gets the same puzzle each day, timed and ranked. It grows through the week: a 5×5 with easy clues on Monday, a 7×7 midweek, and a 9×9 with tricky clues at the weekend.\n\nThe grids come from my own crossword engine, filled from a dictionary of about 24,000 clued words, with a theme in every puzzle. Plays in the browser on any phone.",
+		"category": "Web Game",
+		"year": 2026,
+		"url": "https://wordcrossing.blahmonster.com"
+	},
+	{
+		"id": "editorial-spots",
+		"num": "006",
 		"title": "Editorial Spots",
 		"slug": "editorial-spots",
 		"description": "A collection of editorial illustration commissions. Pen, ink, iPad. Mostly black and white.",
@@ -52,7 +62,7 @@
 	},
 	{
 		"id": "lepizzapie",
-		"num": "006",
+		"num": "007",
 		"title": "Brand Identity",
 		"slug": "lepizzapie",
 		"description": "I developed this Buddha graphic for a friend's pizza catering business — a hand-drawn mascot mark for menus, stickers, and pop-ups.",
@@ -63,7 +73,7 @@
 	},
 	{
 		"id": "coloring-book",
-		"num": "007",
+		"num": "008",
 		"title": "Amazing Monster Coloring Book Vol 1",
 		"slug": "coloring-book-vol-1",
 		"description": "A book of monsters to color. Published March 2023. Available on Amazon.",
