@@ -40,6 +40,9 @@ const nextConfig = {
 			}
 		];
 	},
+	async rewrites() {
+		return [{ source: '/markword', destination: '/markword/index.html' }];
+	},
 	async headers() {
 		return [
 			{ source: '/admin', headers: adminSecurityHeaders },

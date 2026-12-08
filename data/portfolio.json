@@ -32,8 +32,18 @@
 		"url": "https://apps.apple.com/us/app/tapclick-metronome-watch/id6767588626"
 	},
 	{
-		"id": "editorial-spots",
+		"id": "markword",
 		"num": "004",
+		"title": "Markword",
+		"slug": "markword",
+		"description": "A word search you play like a highlighter on a notebook page. Drag your finger across the letters in any straight line, and the game checks what you marked against a 190,000-word dictionary. The hidden theme words score big, but any real word you find counts too.\n\nFive themes, hints, and a running best score. Plays in the browser on any phone.",
+		"category": "Web Game",
+		"year": 2026,
+		"url": "https://markword.blahmonster.com"
+	},
+	{
+		"id": "editorial-spots",
+		"num": "005",
 		"title": "Editorial Spots",
 		"slug": "editorial-spots",
 		"description": "A collection of editorial illustration commissions. Pen, ink, iPad. Mostly black and white.",
@@ -42,7 +52,7 @@
 	},
 	{
 		"id": "lepizzapie",
-		"num": "005",
+		"num": "006",
 		"title": "Brand Identity",
 		"slug": "lepizzapie",
 		"description": "I developed this Buddha graphic for a friend's pizza catering business — a hand-drawn mascot mark for menus, stickers, and pop-ups.",
@@ -53,7 +63,7 @@
 	},
 	{
 		"id": "coloring-book",
-		"num": "006",
+		"num": "007",
 		"title": "Amazing Monster Coloring Book Vol 1",
 		"slug": "coloring-book-vol-1",
 		"description": "A book of monsters to color. Published March 2023. Available on Amazon.",
