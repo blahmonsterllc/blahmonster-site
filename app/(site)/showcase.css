@@ -120,24 +120,6 @@ section[id] {
 }
 
 /* ---------- Hero ---------- */
-.hero-tag {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	flex-wrap: wrap;
-}
-
-.hero-pill {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding: 4px 10px;
-	border: 1px solid var(--ink);
-	border-radius: 999px;
-	color: var(--ink);
-	letter-spacing: 0.08em;
-}
-
 .hero-title {
 	perspective: 600px;
 }

@@ -117,12 +117,7 @@ export default async function HomePage() {
 	return (
 		<>
 			<section className="hero">
-				<div className="hero-tag">
-					<span className="hero-pill">
-						<span className="status-dot" /> Now shipping
-					</span>
-					Art &amp; Software Studio
-				</div>
+				<div className="hero-tag">Art &amp; Software Studio</div>
 				<h1 className="hero-title" aria-label="Blah Monster">
 					<span aria-hidden="true">
 						<Letters text="Blah" />
