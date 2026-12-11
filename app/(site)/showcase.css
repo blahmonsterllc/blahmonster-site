@@ -254,11 +254,10 @@ section[id] {
 .game-card {
 	--rx: 0deg;
 	--ry: 0deg;
-	box-shadow: 4px 4px 0 var(--ink);
-	transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+	--lift: 0px;
+	transform: perspective(900px) translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
 	transition:
 		transform 0.35s var(--ease-out),
-		box-shadow 0.35s var(--ease-out),
 		opacity 0.8s var(--ease-out) var(--stagger, 0ms);
 }
 
@@ -267,21 +266,18 @@ section[id] {
 }
 
 .js-motion .game-card[data-reveal].is-in {
-	transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+	transform: perspective(900px) translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
 	transition:
 		transform 0.9s var(--ease-out) var(--stagger, 0ms),
-		box-shadow 0.35s var(--ease-out),
 		opacity 0.8s var(--ease-out) var(--stagger, 0ms);
 }
 
 .js-motion .game-card[data-reveal].is-in:hover {
-	transition:
-		transform 0.12s linear,
-		box-shadow 0.35s var(--ease-out);
+	transition: transform 0.12s linear;
 }
 
 .game-card:hover {
-	box-shadow: 8px 10px 0 var(--ink);
+	--lift: -4px;
 	background: #fff;
 	color: var(--ink);
 }
@@ -551,8 +547,7 @@ section[id] {
 	border-radius: 10px;
 	box-shadow:
 		inset 0 0 0 3px #111,
-		0 0 0 2px var(--sign),
-		0 8px 18px rgba(0, 0, 0, 0.45);
+		0 0 0 2px var(--sign);
 	transform: rotate(-3deg);
 }
 
@@ -639,11 +634,27 @@ section[id] {
 	}
 }
 
-/* Chain Crew: capsule links joined by rings, filling with gold */
+/* Chain Crew: capsule links joined by interlocking rings, filling with gold.
+   Everything is sized from --L (one link's height), which follows the card's
+   size through container units, so the chain keeps its proportions from a
+   narrow phone up to a wide desktop card. */
+.game-screen {
+	container-type: size;
+}
+
 .pv-chaincrew {
+	--L: 21px;
+	--ring: #4a5c88;
+	--link-bg: #18233f;
 	background: radial-gradient(circle at 50% 0%, #22325a, var(--navy) 70%);
 	align-content: center;
 	gap: 0;
+}
+
+@supports (height: 1cqh) {
+	.pv-chaincrew {
+		--L: min(10.2cqh, 7cqw);
+	}
 }
 
 .pv-cc-item {
@@ -652,34 +663,56 @@ section[id] {
 	align-items: center;
 }
 
+/* The gap between two links is a short piece of real chain: a ring facing
+   you hooked into the link above, and a ring seen edge-on hooked into the
+   link below, passing through it. Both tuck behind the capsules. */
 .pv-cc-rings {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	height: 10px;
-	justify-content: center;
+	position: relative;
+	width: calc(var(--L) * 0.6);
+	height: calc(var(--L) * 0.9);
+	z-index: 0;
 }
 
 .pv-cc-rings i {
-	width: 7px;
-	height: 7px;
-	border: 1.5px solid #3a4a70;
-	border-radius: 50%;
-	margin: -1.5px 0;
+	position: absolute;
+	left: 50%;
+	height: calc(var(--L) * 1.05);
+	border-radius: 999px;
 	animation: cc-ring 7s infinite;
 	animation-delay: calc(var(--i) * 0.7s);
 }
 
+.pv-cc-rings i:first-child {
+	top: calc(var(--L) * -0.3);
+	width: calc(var(--L) * 0.56);
+	margin-left: calc(var(--L) * -0.28);
+	border: max(2px, calc(var(--L) * 0.1)) solid var(--ring);
+}
+
+.pv-cc-rings i:last-child {
+	bottom: calc(var(--L) * -0.3);
+	width: max(4px, calc(var(--L) * 0.2));
+	margin-left: calc(max(4px, calc(var(--L) * 0.2)) / -2);
+	border: max(2px, calc(var(--L) * 0.1)) solid var(--ring);
+	background: var(--navy);
+}
+
 .pv-cc-link {
-	min-width: 96px;
-	padding: 2px 14px;
-	text-align: center;
-	font-size: 12px;
+	position: relative;
+	z-index: 1;
+	min-width: calc(var(--L) * 4.8);
+	height: var(--L);
+	padding: 0 calc(var(--L) * 0.7);
+	display: grid;
+	place-items: center;
+	font-size: calc(var(--L) * 0.52);
 	font-weight: 700;
 	letter-spacing: 0.14em;
+	line-height: 1;
 	color: #b7c3e0;
-	border: 1.5px solid #3a4a70;
+	border: max(1.5px, calc(var(--L) * 0.08)) solid var(--ring);
 	border-radius: 999px;
+	background-color: var(--link-bg);
 	background-image: linear-gradient(90deg, var(--gold), #ffd98a);
 	background-size: 0% 100%;
 	background-repeat: no-repeat;
@@ -715,7 +748,7 @@ section[id] {
 	100% {
 		background-size: 0% 100%;
 		color: #b7c3e0;
-		border-color: #3a4a70;
+		border-color: var(--ring);
 	}
 }
 
@@ -739,7 +772,7 @@ section[id] {
 @keyframes cc-ring {
 	0%,
 	4% {
-		border-color: #3a4a70;
+		border-color: var(--ring);
 	}
 	10%,
 	72% {
@@ -747,7 +780,7 @@ section[id] {
 	}
 	86%,
 	100% {
-		border-color: #3a4a70;
+		border-color: var(--ring);
 	}
 }
 
@@ -760,7 +793,6 @@ section[id] {
 	margin: 0 0 88px;
 	position: relative;
 	overflow: hidden;
-	box-shadow: 6px 6px 0 var(--ink);
 }
 
 .cephy::before {
@@ -803,7 +835,6 @@ section[id] {
 	width: 44px;
 	height: 44px;
 	border-radius: 11px;
-	box-shadow: 0 6px 20px rgba(94, 242, 194, 0.25);
 }
 
 .cephy-title {
