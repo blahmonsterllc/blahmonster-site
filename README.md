@@ -37,6 +37,9 @@ Set environment variables in Pages (see `.env.example`). Bind D1 as `DB` and R2 
 | What | Where |
 |------|--------|
 | Homepage copy & work list | `app/(site)/page.tsx` |
+| Game + Cephy links, ticker | `lib/showcase.ts` |
+| Animated game previews, Cephy radar | `components/site/GamePreviews.tsx` |
+| Scroll/hover motion (reveal, count-up, tilt) | `components/site/MotionRoot.tsx`, `app/(site)/showcase.css` |
 | Portfolio archive | `data/portfolio.json` |
 | Blog posts (fallback / seed) | `data/blog.json` |
 | TapClick privacy policy | `app/legal/tapclick-privacy/page.tsx` |

@@ -15,6 +15,9 @@ type PortfolioProject = {
 
 const projects = portfolioData as PortfolioProject[];
 
+// Projects whose showcase image is a square app icon rather than artwork.
+const ICON_PROJECTS = new Set(['tapclick', 'cephy', 'chaincrew']);
+
 export async function generateStaticParams() {
 	return projects.map((project) => ({
 		slug: project.slug
@@ -40,6 +43,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 		);
 	}
 
+	const isIcon = ICON_PROJECTS.has(project.slug);
+
 	return (
 		<article>
 			<div className="sec-num">/ {('num' in project && project.num) || 'project'}</div>
@@ -52,14 +57,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 			{project.image ? (
 				<div className="portfolio-showcase">
 					<figure
-						className={`portfolio-figure${project.slug === 'tapclick' ? ' portfolio-figure--icon' : ''}`}
+						className={`portfolio-figure${isIcon ? ` portfolio-figure--icon${project.slug === 'tapclick' ? '' : ' portfolio-figure--app'}` : ''}`}
 					>
 						{/* eslint-disable-next-line @next/next/no-img-element -- static portfolio asset */}
 						<img
 							src={project.image}
 							alt={project.imageAlt ?? project.title}
-							width={project.slug === 'tapclick' ? 280 : 560}
-							height={project.slug === 'tapclick' ? 186 : 690}
+							width={isIcon ? 280 : 560}
+							height={project.slug === 'tapclick' ? 186 : isIcon ? 280 : 690}
 						/>
 					</figure>
 					{project.description

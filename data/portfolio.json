@@ -52,8 +52,32 @@
 		"url": "https://wordcrossing.blahmonster.com"
 	},
 	{
-		"id": "editorial-spots",
+		"id": "cephy",
 		"num": "006",
+		"title": "Cephy",
+		"slug": "cephy",
+		"description": "A network monitor for the Mac: a Privacy Report for every app, not just your browser. See what each app sends and to whom, block tracking companies in every app, and get plain-English explanations for every connection. A Safari extension blocks trackers and strips tracking tags.\n\nRuns entirely on your Mac. $25 once.",
+		"category": "Mac App",
+		"year": 2026,
+		"image": "/portfolio/cephy-icon.png",
+		"imageAlt": "Cephy app icon",
+		"url": "https://cephy.blahmonster.com"
+	},
+	{
+		"id": "chaincrew",
+		"num": "007",
+		"title": "Chain Crew",
+		"slug": "chaincrew",
+		"description": "A daily word-chain game you play with your people. Each word joins the next to make a compound word or phrase: sun, flower, pot, hole, punch. Play on your own each day, compare with your crew, and solve bonus chains together live, each link turning the colour of whoever cracked it.\n\nBuilt for iPhone and Android, with a web version anyone in a group chat can join without installing a thing, and an iMessage app.",
+		"category": "Game",
+		"year": 2026,
+		"image": "/portfolio/chaincrew-icon.png",
+		"imageAlt": "Chain Crew app icon: two linked gold rings",
+		"url": "https://chaincrew.blahmonster.com"
+	},
+	{
+		"id": "editorial-spots",
+		"num": "008",
 		"title": "Editorial Spots",
 		"slug": "editorial-spots",
 		"description": "A collection of editorial illustration commissions. Pen, ink, iPad. Mostly black and white.",
@@ -62,7 +86,7 @@
 	},
 	{
 		"id": "lepizzapie",
-		"num": "007",
+		"num": "009",
 		"title": "Brand Identity",
 		"slug": "lepizzapie",
 		"description": "I developed this Buddha graphic for a friend's pizza catering business — a hand-drawn mascot mark for menus, stickers, and pop-ups.",
@@ -73,7 +97,7 @@
 	},
 	{
 		"id": "coloring-book",
-		"num": "008",
+		"num": "010",
 		"title": "Amazing Monster Coloring Book Vol 1",
 		"slug": "coloring-book-vol-1",
 		"description": "A book of monsters to color. Published March 2023. Available on Amazon.",

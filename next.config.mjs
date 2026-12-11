@@ -37,7 +37,9 @@ const nextConfig = {
 			{ source: '/markword', destination: 'https://markword.blahmonster.com', permanent: true },
 			{ source: '/markword/:path*', destination: 'https://markword.blahmonster.com', permanent: true },
 			{ source: '/wordcrossing', destination: 'https://wordcrossing.blahmonster.com', permanent: true },
-			{ source: '/wordcrossing/:path*', destination: 'https://wordcrossing.blahmonster.com', permanent: true }
+			{ source: '/wordcrossing/:path*', destination: 'https://wordcrossing.blahmonster.com', permanent: true },
+			{ source: '/chaincrew', destination: 'https://chaincrew.blahmonster.com', permanent: false },
+			{ source: '/cephy', destination: 'https://cephy.blahmonster.com', permanent: false }
 		];
 	},
 	async headers() {
