@@ -35,14 +35,15 @@ body {
 	color: var(--bg);
 }
 
-a {
+/* The editorial site (.ed) styles its own links. */
+a:not(.ed a) {
 	color: var(--ink);
 	text-decoration: underline;
 	text-underline-offset: 3px;
 	text-decoration-thickness: 1px;
 }
 
-a:hover {
+a:not(.ed a):hover {
 	background: var(--ink);
 	color: var(--bg);
 	text-decoration: none;

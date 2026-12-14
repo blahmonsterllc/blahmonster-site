@@ -10,6 +10,7 @@ import { usePathname } from 'next/navigation';
 //   [data-count]   counts up from 0 to its number when visible
 //   [data-tilt]    tilts toward the pointer and tracks a spotlight
 //   .scroll-progress  fills as the page scrolls
+//   html.is-scrolled  set once the page has scrolled (the nav's hairline)
 export default function MotionRoot() {
 	const pathname = usePathname();
 
@@ -89,6 +90,12 @@ export default function MotionRoot() {
 				window.removeEventListener('resize', onScroll);
 			});
 		}
+
+		// A hairline under the sticky nav once the page has scrolled.
+		const markScrolled = () => root.classList.toggle('is-scrolled', window.scrollY > 8);
+		markScrolled();
+		window.addEventListener('scroll', markScrolled, { passive: true });
+		cleanups.push(() => window.removeEventListener('scroll', markScrolled));
 
 		// Pointer tilt + spotlight
 		if (!reduce && window.matchMedia('(hover: hover)').matches) {

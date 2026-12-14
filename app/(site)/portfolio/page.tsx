@@ -1,5 +1,7 @@
 import fs from 'fs';
 import path from 'path';
+import { WorkTile } from '@/components/site/Editorial';
+import { projectMedia } from '@/components/site/projectMedia';
 
 type Project = {
 	id: string;
@@ -18,39 +20,52 @@ function getProjects(): Project[] {
 	return JSON.parse(fileContents);
 }
 
+/** The first sentence of a description, for a tile. */
+function firstSentence(text?: string): string | undefined {
+	if (!text) return undefined;
+	const match = text.match(/^.*?[.!?](\s|$)/);
+	return (match ? match[0] : text).trim();
+}
+
 export default function PortfolioPage() {
 	const projects = getProjects();
 
 	return (
-		<>
-			<section>
-				<div className="sec-num">/ archive</div>
-				<h2 className="sec-title">
-					Work <span className="meta">all projects</span>
-				</h2>
-				<ol className="work-list">
-					{projects.map((p, i) => (
-						<li key={p.id} className="work-row">
-							<span className="work-num">{p.num ?? String(i + 1).padStart(3, '0')}</span>
-							<span className="work-name">
-								<a href={p.url ?? `/portfolio/${p.slug}`}
-									target={p.url ? '_blank' : undefined}
-									rel={p.url ? 'noopener noreferrer' : undefined}
-								>
-									{p.title}
-									{p.url ? ' ↗' : ''}
-								</a>
-							</span>
-							<span className="work-tag">
-								{p.category} · {p.year}
-							</span>
-						</li>
-					))}
-				</ol>
-				<a href="/" className="more-link">
-					← Back to home
-				</a>
-			</section>
-		</>
+		<div className="wrap">
+			<header className="page-head">
+				<div className="kicker">
+					<span>Archive</span>
+					<span>{projects.length} projects · 2023–2026</span>
+				</div>
+				<h1 className="display-1">
+					All the <em>work</em>
+				</h1>
+				<p className="lede">
+					Games, apps, illustration and identity, newest first. Each one designed, built and drawn
+					in-house.
+				</p>
+			</header>
+			<div className="bento">
+				{projects.map((p, i) => {
+					const { media, tone } = projectMedia(p.slug, p.title);
+					return (
+						<WorkTile
+							key={p.id}
+							href={`/portfolio/${p.slug}`}
+							title={p.title}
+							kind={p.category}
+							year={p.year}
+							blurb={firstSentence(p.description)}
+							tone={tone}
+							media={media}
+							stagger={(i % 3) * 80}
+						/>
+					);
+				})}
+			</div>
+			<a href="/" className="text-link back-link">
+				← Back to home
+			</a>
+		</div>
 	);
 }

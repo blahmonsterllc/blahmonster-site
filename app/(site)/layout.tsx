@@ -1,67 +1,103 @@
 import Image from 'next/image';
 import MotionRoot from '@/components/site/MotionRoot';
-import './showcase.css';
+import { CHAINCREW_URL, MARKWORD_URL, WORDCROSSING_URL } from '@/lib/showcase';
+import '@/components/site/previews.css';
+import './site.css';
 
 const nav = [
-	{ href: '/#play', label: 'Play' },
-	{ href: '/#cephy', label: 'Cephy' },
 	{ href: '/#work', label: 'Work' },
-	{ href: '/blog', label: 'Writing' },
-	{ href: '/#contact', label: 'Contact' }
+	{ href: '/#cephy', label: 'Cephy' },
+	{ href: '/#studio', label: 'Studio' },
+	{ href: '/blog', label: 'Writing' }
 ];
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
 	return (
-		<>
+		<div className="ed" id="top">
 			{/* Hide reveal-on-scroll content only once we know JS will run. */}
 			<script
 				dangerouslySetInnerHTML={{
 					__html: "document.documentElement.classList.add('js-motion')"
 				}}
 			/>
-			<div className="scroll-progress" aria-hidden="true" />
-			<div className="frame">
-				<header className="head">
-					<div className="head-left">
-						<a href="/">
-							<span className="mark">
-								<Image
-									src="/brand/blahmonster-logo.svg"
-									alt="Blah Monster mark"
-									width={40}
-									height={40}
-									priority
-								/>
-							</span>
-							<span className="domain domain-brand">Blahmonster.com</span>
-						</a>
-					</div>
-					<div className="head-right">
-						<div className="status">
-							<span className="status-dot" /> Booking late 2026
+			<header className="nav">
+				<div className="wrap nav-inner">
+					<a href="/" className="brand" aria-label="Blah Monster, home">
+						<Image src="/brand/blahmonster-logo.svg" alt="" width={34} height={34} priority />
+						<span>Blah Monster</span>
+					</a>
+					<nav className="nav-links" aria-label="Main">
+						{nav.map((n) => (
+							<a key={n.href} href={n.href}>
+								{n.label}
+							</a>
+						))}
+					</nav>
+					<a href="/#contact" className="pill pill-ink nav-cta">
+						Start a project
+					</a>
+					<details className="nav-menu">
+						<summary aria-label="Menu">
+							<span />
+							<span />
+						</summary>
+						<div className="nav-sheet">
+							{nav.map((n) => (
+								<a key={n.href} href={n.href}>
+									{n.label}
+								</a>
+							))}
+							<a href="/#contact">Contact</a>
 						</div>
-						<div>Long Island, NY / Est. 2023</div>
+					</details>
+				</div>
+			</header>
+
+			<main>{children}</main>
+
+			<footer className="foot">
+				<div className="wrap">
+					<div className="foot-top">
+						<div className="foot-brand">
+							<Image src="/brand/blahmonster-logo.svg" alt="" width={44} height={44} />
+							<p>
+								A one-person art &amp; software studio on Long Island, NY. Shipping things since
+								2023, drawing monsters for a lot longer.
+							</p>
+						</div>
+						<div className="foot-cols">
+							<div>
+								<h4>Studio</h4>
+								<a href="/#work">Work</a>
+								<a href="/#cephy">Cephy</a>
+								<a href="/portfolio">Archive</a>
+								<a href="/blog">Writing</a>
+							</div>
+							<div>
+								<h4>Play</h4>
+								<a href={MARKWORD_URL}>Markword</a>
+								<a href={WORDCROSSING_URL}>Wordcrossing</a>
+								<a href={CHAINCREW_URL}>Chain Crew</a>
+							</div>
+							<div>
+								<h4>Elsewhere</h4>
+								<a href="mailto:hello@blahmonster.com">Email</a>
+								<a href="https://instagram.com/blahmonster" target="_blank" rel="noopener noreferrer">
+									Instagram
+								</a>
+								<a href="https://github.com/blahmonster" target="_blank" rel="noopener noreferrer">
+									GitHub
+								</a>
+							</div>
+						</div>
 					</div>
-				</header>
-
-				<nav className="site-nav" aria-label="Main">
-					{nav.map((n) => (
-						<a key={n.href} href={n.href}>
-							{n.label}
-						</a>
-					))}
-				</nav>
-
-				{children}
-
-				<footer className="foot">
-					<div>© 2026 Blah Monster LLC</div>
-					<div>
-						<a href="#">↑ Back to top</a>
+					<div className="foot-bottom">
+						<span>© 2026 Blah Monster LLC · Long Island, NY</span>
+						<a href="#top">Back to top ↑</a>
 					</div>
-				</footer>
-			</div>
+				</div>
+			</footer>
 			<MotionRoot />
-		</>
+		</div>
 	);
 }

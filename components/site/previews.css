@@ -1,0 +1,578 @@
+/* Live previews of the games and Cephy's radar, drawn in CSS. Shared by the homepage and work pages. */
+:root {
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+	--sign: #ffcf1a;
+	--navy: #111a30;
+	--gold: #f2b24c;
+	--mint: #5ef2c2;
+	--cephy-bg: #0b1016;
+}
+
+/* ---------- Previews (shared) ---------- */
+.pv {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font-family: var(--mono);
+	user-select: none;
+}
+
+/* Markword: highlighter on a notebook page */
+.pv-markword {
+	background-color: #fdfcf6;
+	background-image: repeating-linear-gradient(
+		to bottom,
+		transparent 0,
+		transparent 25px,
+		#c9dcf2 25px,
+		#c9dcf2 26px
+	);
+	background-position: 0 14px;
+}
+
+.pv-mw-margin {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 30px;
+	width: 1px;
+	background: #f0a3a3;
+}
+
+.pv-mw-grid {
+	display: grid;
+	gap: 2px;
+	position: relative;
+	transform: rotate(-1.5deg);
+}
+
+.pv-mw-row {
+	position: relative;
+	display: flex;
+}
+
+.pv-mw-row span {
+	width: 22px;
+	height: 24px;
+	display: grid;
+	place-items: center;
+	font-size: 15px;
+	font-weight: 500;
+	color: #2c3a55;
+	position: relative;
+	z-index: 1;
+}
+
+.pv-mw-hl {
+	position: absolute;
+	left: -3px;
+	right: -3px;
+	top: 2px;
+	bottom: 2px;
+	background: #f2ff5a;
+	border-radius: 4px 7px 5px 8px;
+	mix-blend-mode: multiply;
+	transform-origin: 0 50%;
+	transform: scaleX(0);
+	animation: mw-swipe 4.2s var(--ease-out) infinite;
+}
+
+.pv-mw-row.is-hit span {
+	animation: mw-ink 4.2s infinite;
+	animation-delay: calc(var(--i) * 70ms);
+}
+
+@keyframes mw-swipe {
+	0%,
+	8% {
+		transform: scaleX(0);
+		opacity: 1;
+	}
+	40%,
+	82% {
+		transform: scaleX(1);
+		opacity: 1;
+	}
+	96%,
+	100% {
+		transform: scaleX(1);
+		opacity: 0;
+	}
+}
+
+@keyframes mw-ink {
+	0%,
+	30% {
+		font-weight: 500;
+		transform: none;
+	}
+	40% {
+		font-weight: 800;
+		transform: translateY(-3px);
+	}
+	48%,
+	88% {
+		font-weight: 800;
+		transform: none;
+	}
+	100% {
+		font-weight: 500;
+	}
+}
+
+.pv-mw-score {
+	position: absolute;
+	right: 12px;
+	bottom: 10px;
+	font-size: 11px;
+	color: #2c3a55;
+	background: #fff;
+	border: 1px solid #2c3a55;
+	border-radius: 999px;
+	padding: 2px 9px;
+	animation: mw-score 4.2s var(--ease-spring) infinite;
+}
+
+.pv-mw-score b {
+	color: var(--hot);
+}
+
+@keyframes mw-score {
+	0%,
+	40% {
+		opacity: 0;
+		transform: translateY(8px) scale(0.9);
+	}
+	50%,
+	85% {
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+
+/* Wordcrossing: a road sign crossword */
+.pv-wordcrossing {
+	background:
+		radial-gradient(circle at 30% 20%, #3c4048, transparent 60%),
+		#25282e;
+	grid-template-columns: auto auto;
+	gap: 10px;
+}
+
+.pv-wc-sign {
+	background: var(--sign);
+	padding: 9px;
+	border-radius: 10px;
+	box-shadow:
+		inset 0 0 0 3px #111,
+		0 0 0 2px var(--sign);
+	transform: rotate(-3deg);
+}
+
+.pv-wc-grid {
+	display: grid;
+	grid-template-columns: repeat(5, var(--wc-cell, 21px));
+	grid-auto-rows: var(--wc-cell, 21px);
+	gap: 2px;
+	padding: 3px;
+}
+
+.pv-wc-grid span {
+	display: grid;
+	place-items: center;
+	background: #fffbe6;
+	border: 1.5px solid #111;
+	border-radius: 3px;
+	font-size: 13px;
+	font-weight: 800;
+	color: #111;
+	animation: wc-cell 6s infinite;
+	animation-delay: calc(var(--d) * 160ms);
+}
+
+.pv-wc-grid b {
+	display: block;
+	animation: wc-letter 6s var(--ease-spring) infinite;
+	animation-delay: calc(var(--d) * 160ms);
+}
+
+@keyframes wc-letter {
+	0%,
+	4% {
+		opacity: 0;
+		transform: scale(0.3);
+	}
+	10%,
+	86% {
+		opacity: 1;
+		transform: none;
+	}
+	94%,
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes wc-cell {
+	0%,
+	4% {
+		background: #fffbe6;
+	}
+	8% {
+		background: #fff;
+	}
+	14%,
+	86% {
+		background: #fffbe6;
+	}
+}
+
+.pv-wc-plate {
+	font-size: 9px;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	line-height: 1.25;
+	color: #111;
+	background: var(--sign);
+	border: 2px solid #111;
+	box-shadow: 0 0 0 2px var(--sign);
+	padding: 5px 7px;
+	border-radius: 4px;
+	transform: rotate(4deg);
+	animation: wc-sway 3s ease-in-out infinite alternate;
+	transform-origin: 50% 0;
+}
+
+@keyframes wc-sway {
+	from {
+		transform: rotate(5deg);
+	}
+	to {
+		transform: rotate(-3deg);
+	}
+}
+
+/* Chain Crew: capsule links joined by interlocking rings, filling with gold.
+   Everything is sized from --L (one link's height), which follows the card's
+   size through container units, so the chain keeps its proportions from a
+   narrow phone up to a wide desktop card. */
+.pv-host {
+	container-type: size;
+}
+
+.pv-chaincrew {
+	--L: 21px;
+	--ring: #4a5c88;
+	--link-bg: #18233f;
+	background: radial-gradient(circle at 50% 0%, #22325a, var(--navy) 70%);
+	align-content: center;
+	gap: 0;
+}
+
+@supports (height: 1cqh) {
+	.pv-chaincrew {
+		--L: min(10.2cqh, 7cqw);
+	}
+}
+
+.pv-cc-item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+/* The gap between two links is a short piece of real chain: a ring facing
+   you hooked into the link above, and a ring seen edge-on hooked into the
+   link below, passing through it. Both tuck behind the capsules. */
+.pv-cc-rings {
+	position: relative;
+	width: calc(var(--L) * 0.6);
+	height: calc(var(--L) * 0.9);
+	z-index: 0;
+}
+
+.pv-cc-rings i {
+	position: absolute;
+	left: 50%;
+	height: calc(var(--L) * 1.05);
+	border-radius: 999px;
+	animation: cc-ring 7s infinite;
+	animation-delay: calc(var(--i) * 0.7s);
+}
+
+.pv-cc-rings i:first-child {
+	top: calc(var(--L) * -0.3);
+	width: calc(var(--L) * 0.56);
+	margin-left: calc(var(--L) * -0.28);
+	border: max(2px, calc(var(--L) * 0.1)) solid var(--ring);
+}
+
+.pv-cc-rings i:last-child {
+	bottom: calc(var(--L) * -0.3);
+	width: max(4px, calc(var(--L) * 0.2));
+	margin-left: calc(max(4px, calc(var(--L) * 0.2)) / -2);
+	border: max(2px, calc(var(--L) * 0.1)) solid var(--ring);
+	background: var(--navy);
+}
+
+.pv-cc-link {
+	position: relative;
+	z-index: 1;
+	min-width: calc(var(--L) * 4.8);
+	height: var(--L);
+	padding: 0 calc(var(--L) * 0.7);
+	display: grid;
+	place-items: center;
+	font-size: calc(var(--L) * 0.52);
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	line-height: 1;
+	color: #b7c3e0;
+	border: max(1.5px, calc(var(--L) * 0.08)) solid var(--ring);
+	border-radius: 999px;
+	background-color: var(--link-bg);
+	background-image: linear-gradient(90deg, var(--gold), #ffd98a);
+	background-size: 0% 100%;
+	background-repeat: no-repeat;
+	animation: cc-pour 7s var(--ease-out) infinite;
+	animation-delay: calc(var(--i) * 0.7s);
+}
+
+.pv-cc-link.is-given {
+	color: var(--gold);
+	border-color: var(--gold);
+	animation-name: cc-given;
+}
+
+@keyframes cc-pour {
+	0%,
+	4% {
+		background-size: 0% 100%;
+		color: #b7c3e0;
+		border-color: #3a4a70;
+		transform: none;
+	}
+	12% {
+		transform: scale(1.08);
+	}
+	16%,
+	72% {
+		background-size: 100% 100%;
+		color: var(--navy);
+		border-color: var(--gold);
+		transform: none;
+	}
+	88%,
+	100% {
+		background-size: 0% 100%;
+		color: #b7c3e0;
+		border-color: var(--ring);
+	}
+}
+
+@keyframes cc-given {
+	0%,
+	4% {
+		background-size: 0% 100%;
+	}
+	16%,
+	72% {
+		background-size: 100% 100%;
+		color: var(--navy);
+	}
+	86%,
+	100% {
+		background-size: 0% 100%;
+		color: var(--gold);
+	}
+}
+
+@keyframes cc-ring {
+	0%,
+	4% {
+		border-color: var(--ring);
+	}
+	10%,
+	72% {
+		border-color: var(--gold);
+	}
+	86%,
+	100% {
+		border-color: var(--ring);
+	}
+}
+
+
+/* Cephy's radar (drawn on a dark panel) */
+.cephy-radar {
+	width: 100%;
+	height: auto;
+	display: block;
+	overflow: visible;
+}
+
+.cr-ring {
+	fill: none;
+	stroke: rgba(94, 242, 194, 0.18);
+	stroke-dasharray: 2 5;
+}
+
+.cr-sweep {
+	transform-origin: 200px 140px;
+	animation: cr-spin 5s linear infinite;
+}
+
+@keyframes cr-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.cr-line {
+	stroke: rgba(232, 238, 245, 0.22);
+	stroke-width: 1;
+}
+
+.cr-conn.blocked .cr-line {
+	stroke: rgba(255, 90, 90, 0.35);
+	stroke-dasharray: 3 4;
+}
+
+.cr-packet {
+	fill: var(--mint);
+	filter: drop-shadow(0 0 4px var(--mint));
+}
+
+.cr-conn.blocked .cr-packet {
+	fill: #ff6b6b;
+	filter: drop-shadow(0 0 4px #ff6b6b);
+}
+
+.cr-node {
+	fill: var(--cephy-bg);
+	stroke: var(--mint);
+	stroke-width: 1.5;
+}
+
+.cr-conn.blocked .cr-node {
+	stroke: #ff6b6b;
+	opacity: 0.55;
+}
+
+.cr-block circle {
+	fill: #2a0f12;
+	stroke: #ff6b6b;
+	stroke-width: 1.5;
+	transform-origin: center;
+	animation: cr-pulse 1.6s ease-in-out infinite;
+}
+
+.cr-block path {
+	stroke: #ff6b6b;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+}
+
+@keyframes cr-pulse {
+	0%,
+	100% {
+		transform: scale(1);
+	}
+	50% {
+		transform: scale(1.2);
+	}
+}
+
+.cr-label {
+	font-family: var(--mono);
+	font-size: 10px;
+	fill: #9aa8b8;
+}
+
+.cr-conn.blocked .cr-label {
+	fill: #ff8b8b;
+	text-decoration: line-through;
+}
+
+.cr-mac rect,
+.cr-mac path {
+	fill: #1b2430;
+	stroke: #e8eef5;
+	stroke-width: 1.5;
+}
+
+.cr-mac .cr-screen {
+	fill: #0d3a30;
+	stroke: none;
+	animation: cr-screen 3s ease-in-out infinite;
+}
+
+@keyframes cr-screen {
+	50% {
+		fill: #135547;
+	}
+}
+
+.cephy-legend {
+	display: flex;
+	gap: 18px;
+	justify-content: center;
+	font-size: 11px;
+	color: #9aa8b8;
+	margin-top: 8px;
+}
+
+.cephy-legend span {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.cephy-legend i {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+}
+
+.cephy-legend .ok {
+	background: var(--mint);
+}
+
+.cephy-legend .no {
+	background: #ff6b6b;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+	.pv-mw-hl {
+		animation: none;
+		transform: none;
+	}
+
+	.pv-mw-row.is-hit span {
+		animation: none;
+		font-weight: 800;
+	}
+
+	.pv-mw-score,
+	.pv-wc-grid b,
+	.pv-wc-grid span,
+	.pv-wc-plate,
+	.pv-cc-rings i,
+	.pv-cc-link,
+	.cr-sweep,
+	.cr-block circle,
+	.cr-mac .cr-screen {
+		animation: none;
+	}
+
+	.cr-packet {
+		display: none;
+	}
+}
