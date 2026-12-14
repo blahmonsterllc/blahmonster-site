@@ -606,20 +606,19 @@ body:has(.ed) {
 	position: absolute;
 	inset: 0;
 	display: flex;
-	align-items: flex-end;
+	align-items: center;
 	justify-content: center;
-	padding: 9% 7% 0;
+	padding: 7%;
 	background:
-		radial-gradient(80% 70% at 50% 100%, rgba(94, 242, 194, 0.16), transparent 70%),
+		radial-gradient(80% 70% at 50% 50%, rgba(94, 242, 194, 0.14), transparent 70%),
 		linear-gradient(180deg, #171b22, #0d1015);
 }
 
 .shot-stage img {
 	width: 100%;
 	height: auto;
-	border-radius: 12px 12px 0 0;
+	border-radius: 12px;
 	border: 1px solid rgba(255, 255, 255, 0.1);
-	border-bottom: 0;
 }
 
 /* A phone screenshot rising from the bottom of its tile. */
