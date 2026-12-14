@@ -359,8 +359,9 @@ body:has(.ed) {
 .hero .display-1 .line {
 	display: block;
 	overflow: hidden;
-	padding-bottom: 0.06em;
-	margin-bottom: -0.06em;
+	/* Room for descenders (g, p, y) inside the reveal mask. */
+	padding-bottom: 0.2em;
+	margin-bottom: -0.2em;
 }
 
 .hero .display-1 .line > span {
