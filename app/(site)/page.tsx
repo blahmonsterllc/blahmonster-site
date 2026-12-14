@@ -117,8 +117,8 @@ const disciplines = [
 		desc: 'Logos, mascots and type systems, with opinions included free of charge.'
 	},
 	{
-		name: 'Hardware, selectively',
-		desc: 'PCB design and embedded firmware on STM32, for the right project.'
+		name: 'CAD & hardware',
+		desc: 'CAD design for parts and enclosures, plus PCB design and embedded firmware on STM32, for the right project.'
 	}
 ];
 
@@ -210,6 +210,7 @@ export default async function HomePage() {
 					<span>Web apps</span>
 					<span>Illustration</span>
 					<span>Brand identity</span>
+					<span>CAD design</span>
 					<span>Hardware</span>
 				</div>
 			</section>
