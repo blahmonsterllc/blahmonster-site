@@ -191,9 +191,8 @@ export default async function HomePage() {
 					</div>
 					<div className="hero-side hero-in" style={cssVars({ '--d': '0.45s' })}>
 						<p className="lede">
-							Blah Monster is a one-person art and software studio. I design and build word
-							games you can play right now, a privacy tool for the Mac, apps for the web and
-							iPhone, and I&apos;ve been drawing monsters since the early 2000s.
+							I design and build applications, and make art and illustrations for projects and
+							commissions.
 						</p>
 						<div className="btn-row">
 							<a href="#work" className="pill pill-ink">
