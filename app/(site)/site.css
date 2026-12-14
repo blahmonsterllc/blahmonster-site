@@ -622,6 +622,29 @@ body:has(.ed) {
 	border-bottom: 0;
 }
 
+/* A phone screenshot rising from the bottom of its tile. */
+.phone-stage {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	padding-top: 9%;
+	overflow: hidden;
+	background:
+		radial-gradient(70% 60% at 50% 30%, rgba(255, 122, 89, 0.16), transparent 70%),
+		linear-gradient(180deg, #23242b, #141519);
+}
+
+.phone-stage img {
+	width: min(58%, 300px);
+	height: auto;
+	border-radius: 34px;
+	outline: 7px solid #0b0b0d;
+	outline-offset: 0;
+	box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.06);
+}
+
 /* The game previews fill their tile. */
 .tile-media .pv {
 	transform-origin: center;

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChainCrewPreview, MarkwordPreview, WordcrossingPreview } from './GamePreviews';
+import { MarkwordPreview, WordcrossingPreview } from './GamePreviews';
 import { Cover, Picture, type TileTone } from './Editorial';
 
 // The picture and colour each project shows on its tile and its own page, so
@@ -24,7 +24,22 @@ export function projectMedia(slug: string, title: string): { media: ReactNode; t
 				)
 			};
 		case 'chaincrew':
-			return { tone: 'navy', media: <ChainCrewPreview /> };
+			return {
+				tone: 'dark',
+				media: (
+					<div className="phone-stage">
+						{/* eslint-disable-next-line @next/next/no-img-element */}
+						<img
+							src="/portfolio/chaincrew-app.webp"
+							alt="Today's Chain Crew puzzle on an iPhone, from FINGER down to CABINET"
+							width={780}
+							height={1328}
+							loading="lazy"
+							decoding="async"
+						/>
+					</div>
+				)
+			};
 		case 'markword':
 			return { tone: 'paper', media: <MarkwordPreview /> };
 		case 'wordcrossing':
