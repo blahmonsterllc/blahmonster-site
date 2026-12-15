@@ -191,8 +191,8 @@ export default async function HomePage() {
 					</div>
 					<div className="hero-side hero-in" style={cssVars({ '--d': '0.45s' })}>
 						<p className="lede">
-							I design and build applications, and make art and illustrations for projects and
-							commissions.
+							I design and build applications, and make art, illustration and CAD
+							drawings for projects and commissions.
 						</p>
 						<div className="btn-row">
 							<a href="#work" className="pill pill-ink">
