@@ -174,17 +174,17 @@ export default async function HomePage() {
 						<h1 className="display-1">
 							<span className="line">
 								<span className="hero-in" style={cssVars({ '--d': '0.05s' })}>
-									Games, apps
+									Apps, art
 								</span>
 							</span>
 							<span className="line">
 								<span className="hero-in" style={cssVars({ '--d': '0.15s' })}>
-									&amp; drawings,
+									&amp; everything
 								</span>
 							</span>
 							<span className="line">
 								<span className="hero-in" style={cssVars({ '--d': '0.25s' })}>
-									<em>made by hand.</em>
+									<em>in between.</em>
 								</span>
 							</span>
 						</h1>
