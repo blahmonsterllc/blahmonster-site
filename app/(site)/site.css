@@ -6,8 +6,8 @@
    ========================================================================== */
 
 :root {
-	--paper: #f4f1ea;
-	--paper-2: #ece8de;
+	--paper: #f7f4ed;
+	--paper-2: #eeeae0;
 	--card: #fbfaf6;
 	--ink: #161513;
 	--ink-2: #3b3934;
@@ -42,6 +42,27 @@ body:has(.ed) {
 	background: var(--paper);
 	letter-spacing: -0.005em;
 	min-height: 100vh;
+}
+
+/* Paper: a fine fibre grain and a soft, uneven light, fixed behind
+   everything so it reads like a sheet rather than a pattern. */
+.ed {
+	position: relative;
+	isolation: isolate;
+}
+
+.ed::before {
+	content: '';
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+		radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.6), transparent 60%),
+		radial-gradient(90% 80% at 100% 100%, rgba(226, 214, 190, 0.22), transparent 65%);
+	background-size: 240px 240px, 100% 100%, 100% 100%;
+	opacity: 0.5;
 }
 
 .ed ::selection {
@@ -210,14 +231,17 @@ body:has(.ed) {
 	position: sticky;
 	top: 0;
 	z-index: 50;
-	background: rgba(244, 241, 234, 0.82);
-	-webkit-backdrop-filter: saturate(1.4) blur(14px);
-	backdrop-filter: saturate(1.4) blur(14px);
+	background: transparent;
 	border-bottom: 1px solid transparent;
-	transition: border-color 0.3s;
+	transition:
+		border-color 0.3s,
+		background-color 0.3s;
 }
 
 .is-scrolled .nav {
+	background: rgba(247, 244, 237, 0.82);
+	-webkit-backdrop-filter: saturate(1.4) blur(14px);
+	backdrop-filter: saturate(1.4) blur(14px);
 	border-bottom-color: var(--line);
 }
 
