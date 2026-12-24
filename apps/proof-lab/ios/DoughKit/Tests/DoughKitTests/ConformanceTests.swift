@@ -35,6 +35,46 @@ final class ConformanceTests: XCTestCase {
 			let value: Double
 		}
 
+		struct StarterCase: Decodable {
+			struct Photo: Decodable {
+				let minutes: Double
+				let ratio: Double
+			}
+			let id: String
+			let starterGrams: Double
+			let flourGrams: Double
+			let temperatureC: Double
+			let readyRatio: Double
+			let photos: [Photo]
+			let nowMinutes: Double
+			let typicalHours: Double
+			let phase: String
+			let readiness: Double
+			let readyMinutes: Double
+			let alertCount: Int
+		}
+
+		struct JarCase: Decodable {
+			let id: String
+			let width: Int
+			let height: Int
+			let rgbBase64: String
+			let levelY: Double?
+			let bandY: Double?
+			let bottomY: Double?
+		}
+
+		struct GuideCase: Decodable {
+			let planId: String
+			let stageId: String
+			let measuredTemperatureC: Double?
+			let fraction: Double
+			let stageHours: Double
+			let expectedRisePercent: Int?
+			let targetRisePercent: Int?
+			let headline: String
+		}
+
 		struct SensingPoint: Decodable {
 			let offsetMillis: Int64
 			let doughC: Double?
@@ -118,6 +158,9 @@ final class ConformanceTests: XCTestCase {
 		let production: [ProductionPoint]
 		let blends: [BlendPoint]
 		let sensing: [SensingCase]
+		let starters: [StarterCase]
+		let jars: [JarCase]
+		let guides: [GuideCase]
 	}
 
 	/// Transcendental functions can differ in the last bit or two between platforms.
@@ -319,6 +362,66 @@ final class ConformanceTests: XCTestCase {
 				"absorption guide for \(point.styleId)"
 			)
 			XCTAssertEqual(blend.summary, point.summary, "blend summary for \(point.styleId)")
+		}
+	}
+
+	func testStartersMatch() {
+		for point in fixtures.starters {
+			let fed = Date(timeIntervalSince1970: 0)
+			let feeding = Feeding(
+				fedAt: fed,
+				starterGrams: point.starterGrams,
+				flourGrams: point.flourGrams,
+				temperatureC: point.temperatureC,
+				photos: point.photos.map {
+					StarterPhoto(
+						takenAt: fed.addingTimeInterval($0.minutes * 60),
+						fileName: "",
+						marks: JarMarks(levelY: 0.9 - 0.3 * $0.ratio, bandY: 0.6, bottomY: 0.9)
+					)
+				}
+			)
+			let starter = Starter(name: "Bubbles", feedings: [feeding], readyRatio: point.readyRatio)
+			let now = fed.addingTimeInterval(point.nowMinutes * 60)
+			guard let state = starter.assess(at: now) else { return XCTFail("no state for \(point.id)") }
+			assertClose(feeding.typicalHours, point.typicalHours, "typical hours for \(point.id)")
+			assertClose(state.readiness, point.readiness, "readiness for \(point.id)")
+			// Kotlin keeps whole milliseconds.
+			XCTAssertEqual(state.readyAt.timeIntervalSince(fed) / 60, point.readyMinutes, accuracy: 0.001, point.id)
+			XCTAssertEqual(
+				state.phase.rawValue.uppercased(), point.phase.replacingOccurrences(of: "_", with: ""), point.id
+			)
+			XCTAssertEqual(starter.upcomingAlerts(from: now).count, point.alertCount, point.id)
+		}
+	}
+
+	func testJarDetectionMatches() throws {
+		for point in fixtures.jars {
+			let bytes = try XCTUnwrap(Data(base64Encoded: point.rgbBase64))
+			let raster = try XCTUnwrap(JarRaster(width: point.width, height: point.height, rgb: [UInt8](bytes)))
+			let found = JarDetector.detect(raster)
+			XCTAssertEqual(found == nil, point.bandY == nil, point.id)
+			guard let found, let level = point.levelY, let band = point.bandY, let bottom = point.bottomY else { continue }
+			assertClose(found.levelY, level, "level in \(point.id)")
+			assertClose(found.bandY, band, "band in \(point.id)")
+			assertClose(found.bottomY, bottom, "bottom in \(point.id)")
+		}
+	}
+
+	func testProofGuidesMatch() throws {
+		for point in fixtures.guides {
+			let plan = try XCTUnwrap(FermentationPlan.plan(id: point.planId))
+			let batch = Batch(
+				name: "b", startAt: Date(timeIntervalSince1970: 0), formula: DoughStyle.library[0].formula, plan: plan,
+				progress: [point.stageId: StageProgress(measuredTemperatureC: point.measuredTemperatureC)]
+			)
+			let stage = try XCTUnwrap(batch.timeline.first { $0.id == point.stageId })
+			let now = stage.start.addingTimeInterval(stage.duration * point.fraction + 0.001)
+			let guide = try XCTUnwrap(ProofGuide.guide(batch: batch, stage: stage, at: now))
+			assertClose(batch.hours(for: stage.stage), point.stageHours, "hours for \(point.stageId)")
+			XCTAssertEqual(guide.expectedRisePercent, point.expectedRisePercent, point.stageId)
+			XCTAssertEqual(guide.targetRisePercent, point.targetRisePercent, point.stageId)
+			XCTAssertEqual(guide.headline, point.headline, point.stageId)
 		}
 	}
 

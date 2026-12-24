@@ -19,6 +19,9 @@ enum class StageKind(val displayName: String, val countsTowardFermentation: Bool
 	;
 
 	val isCold: Boolean get() = this == COLD_RETARD
+
+	/** Yeast is at work, so temperature changes how long it takes. */
+	val ferments: Boolean get() = countsTowardFermentation || this == PREFERMENT
 }
 
 @Serializable

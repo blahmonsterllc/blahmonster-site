@@ -6,11 +6,19 @@ public struct StageProgress: Codable, Sendable, Equatable {
 	public var completedAt: Date?
 	/// Set when you've seen the alert, which is what clears the badge.
 	public var acknowledgedAt: Date?
+	/// What the dough or room actually measured, when that isn't what the plan assumed.
+	public var measuredTemperatureC: Double?
 
-	public init(adjustmentHours: Double = 0, completedAt: Date? = nil, acknowledgedAt: Date? = nil) {
+	public init(
+		adjustmentHours: Double = 0,
+		completedAt: Date? = nil,
+		acknowledgedAt: Date? = nil,
+		measuredTemperatureC: Double? = nil
+	) {
 		self.adjustmentHours = adjustmentHours
 		self.completedAt = completedAt
 		self.acknowledgedAt = acknowledgedAt
+		self.measuredTemperatureC = measuredTemperatureC
 	}
 }
 
@@ -121,6 +129,18 @@ public struct Batch: Codable, Sendable, Equatable, Identifiable {
 }
 
 public extension Batch {
+	/// How long a stage should really take: the plan's hours, stretched or shortened to give the same
+	/// fermentation at the temperature actually measured, plus any time added by hand.
+	func hours(for stage: PlanStage) -> Double {
+		let state = progress[stage.id]
+		var hours = stage.hours
+		if let measured = state?.measuredTemperatureC, stage.kind.ferments {
+			let load = Fermentation.equivalentHours(hours: stage.hours, atC: stage.temperatureC)
+			hours = Fermentation.hours(forEquivalentHours: load, atC: measured)
+		}
+		return hours + (state?.adjustmentHours ?? 0)
+	}
+
 	/// Absolute stage times, honouring adjustments and manual completions. Completing a
 	/// stage early or late drags everything after it along.
 	var timeline: [ScheduledStage] {
@@ -130,7 +150,7 @@ public extension Batch {
 
 		for stage in plan.stages {
 			let state = progress[stage.id]
-			let planned = max(0, stage.hours + (state?.adjustmentHours ?? 0)) * 3600
+			let planned = max(0, hours(for: stage)) * 3600
 			let end = state?.completedAt ?? cursor.addingTimeInterval(planned)
 			let windowEnd = stage.usableWindowHours.map { end.addingTimeInterval($0 * 3600) }
 			stages.append(
@@ -185,10 +205,12 @@ public extension Batch {
 		return .due
 	}
 
+	/// What's running, or what's next before it starts, or the last thing left once time has run out.
 	func currentStage(at now: Date = Date()) -> ScheduledStage? {
-		let stages = timeline
-		if let active = stages.first(where: { status(of: $0, at: now) == .active }) { return active }
-		return stages.first { status(of: $0, at: now) != .done }
+		let open = timeline.filter { progress[$0.id]?.completedAt == nil }
+		return open.first { now >= $0.start && now < $0.end }
+			?? open.first { now < $0.start }
+			?? open.last
 	}
 
 	/// Stages whose timer has elapsed without being acknowledged. This is the badge count.
@@ -216,6 +238,11 @@ public struct DoughAlert: Sendable, Equatable, Identifiable {
 		case windowOpen
 		case windowClosing
 		case prefermentReady
+		case starterSoon
+		case starterReady
+
+		/// Nudges don't count as outstanding work, so they leave the badge alone.
+		public var isNudge: Bool { self == .fold || self == .starterSoon }
 	}
 
 	public let id: String
@@ -310,26 +337,26 @@ public enum AlertScheduler {
 
 	public static func badgedAlerts(
 		batches: [Batch],
+		starters: [Starter] = [],
 		from now: Date = Date(),
 		startingBadge: Int = 0,
 		limit: Int = pendingLimit
 	) -> [(alert: DoughAlert, badge: Int)] {
-		let all = batches
-			.filter { !$0.isArchived }
-			.flatMap { $0.upcomingAlerts(from: now) }
+		let all = (batches.filter { !$0.isArchived }.flatMap { $0.upcomingAlerts(from: now) }
+			+ starters.flatMap { $0.upcomingAlerts(from: now) })
 			.sorted { $0.fireAt < $1.fireAt }
 			.prefix(limit)
 
 		var badge = max(0, startingBadge)
 		return all.map { alert in
-			// Fold reminders are nudges, not outstanding work; they don't raise the badge.
-			if alert.kind != .fold { badge += 1 }
+			if !alert.kind.isNudge { badge += 1 }
 			return (alert, badge)
 		}
 	}
 
 	/// Badge to show right now, counting only alerts that have already fired unacknowledged.
-	public static func currentBadge(batches: [Batch], at now: Date = Date()) -> Int {
+	public static func currentBadge(batches: [Batch], starters: [Starter] = [], at now: Date = Date()) -> Int {
 		batches.filter { !$0.isArchived }.reduce(0) { $0 + $1.dueStages(at: now).count }
+			+ starters.filter { $0.needsLook(at: now) }.count
 	}
 }

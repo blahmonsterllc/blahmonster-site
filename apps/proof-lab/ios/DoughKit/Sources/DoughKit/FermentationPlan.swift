@@ -59,6 +59,9 @@ public enum StageKind: String, CaseIterable, Codable, Sendable {
 	}
 
 	public var isCold: Bool { self == .coldRetard }
+
+	/// Yeast is at work, so temperature changes how long it takes.
+	public var ferments: Bool { countsTowardFermentation || self == .preferment }
 }
 
 public struct PlanStage: Codable, Sendable, Equatable, Identifiable {

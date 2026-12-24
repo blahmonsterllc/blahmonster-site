@@ -1,46 +1,58 @@
 import Foundation
 
-/// Flat JSON on disk. Batches are small and few; a database would be ceremony.
-public struct BatchStore: Sendable {
+/// A list kept as flat JSON on disk. The lists are short; a database would be ceremony.
+public struct JSONStore<Item: Codable & Sendable>: Sendable {
 	public let url: URL
 
 	public init(url: URL) {
 		self.url = url
 	}
 
-	public static func defaultURL(fileManager: FileManager = .default) throws -> URL {
-		let base = try fileManager.url(
-			for: .applicationSupportDirectory,
-			in: .userDomainMask,
-			appropriateFor: nil,
-			create: true
-		)
-		let directory = base.appendingPathComponent("ProofLab", isDirectory: true)
-		try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-		return directory.appendingPathComponent("batches.json")
+	public func load() -> [Item] {
+		guard let data = try? Data(contentsOf: url) else { return [] }
+		let decoder = JSONDecoder()
+		decoder.dateDecodingStrategy = .iso8601
+		do {
+			return try decoder.decode([Item].self, from: data)
+		} catch {
+			// The next save would overwrite it, so keep the unreadable file rather than lose it.
+			let kept = url.deletingPathExtension().appendingPathExtension("unreadable.json")
+			try? FileManager.default.removeItem(at: kept)
+			try? FileManager.default.copyItem(at: url, to: kept)
+			return []
+		}
 	}
 
-	private static var encoder: JSONEncoder {
+	public func save(_ items: [Item]) throws {
 		let encoder = JSONEncoder()
 		encoder.dateEncodingStrategy = .iso8601
 		encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-		return encoder
+		try encoder.encode(items).write(to: url, options: .atomic)
+	}
+}
+
+/// Where everything is kept. The app group is what lets the widgets read the same files.
+public enum AppFiles {
+	public static let appGroup = "group.com.blahmonster.prooflab"
+
+	public static func directory(fileManager: FileManager = .default) throws -> URL {
+		let base: URL
+		#if canImport(Darwin)
+		if let shared = fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
+			base = shared
+		} else {
+			base = try support(fileManager)
+		}
+		#else
+		base = try support(fileManager)
+		#endif
+		let directory = base.appendingPathComponent("ProofLab", isDirectory: true)
+		try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+		return directory
 	}
 
-	private static var decoder: JSONDecoder {
-		let decoder = JSONDecoder()
-		decoder.dateDecodingStrategy = .iso8601
-		return decoder
-	}
-
-	public func load() -> [Batch] {
-		guard let data = try? Data(contentsOf: url) else { return [] }
-		return (try? Self.decoder.decode([Batch].self, from: data)) ?? []
-	}
-
-	public func save(_ batches: [Batch]) throws {
-		let data = try Self.encoder.encode(batches)
-		try data.write(to: url, options: .atomic)
+	private static func support(_ fileManager: FileManager) throws -> URL {
+		try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
 	}
 }
 

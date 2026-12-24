@@ -26,7 +26,96 @@ data class ConformanceFixtures(
 	val production: List<ProductionPoint>,
 	val blends: List<BlendPoint>,
 	val sensing: List<SensingCase>,
+	val starters: List<StarterCase>,
+	val jars: List<JarCase>,
+	val guides: List<GuideCase>,
 )
+
+@Serializable
+data class StarterCase(
+	val id: String,
+	val starterGrams: Double,
+	val flourGrams: Double,
+	val temperatureC: Double,
+	val readyRatio: Double,
+	/** Minutes after feeding, and the rise ratio in the photo. */
+	val photos: List<StarterCasePhoto>,
+	val nowMinutes: Long,
+	val typicalHours: Double,
+	val phase: String,
+	val readiness: Double,
+	val readyMinutes: Double,
+	val alertCount: Int,
+)
+
+@Serializable
+data class StarterCasePhoto(val minutes: Long, val ratio: Double)
+
+@Serializable
+data class JarCase(
+	val id: String,
+	val width: Int,
+	val height: Int,
+	val rgbBase64: String,
+	val levelY: Double?,
+	val bandY: Double?,
+	val bottomY: Double?,
+)
+
+@Serializable
+data class GuideCase(
+	val planId: String,
+	val stageId: String,
+	val measuredTemperatureC: Double?,
+	val fraction: Double,
+	val stageHours: Double,
+	val expectedRisePercent: Int?,
+	val targetRisePercent: Int?,
+	val headline: String,
+)
+
+/** Draws a jar on a counter, for checking the detector against lines it should find. */
+data class SyntheticJar(
+	val level: Double,
+	val band: Double,
+	val bottom: Double = 0.88,
+	val bandColor: Int = 0xC0392B,
+	val starterColor: Int = 0xE8DCC0,
+	val wallColor: Int = 0x8FA3A8,
+	val counterColor: Int = 0x5A4636,
+	val bandThickness: Double = 0.018,
+	val noise: Int = 8,
+	/** How much darker the bottom is than the top. */
+	val shade: Double = 0.2,
+	val glare: Boolean = true,
+	/** Streaks left on the glass above a starter that has fallen. */
+	val smear: Boolean = false,
+	val seed: Int = 7,
+) {
+	fun draw(): JarRaster {
+		val random = kotlin.random.Random(seed)
+		val w = JarRaster.WIDTH
+		val h = JarRaster.HEIGHT
+		val out = ByteArray(w * h * 3)
+		for (y in 0 until h) {
+			val at = (y + 0.5) / h
+			val light = 1 - shade * at
+			for (x in 0 until w) {
+				val inJar = x in (w * 0.15).toInt()..(w * 0.85).toInt()
+				var color = if (at > bottom) counterColor else wallColor
+				if (inJar && at in level..bottom) color = starterColor
+				if (inJar && smear && at in (level - 0.12)..level && random.nextInt(100) < 25) color = starterColor
+				if (inJar && kotlin.math.abs(at - band) <= bandThickness / 2) color = bandColor
+				for (c in 0..2) {
+					var value = ((color shr (16 - 8 * c)) and 0xFF) * light
+					if (glare && inJar && x in 18..20) value = value * 0.4 + 150
+					out[(y * w + x) * 3 + c] = (value + random.nextInt(-noise, noise + 1)).toInt().coerceIn(0, 255).toByte()
+				}
+			}
+		}
+		return JarRaster(w, h, out)
+	}
+}
 
 @Serializable
 data class SensingPoint(
@@ -224,6 +313,57 @@ object Conformance {
 		),
 	)
 
+	private fun starterCase(
+		id: String,
+		grams: Pair<Double, Double>,
+		temperatureC: Double,
+		nowMinutes: Long,
+		vararg photos: Pair<Long, Double>,
+	): StarterCase {
+		val feeding = Feeding(
+			id = "f",
+			fedAt = 0,
+			starterGrams = grams.first,
+			flourGrams = grams.second,
+			temperatureC = temperatureC,
+			photos = photos.mapIndexed { index, (minutes, ratio) ->
+				StarterPhoto("p$index", minutes * 60_000, "", JarMarks(0.9 - 0.3 * ratio, 0.6, 0.9))
+			},
+		)
+		val starter = Starter("s", "Bubbles", 0, listOf(feeding))
+		val now = nowMinutes * 60_000
+		val state = starter.assess(now)!!
+		return StarterCase(
+			id, grams.first, grams.second, temperatureC, starter.readyRatio,
+			photos.map { StarterCasePhoto(it.first, it.second) }, nowMinutes, feeding.typicalHours,
+			state.phase.name, state.readiness, state.readyAt / 60_000.0, starter.upcomingAlerts(now).size,
+		)
+	}
+
+	private fun jarCase(id: String, jar: SyntheticJar): JarCase {
+		val raster = jar.draw()
+		val found = JarDetector.detect(raster)
+		return JarCase(
+			id, raster.width, raster.height, java.util.Base64.getEncoder().encodeToString(raster.rgb),
+			found?.levelY, found?.bandY, found?.bottomY,
+		)
+	}
+
+	private fun guideCase(plan: FermentationPlan, stageId: String, measured: Double?, fraction: Double): GuideCase {
+		val batch = Batch(
+			id = "b", name = "b", createdAt = 0, startAt = 0,
+			formula = StyleLibrary.all.first().formula, plan = plan,
+			progress = mapOf(stageId to StageProgress(measuredTemperatureC = measured)),
+		)
+		val stage = batch.timeline.first { it.id == stageId }
+		val now = stage.start + ((stage.end - stage.start) * fraction).toLong()
+		val guide = ProofGuide.guide(batch, stage, now)!!
+		return GuideCase(
+			plan.id, stageId, measured, fraction, batch.hoursFor(stage.stage),
+			guide.expectedRisePercent, guide.targetRisePercent, guide.headline,
+		)
+	}
+
 	fun build(): ConformanceFixtures = ConformanceFixtures(
 		rateMultipliers = temperatures.map { RatePoint(it, Fermentation.rateMultiplier(it)) },
 		equivalentHours = listOf(
@@ -324,6 +464,30 @@ object Conformance {
 			)
 		},
 		sensing = sensingCases(),
+		starters = listOf(
+			starterCase("no-photo", 25.0 to 25.0, 24.0, 60),
+			starterCase("no-photo-overdue", 25.0 to 25.0, 24.0, 400),
+			starterCase("early-photo", 25.0 to 125.0, 21.0, 200, 5L to 1.0),
+			starterCase("halfway", 25.0 to 50.0, 24.0, 190, 180L to 1.5),
+			starterCase("almost", 25.0 to 50.0, 26.0, 245, 100L to 1.2, 240L to 1.85),
+			starterCase("ready", 25.0 to 25.0, 27.0, 250, 120L to 1.4, 240L to 2.1),
+			starterCase("fallen", 25.0 to 25.0, 24.0, 600, 300L to 2.4, 590L to 1.9),
+			starterCase("sluggish", 25.0 to 25.0, 24.0, 300, 290L to 1.05),
+		),
+		jars = listOf(
+			jarCase("doubled-red-band", SyntheticJar(level = 0.36, band = 0.62)),
+			jarCase("just-fed-blue-band", SyntheticJar(level = 0.6, band = 0.6, bandColor = 0x2E5FA3)),
+			jarCase("marker-on-rye", SyntheticJar(level = 0.45, band = 0.65, bandColor = 0x1B1B1B, starterColor = 0xA98A63, bandThickness = 0.01)),
+			jarCase("no-band", SyntheticJar(level = 0.4, band = 2.0)),
+		),
+		guides = listOf(
+			guideCase(PlanLibrary.sameDayStraight, "bulk", null, 0.5),
+			guideCase(PlanLibrary.sameDayStraight, "bulk", 20.0, 0.9),
+			guideCase(PlanLibrary.coldBallRetard, "cold", 6.0, 0.6),
+			guideCase(PlanLibrary.coldBallRetard, "temper", null, 1.0),
+			guideCase(PlanLibrary.poolishPizza, "poolish", 23.0, 0.7),
+			guideCase(PlanLibrary.sourdoughCountryLoaf, "bench", null, 0.2),
+		),
 	)
 }
 

@@ -10,6 +10,8 @@ data class StageProgress(
 	val completedAt: Long? = null,
 	/** Set when you've seen the alert, which is what clears the badge. */
 	val acknowledgedAt: Long? = null,
+	/** What the dough or room actually measured, when that isn't what the plan assumed. */
+	val measuredTemperatureC: Double? = null,
 )
 
 /**
@@ -61,6 +63,21 @@ data class Batch(
 	val isArchived: Boolean = false,
 ) {
 	/**
+	 * How long a stage should really take: the plan's hours, stretched or shortened to give the same
+	 * fermentation at the temperature actually measured, plus any time added by hand.
+	 */
+	fun hoursFor(stage: PlanStage): Double {
+		val state = progress[stage.id]
+		val measured = state?.measuredTemperatureC
+		val hours = if (measured != null && stage.kind.ferments) {
+			Fermentation.hoursForEquivalent(Fermentation.equivalentHours(stage.hours, stage.temperatureC), measured)
+		} else {
+			stage.hours
+		}
+		return hours + (state?.adjustmentHours ?: 0.0)
+	}
+
+	/**
 	 * Absolute stage times, honouring adjustments and manual completions. Completing a stage
 	 * early or late drags everything after it along.
 	 */
@@ -70,7 +87,7 @@ data class Batch(
 			var cursor = startAt
 			for (stage in plan.stages) {
 				val state = progress[stage.id]
-				val planned = hoursToMillis(stage.hours + (state?.adjustmentHours ?: 0.0))
+				val planned = hoursToMillis(hoursFor(stage))
 				val end = state?.completedAt ?: (cursor + planned)
 				val windowEnd = stage.usableWindowHours?.let { end + hoursToMillis(it) }
 				stages.add(
@@ -123,10 +140,12 @@ data class Batch(
 		else -> StageStatus.DUE
 	}
 
+	/** What's running, or what's next before it starts, or the last thing left once time has run out. */
 	fun currentStage(now: Long): ScheduledStage? {
-		val stages = timeline
-		return stages.firstOrNull { status(it, now) == StageStatus.ACTIVE }
-			?: stages.firstOrNull { status(it, now) != StageStatus.DONE }
+		val open = timeline.filter { progress[it.id]?.completedAt == null }
+		return open.firstOrNull { now >= it.start && now < it.end }
+			?: open.firstOrNull { now < it.start }
+			?: open.lastOrNull()
 	}
 
 	/** Stages whose timer has elapsed without being acknowledged. This is the badge count. */
@@ -230,7 +249,11 @@ data class DoughAlert(
 	val title: String,
 	val body: String,
 ) {
-	enum class Kind { STAGE_END, FOLD, WINDOW_OPEN, WINDOW_CLOSING, PREFERMENT_READY }
+	enum class Kind { STAGE_END, FOLD, WINDOW_OPEN, WINDOW_CLOSING, PREFERMENT_READY, STARTER_SOON, STARTER_READY;
+
+		/** Nudges don't count as outstanding work, so they leave the badge alone. */
+		val isNudge: Boolean get() = this == FOLD || this == STARTER_SOON
+	}
 }
 
 /**
@@ -245,22 +268,22 @@ object AlertScheduler {
 		now: Long,
 		startingBadge: Int = 0,
 		limit: Int = PENDING_LIMIT,
+		starters: List<Starter> = emptyList(),
 	): List<Pair<DoughAlert, Int>> {
-		val all = batches
-			.filterNot { it.isArchived }
-			.flatMap { it.upcomingAlerts(now) }
+		val all = (batches.filterNot { it.isArchived }.flatMap { it.upcomingAlerts(now) } +
+			starters.flatMap { it.upcomingAlerts(now) })
 			.sortedBy { it.fireAt }
 			.take(limit)
 
 		var badge = max(0, startingBadge)
 		return all.map { alert ->
-			// Fold reminders are nudges, not outstanding work; they don't raise the badge.
-			if (alert.kind != DoughAlert.Kind.FOLD) badge += 1
+			if (!alert.kind.isNudge) badge += 1
 			alert to badge
 		}
 	}
 
 	/** Badge to show right now, counting only alerts that have already fired unacknowledged. */
-	fun currentBadge(batches: List<Batch>, now: Long): Int =
-		batches.filterNot { it.isArchived }.sumOf { it.dueStages(now).size }
+	fun currentBadge(batches: List<Batch>, now: Long, starters: List<Starter> = emptyList()): Int =
+		batches.filterNot { it.isArchived }.sumOf { it.dueStages(now).size } +
+			starters.count { it.needsLook(now) }
 }
