@@ -1,6 +1,11 @@
 import DoughKit
 import SwiftUI
 
+enum AppInfo {
+	/// The name under the icon. Change it in one place: APP_DISPLAY_NAME in the project's build settings.
+	static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "ProofLab"
+}
+
 /// A hairline-ruled panel. Everything in the app sits in one of these.
 struct Panel<Content: View>: View {
 	var title: String?

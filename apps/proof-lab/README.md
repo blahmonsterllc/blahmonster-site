@@ -10,7 +10,7 @@ apps/proof-lab/
   SPEC.md          the shared domain model, in prose and formulas
   doughcore/       Kotlin/JVM reference implementation — compiles and tests on a plain JDK
   fixtures/        golden values generated from doughcore
-  ios/             DoughKit (Swift package) + ProofLab (SwiftUI app) + Xcode project
+  ios/             DoughKit (Swift package) + ProofLab (SwiftUI app) + ProofWidget + Xcode project
   android/         Compose app on top of doughcore
   doughscience/    the bench rig — sensor spec, data contract, experiment protocol
 ```
@@ -46,6 +46,15 @@ than fivefold between traditions for the same fermentation load.
   so a tray doesn't quietly go over.
 - **Production scaling**: mixer capacity in, number of loads and per-load weights out, plus
   desired dough temperature by the factor method with an ice split when the tap won't do.
+- **Starter photos**: put a rubber band or marker line at the top of the starter when you feed
+  it, photograph the jar later, and the app reads how far it has climbed and when it will be
+  ready. It finds the starter's top, the band and the jar's bottom itself; drag any it gets
+  wrong. Past feedings teach it whether your starter runs fast or slow.
+- **What it should look like now**: the rise to expect by this point, what to look for, and a
+  dough temperature that re-times the stage to the same fermentation when the room isn't what
+  the plan assumed.
+- **Widgets and tiles**: iOS home and lock screen widgets, an Android home screen widget and a
+  Quick Settings tile, each with a live countdown or "Now" when something needs you.
 - **Prototyping log**: rate a bake across seven axes, clone it, change one thing, and diff the
   two runs side by side.
 
@@ -68,7 +77,7 @@ looking at it is not much of a proofing app.
 
 ```sh
 cd doughcore
-gradle test           # 126 tests
+gradle test           # 153 tests
 gradle writeFixtures  # regenerates ../fixtures/conformance.json
 ```
 
@@ -77,6 +86,7 @@ gradle writeFixtures  # regenerates ../fixtures/conformance.json
 ```sh
 cd android
 ./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest   # drives the real screens under Robolectric
 ```
 
 `doughcore` is included as a composite build, so the app and the tests share one source of
@@ -86,6 +96,15 @@ truth without publishing anything.
 synchronized folders, so new files under `ios/ProofLab/` are picked up without touching the
 project file. `DoughKit` is referenced as a local Swift package; its tests run from the same
 scheme.
+
+The widgets read the app's files through the app group `group.com.blahmonster.prooflab`, so pick
+your team for **both** targets under Signing & Capabilities and let Xcode register the group.
+
+### Changing the name
+
+The name people see is set once per platform: `APP_DISPLAY_NAME` in the Xcode project's build
+settings (Debug and Release), and `app_name` in `android/app/src/main/res/values/strings.xml`.
+The bundle identifiers are separate, and can't change once the app is in a store.
 
 ## Dough Science — measuring instead of assuming
 
@@ -105,14 +124,19 @@ it. See `doughscience/RIG.md` for the parts list, the data contract and the prot
 
 The same model is implemented twice, which is exactly the kind of thing that drifts. So
 `doughcore` generates `fixtures/conformance.json` — temperature curves, yeast and levain
-doses, plan fermentation loads, every style's ingredient weights, blend properties, water
+doses, starter readiness, jar photos, plan fermentation loads, every style's ingredient weights, blend properties, water
 temperatures and production splits — and the Swift test suite replays those golden values
 through `DoughKit`. If either side changes a constant, a test goes red.
 
 ### What has and hasn't been compiled
 
-The Kotlin core compiles and its tests pass. The Compose app and the entire iOS side have
-**not** been compiled: this repository's development container has no Swift toolchain
-(`download.swift.org` is blocked by network policy) and no Android SDK (`dl.google.com` is
-blocked too). Expect to fix small compile errors on first build. The numbers should be right;
-the syntax around them is the part that hasn't been proven.
+- **Kotlin core, Swift `DoughKit`**: compile, and their tests pass on Linux.
+- **Android app**: compiles, and its tests drive the real screens in a simulated device. It has
+  not been run on a phone, where the camera, the widget and the tile still need trying.
+- **iOS app and widget**: checked for syntax only. SwiftUI needs Xcode, so expect to fix small
+  compile errors on the first build.
+- **The line finder** has only seen drawn jars, in many colours, lights and grains. Real photos
+  will be harder, which is why every photo shows its lines to be checked.
+
+There is no Live Activity: iOS only lets one move on to the next stage while the app is closed if
+a server pushes the update, and this app has no server.

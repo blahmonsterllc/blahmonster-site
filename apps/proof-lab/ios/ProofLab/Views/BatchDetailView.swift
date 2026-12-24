@@ -16,6 +16,10 @@ struct BatchDetailView: View {
 				TimelineView(.periodic(from: .now, by: 1)) { context in
 					VStack(spacing: 14) {
 						summary(batch, now: context.date)
+						if let stage = batch.currentStage(at: context.date),
+						   let guide = ProofGuide.guide(batch: batch, stage: stage, at: context.date) {
+							GuidePanel(batch: batch, stage: stage, guide: guide)
+						}
 						stages(batch, now: context.date)
 						actions(batch)
 					}
@@ -166,6 +170,67 @@ struct BatchDetailView: View {
 	}
 }
 
+/// What it should look like by now, and the one thing that changes the answer: how warm it really is.
+private struct GuidePanel: View {
+	@Environment(AppModel.self) private var model
+	var batch: Batch
+	var stage: ScheduledStage
+	var guide: ProofGuidance
+
+	private var measured: Double? { batch.progress[stage.id]?.measuredTemperatureC }
+	private var temperature: Double { measured ?? stage.stage.temperatureC }
+	/// One degree, in whichever unit is on screen.
+	private var step: Double { model.useFahrenheit ? 1 / 1.8 : 1 }
+
+	var body: some View {
+		Panel(title: "Right now", trailing: stage.stage.title) {
+			Text(guide.headline).font(.monoTitle).foregroundStyle(Palette.ink)
+			Text(guide.lookFor).font(.monoBody).foregroundStyle(Palette.inkSoft)
+			ProgressBar(fraction: guide.fraction, tint: guide.fraction > 1.15 ? Palette.hot : Palette.ink)
+
+			if let expected = guide.expectedRisePercent, let target = guide.targetRisePercent {
+				HStack(alignment: .top, spacing: 12) {
+					StatTile(label: "Should be up", value: "about \(expected) %", caption: "since this stage began")
+					StatTile(
+						label: "Stop at",
+						value: "\(target) %",
+						caption: "ready " + stage.end.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+					)
+				}
+			}
+
+			Hairline()
+
+			HStack(spacing: 8) {
+				VStack(alignment: .leading, spacing: 2) {
+					Text("Dough is at " + Formatting.temperature(temperature, fahrenheit: model.useFahrenheit))
+						.font(.monoBody)
+						.foregroundStyle(Palette.ink)
+					Text(explanation).font(.mono(11)).foregroundStyle(Palette.inkMute)
+				}
+				Spacer(minLength: 8)
+				Stepper("Dough temperature", onIncrement: { measure(temperature + step) }, onDecrement: { measure(temperature - step) })
+					.labelsHidden()
+			}
+			if measured != nil {
+				Button("Back to the plan") { model.setTemperature(nil, stageID: stage.id, in: batch.id) }
+					.buttonStyle(.bordered)
+					.font(.mono(12))
+					.controlSize(.small)
+			}
+		}
+	}
+
+	private var explanation: String {
+		guard measured != nil else { return "As planned. Change it if yours isn't." }
+		return "Timer reset from \(Formatting.hours(stage.stage.hours)) to \(Formatting.hours(batch.hours(for: stage.stage)))."
+	}
+
+	private func measure(_ celsius: Double) {
+		model.setTemperature(min(max(celsius, 0), 38), stageID: stage.id, in: batch.id)
+	}
+}
+
 struct StageRow: View {
 	var batch: Batch
 	var stage: ScheduledStage
@@ -239,7 +304,10 @@ struct StageRow: View {
 	private var subtitle: String {
 		var parts = [
 			stage.start.formatted(.dateTime.weekday(.abbreviated).hour().minute()),
-			Formatting.temperature(stage.stage.temperatureC, fahrenheit: fahrenheit)
+			Formatting.temperature(
+				batch.progress[stage.id]?.measuredTemperatureC ?? stage.stage.temperatureC,
+				fahrenheit: fahrenheit
+			)
 		]
 		if stage.stage.kind.countsTowardFermentation {
 			parts.append(Formatting.hours(stage.stage.equivalentHours) + " eq")
@@ -250,7 +318,7 @@ struct StageRow: View {
 	private var timeText: String {
 		switch status {
 		case .done: "—"
-		case .upcoming: Formatting.hours(stage.stage.hours)
+		case .upcoming: Formatting.hours(batch.hours(for: stage.stage))
 		default: Formatting.countdown(stage.end.timeIntervalSince(now))
 		}
 	}

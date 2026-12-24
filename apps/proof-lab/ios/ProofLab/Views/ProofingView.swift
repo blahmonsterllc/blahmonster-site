@@ -18,7 +18,7 @@ struct ProofingView: View {
 					if model.activeBatches.isEmpty {
 						EmptyStateView(
 							title: "Nothing proofing",
-							message: "Start a batch and ProofLab will badge you when each stage is up — including overnight in the fridge."
+							message: "Start a batch and \(AppInfo.name) will badge you when each stage is up — including overnight in the fridge."
 						)
 					}
 
@@ -56,7 +56,7 @@ private struct NotificationPromptCard: View {
 
 	var body: some View {
 		Panel(title: "Alerts are off") {
-			Text("Without notification permission ProofLab can't tell you when a stage is up — which is most of the point of it.")
+			Text("Without notification permission \(AppInfo.name) can't tell you when a stage is up — which is most of the point of it.")
 				.font(.monoBody)
 				.foregroundStyle(Palette.inkSoft)
 			BlockButton(title: "Turn alerts on", tint: Palette.hot) {
@@ -106,14 +106,23 @@ struct BatchCard: View {
 					}
 					Spacer(minLength: 8)
 					VStack(alignment: .trailing, spacing: 2) {
-						Text(Formatting.countdown(current.end.timeIntervalSince(now)))
+						Text(Formatting.countdown(
+							// Before it starts, count to the start rather than the end.
+							(status == .upcoming ? current.start : current.end).timeIntervalSince(now)
+						))
 							.font(.monoClock)
 							.foregroundStyle(status.tint)
 							.monospacedDigit()
-						Text(status == .upcoming ? "until it starts" : "remaining")
+						Text(countdownCaption)
 							.font(.mono(10))
 							.foregroundStyle(Palette.inkMute)
 					}
+				}
+
+				if let guide = ProofGuide.guide(batch: batch, stage: current, at: now) {
+					Text(guide.headline + ". " + guide.lookFor)
+						.font(.mono(12))
+						.foregroundStyle(Palette.inkSoft)
 				}
 
 				ProgressBar(fraction: progress(of: current))
@@ -134,6 +143,14 @@ struct BatchCard: View {
 					.font(.mono(11))
 					.foregroundStyle(Palette.inkMute)
 			}
+		}
+	}
+
+	private var countdownCaption: String {
+		switch status {
+		case .upcoming: "until it starts"
+		case .due, .overdue: "over"
+		default: "remaining"
 		}
 	}
 

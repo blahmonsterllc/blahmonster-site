@@ -2,8 +2,14 @@ import SwiftUI
 
 @main
 struct ProofLabApp: App {
-	@State private var model = AppModel()
+	@State private var model: AppModel
 	@Environment(\.scenePhase) private var scenePhase
+
+	init() {
+		let model = AppModel()
+		model.connectNotifications()
+		_model = State(initialValue: model)
+	}
 
 	var body: some Scene {
 		WindowGroup {

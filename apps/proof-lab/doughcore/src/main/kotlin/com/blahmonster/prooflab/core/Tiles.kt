@@ -1,5 +1,7 @@
 package com.blahmonster.prooflab.core
 
+import kotlin.math.ceil
+
 /** One line on a widget or tile: what it is, what it's doing, and when that changes. */
 data class TileItem(
 	val id: String,
@@ -62,9 +64,19 @@ object Tiles {
 		)
 	}
 
+	private fun moments(stage: ScheduledStage): List<Long> {
+		val along = if (stage.stage.kind.ferments) {
+			// Rounded up, so that waking at one lands on the new wording rather than just short of it.
+			ProofGuide.turningPoints.map { stage.start + ceil((stage.end - stage.start) * it).toLong() }
+		} else {
+			emptyList()
+		}
+		return along + stage.start + stage.end
+	}
+
 	/** Every moment ahead when a tile would need to say something different. */
 	fun changes(batches: List<Batch>, starters: List<Starter>, now: Long): List<Long> =
-		(batches.filterNot { it.isArchived || it.isFinished }.flatMap { b -> b.timeline.flatMap { listOf(it.start, it.end) } } +
+		(batches.filterNot { it.isArchived || it.isFinished }.flatMap { b -> b.timeline.flatMap(::moments) } +
 			starters.mapNotNull { it.assess(now)?.readyAt })
 			.filter { it > now }.distinct().sorted()
 }

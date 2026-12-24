@@ -212,3 +212,36 @@ badge is right even if the app never wakes. On foreground the app reconciles the
 against the stages actually due.
 
 Cold stages emit two alerts: one when the window opens, one when it closes.
+
+## 9. Starter readiness
+
+Three heights on a photo of the jar give the rise: `ratio = (bottom − top) / (bottom − band)`,
+where the band marks the level when fed. They are fractions of the photo's height, so nothing
+needs calibrating.
+
+- **Typical time to peak**, from the feed alone: `4.5 + 2.5·ln(flour / starter)` equivalent hours,
+  never under 2.5, then converted to the room's temperature with section 1. Growth is exponential,
+  so a bigger feed adds hours rather than multiplying them. This is a starting guess.
+- **Rise curve**: share of the rise `f(x) = x²(3 − 2x)` after share `x` of the time.
+- **One photo sets the ready time**: with `share = (ratio − 1) / (ready − 1)`, at 0.15 or more,
+  total time is `elapsed / f⁻¹(share)`. Doubled is ready unless the baker says otherwise.
+- **Pace**: the median of (measured ÷ typical) over past feedings photographed part-way up, held
+  between 0.5 and 2, scales the typical time.
+- **Past its peak**: the ratio has fallen 8 % below the highest seen, once that passed 1.3.
+
+Alerts fire at 85 % of the time (a nudge, no badge) and when ready (counts towards the badge until
+a photo is taken).
+
+**Finding the lines.** Shrink the photo to 48 × 240 and take each row's median colour across the
+middle third. The band is the thin line furthest off the path between the colours either side of
+it. Starter is whatever colour sits just below the band; follow it up to the top and down to the
+bottom. With no line that stands out, return nothing.
+
+## 10. What the dough should look like
+
+Target rise by the end of a stage: bulk 75 % when it carries most of the fermentation, 50 % when
+it carries a quarter or more, 20 % ahead of a long retard; cold retard 40 %; final proof 80 %;
+poolish 150 %, levain 100 %, biga and old dough 75 %. Expected rise now is the target times
+`f(share of the stage gone)`, rounded to 5 %. These are bench rules of thumb, not measurements.
+
+A measured temperature re-times a stage so the equivalent hours stay what the plan asked for.

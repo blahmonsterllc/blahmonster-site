@@ -7,17 +7,19 @@ import UserNotifications
 /// A proofing app is only useful if it can reach you with the app closed, so nothing here
 /// relies on the app being awake. Every stage boundary is scheduled ahead of time, and each
 /// notification carries its own precomputed badge number — the icon count stays right through
-/// an overnight retard even if ProofLab never runs.
+/// an overnight retard even if the app never runs.
 @MainActor
 final class NotificationService: NSObject {
 	static let shared = NotificationService()
 
 	static let categoryIdentifier = "STAGE_ALERT"
+	/// Starter alerts have nothing to mark done; tapping one opens the starter to photograph it.
+	static let starterCategoryIdentifier = "STARTER_ALERT"
 	static let markDoneAction = "MARK_DONE"
 	static let snoozeAction = "SNOOZE_15"
 
 	/// Set by the app so notification buttons can act on the batch they refer to.
-	var onAction: ((_ actionIdentifier: String, _ alertIdentifier: String) -> Void)?
+	var onAction: (@MainActor (_ actionIdentifier: String, _ alertIdentifier: String) async -> Void)?
 
 	private let center = UNUserNotificationCenter.current()
 
@@ -43,7 +45,13 @@ final class NotificationService: NSObject {
 			intentIdentifiers: [],
 			options: []
 		)
-		center.setNotificationCategories([category])
+		let starter = UNNotificationCategory(
+			identifier: Self.starterCategoryIdentifier,
+			actions: [],
+			intentIdentifiers: [],
+			options: []
+		)
+		center.setNotificationCategories([category, starter])
 	}
 
 	func authorizationStatus() async -> UNAuthorizationStatus {
@@ -57,11 +65,13 @@ final class NotificationService: NSObject {
 
 	/// Replaces every pending alert. Cheap enough to call on any change — the alternative is
 	/// diffing identifiers, which goes wrong the first time a stage shifts.
-	func reschedule(batches: [Batch], now: Date = Date()) async {
+	func reschedule(batches: [Batch], starters: [Starter], now: Date = Date()) async {
 		center.removeAllPendingNotificationRequests()
 
-		let outstanding = AlertScheduler.currentBadge(batches: batches, at: now)
-		let planned = AlertScheduler.badgedAlerts(batches: batches, from: now, startingBadge: outstanding)
+		let outstanding = AlertScheduler.currentBadge(batches: batches, starters: starters, at: now)
+		let planned = AlertScheduler.badgedAlerts(
+			batches: batches, starters: starters, from: now, startingBadge: outstanding
+		)
 
 		for (alert, badge) in planned {
 			let interval = alert.fireAt.timeIntervalSince(now)
@@ -72,7 +82,8 @@ final class NotificationService: NSObject {
 			content.body = alert.body
 			content.sound = .default
 			content.badge = NSNumber(value: badge)
-			content.categoryIdentifier = Self.categoryIdentifier
+			content.categoryIdentifier = alert.stageID == "starter"
+				? Self.starterCategoryIdentifier : Self.categoryIdentifier
 			content.threadIdentifier = alert.batchID.uuidString
 			content.userInfo = [
 				"alertID": alert.id,
@@ -80,8 +91,8 @@ final class NotificationService: NSObject {
 				"stageID": alert.stageID,
 				"kind": alert.kind.rawValue
 			]
-			// Time-sensitive gets through a Focus; folds are a nudge and shouldn't.
-			content.interruptionLevel = alert.kind == .fold ? .active : .timeSensitive
+			// Time-sensitive gets through a Focus; nudges shouldn't.
+			content.interruptionLevel = alert.kind.isNudge ? .active : .timeSensitive
 
 			let request = UNNotificationRequest(
 				identifier: alert.id,
@@ -92,6 +103,10 @@ final class NotificationService: NSObject {
 		}
 
 		await setBadge(outstanding)
+	}
+
+	fileprivate func perform(_ action: String, _ alertID: String) async {
+		await onAction?(action, alertID)
 	}
 
 	func setBadge(_ count: Int) async {
@@ -107,7 +122,7 @@ final class NotificationService: NSObject {
 	/// permission is the single most common reason a proofing alert never arrives.
 	func sendTestAlert() async {
 		let content = UNMutableNotificationContent()
-		content.title = "ProofLab alerts are working"
+		content.title = "\(AppInfo.name) alerts are working"
 		content.body = "This is what a stage alert will look like."
 		content.sound = .default
 		let request = UNNotificationRequest(
@@ -134,8 +149,6 @@ extension NotificationService: UNUserNotificationCenterDelegate {
 		let info = response.notification.request.content.userInfo
 		guard let alertID = info["alertID"] as? String else { return }
 		let action = response.actionIdentifier
-		await MainActor.run {
-			NotificationService.shared.onAction?(action, alertID)
-		}
+		await NotificationService.shared.perform(action, alertID)
 	}
 }

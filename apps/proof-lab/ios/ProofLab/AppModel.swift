@@ -2,11 +2,15 @@ import DoughKit
 import Foundation
 import Observation
 import SwiftUI
+import WidgetKit
 
 @MainActor
 @Observable
 final class AppModel {
 	private(set) var batches: [Batch] = []
+	private(set) var starters: [Starter] = []
+	/// Set when a starter alert is tapped, so the app opens on that starter.
+	var starterToOpen: UUID?
 	var notificationsAuthorized = false
 
 	// Preferences are written straight through to UserDefaults; there are only three of them
@@ -29,16 +33,23 @@ final class AppModel {
 		static let mixer = "defaultMixer"
 	}
 
-	private let store: BatchStore
+	private let store: JSONStore<Batch>
+	private let starterStore: JSONStore<Starter>
+	let photos: StarterPhotos
 	private let notifications: NotificationService
 	private let defaults: UserDefaults
+	private var syncing: Task<Void, Never>?
 
 	init(
-		store: BatchStore? = nil,
 		notifications: NotificationService = .shared,
 		defaults: UserDefaults = .standard
 	) {
-		self.store = store ?? Self.makeStore()
+		// Falling back to a temporary folder beats crashing on launch; the user still gets a
+		// working app for the session and we surface nothing they can't act on.
+		let folder = (try? AppFiles.directory()) ?? FileManager.default.temporaryDirectory
+		self.store = JSONStore(url: folder.appendingPathComponent("batches.json"))
+		self.starterStore = JSONStore(url: folder.appendingPathComponent("starters.json"))
+		self.photos = StarterPhotos(folder: folder.appendingPathComponent("starter", isDirectory: true))
 		self.notifications = notifications
 		self.defaults = defaults
 		self.useFahrenheit = defaults.bool(forKey: Keys.fahrenheit)
@@ -48,22 +59,21 @@ final class AppModel {
 		self.defaultMixer = defaults.string(forKey: Keys.mixer)
 			.flatMap(MixerKind.init(rawValue:)) ?? .spiral
 		self.batches = self.store.load()
-	}
-
-	private static func makeStore() -> BatchStore {
-		if let url = try? BatchStore.defaultURL() { return BatchStore(url: url) }
-		// Falling back to a temporary file beats crashing on launch; the user still gets a
-		// working app for the session and we surface nothing they can't act on.
-		return BatchStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("batches.json"))
+		self.starters = self.starterStore.load()
 	}
 
 	// MARK: - Lifecycle
 
-	func bootstrap() async {
+	/// Has to run as the app launches, not when a screen appears: tapping "Mark done" starts the app
+	/// in the background with no screen at all.
+	func connectNotifications() {
 		notifications.bootstrap()
 		notifications.onAction = { [weak self] action, alertID in
-			self?.handleNotificationAction(action, alertID: alertID)
+			await self?.handleNotificationAction(action, alertID: alertID)
 		}
+	}
+
+	func bootstrap() async {
 		notificationsAuthorized = await notifications.authorizationStatus() == .authorized
 		await syncAlerts()
 	}
@@ -188,6 +198,16 @@ final class AppModel {
 		}
 	}
 
+	/// Re-times a stage to the same fermentation at what the thermometer says.
+	func setTemperature(_ celsius: Double?, stageID: String, in batchID: UUID) {
+		mutate(batchID) { batch in
+			var state = batch.progress[stageID] ?? StageProgress()
+			state.measuredTemperatureC = celsius
+			state.acknowledgedAt = nil
+			batch.progress[stageID] = state
+		}
+	}
+
 	func setStart(_ date: Date, for batchID: UUID) {
 		mutate(batchID) { $0.startAt = date }
 	}
@@ -200,6 +220,78 @@ final class AppModel {
 		mutate(batchID) { $0.notes = notes }
 	}
 
+	// MARK: - Starters
+
+	func starter(id: UUID) -> Starter? {
+		starters.first { $0.id == id }
+	}
+
+	@discardableResult
+	func addStarter(named name: String) -> UUID {
+		let trimmed = name.trimmingCharacters(in: .whitespaces)
+		let starter = Starter(name: trimmed.isEmpty ? "Starter" : trimmed)
+		starters.append(starter)
+		persistStarters()
+		return starter.id
+	}
+
+	func deleteStarter(_ starter: Starter) {
+		starters.removeAll { $0.id == starter.id }
+		persistStarters()
+		starter.feedings.flatMap(\.photos).forEach { photos.delete($0.fileName) }
+	}
+
+	func feed(_ id: UUID, _ feeding: Feeding) {
+		mutateStarter(id) { $0.feedings.append(feeding) }
+	}
+
+	func setReadyRatio(_ ratio: Double, for id: UUID) {
+		mutateStarter(id) { $0.readyRatio = ratio }
+	}
+
+	/// Brings a photo in and finds the lines on it. Nil when it won't open as a picture.
+	func addPhoto(_ data: Data, to id: UUID) async -> UUID? {
+		guard let fed = starter(id: id)?.current else { return nil }
+		let photos = self.photos
+		guard let imported = await Task.detached(operation: { photos.importPhoto(data) }).value else { return nil }
+		let photo = StarterPhoto(takenAt: Date(), fileName: imported.fileName, marks: imported.marks)
+		mutateStarter(id) { starter in
+			guard let index = starter.feedings.firstIndex(where: { $0.id == fed.id }) else { return }
+			starter.feedings[index].photos.append(photo)
+		}
+		return photo.id
+	}
+
+	func setMarks(_ marks: JarMarks, photoID: UUID, starterID: UUID) {
+		mutateStarter(starterID) { starter in
+			for f in starter.feedings.indices {
+				for p in starter.feedings[f].photos.indices where starter.feedings[f].photos[p].id == photoID {
+					starter.feedings[f].photos[p].marks = marks
+				}
+			}
+		}
+	}
+
+	func deletePhoto(_ photo: StarterPhoto, starterID: UUID) {
+		mutateStarter(starterID) { starter in
+			for f in starter.feedings.indices {
+				starter.feedings[f].photos.removeAll { $0.id == photo.id }
+			}
+		}
+		photos.delete(photo.fileName)
+	}
+
+	private func mutateStarter(_ id: UUID, _ change: (inout Starter) -> Void) {
+		guard let index = starters.firstIndex(where: { $0.id == id }) else { return }
+		change(&starters[index])
+		persistStarters()
+	}
+
+	private func persistStarters() {
+		try? starterStore.save(starters)
+		dataChanged()
+	}
+
 	// MARK: - Internals
 
 	private func mutate(_ id: UUID, _ change: (inout Batch) -> Void) {
@@ -210,23 +302,41 @@ final class AppModel {
 
 	private func persist() {
 		try? store.save(batches)
-		Task { await syncAlerts() }
+		dataChanged()
+	}
+
+	private func dataChanged() {
+		WidgetCenter.shared.reloadAllTimelines()
+		// One at a time: two running at once would leave alerts from both sets of times.
+		let previous = syncing
+		syncing = Task {
+			await previous?.value
+			await syncAlerts()
+		}
 	}
 
 	private func syncAlerts() async {
 		guard notificationsAuthorized else {
-			await notifications.setBadge(AlertScheduler.currentBadge(batches: batches))
+			await notifications.setBadge(AlertScheduler.currentBadge(batches: batches, starters: starters))
 			return
 		}
-		await notifications.reschedule(batches: batches)
+		await notifications.reschedule(batches: batches, starters: starters)
 	}
 
-	private func handleNotificationAction(_ action: String, alertID: String) {
+	private func handleNotificationAction(_ action: String, alertID: String) async {
 		// Alert identifiers are "<batchUUID>|<stageID>|<kind>[|index]".
 		let parts = alertID.split(separator: "|", omittingEmptySubsequences: false)
 		guard parts.count >= 2,
 			  let batchID = UUID(uuidString: String(parts[0])) else { return }
 		let stageID = String(parts[1])
+
+		if stageID == "starter" {
+			starterToOpen = batchID
+			return
+		}
+
+		// Launched in the background, permission hasn't been looked up yet.
+		notificationsAuthorized = await notifications.authorizationStatus() == .authorized
 
 		switch action {
 		case NotificationService.markDoneAction:
@@ -236,5 +346,7 @@ final class AppModel {
 		default:
 			acknowledge(stageID: stageID, in: batchID)
 		}
+		// iOS may suspend the app as soon as this returns, so see the new alerts in first.
+		await syncing?.value
 	}
 }

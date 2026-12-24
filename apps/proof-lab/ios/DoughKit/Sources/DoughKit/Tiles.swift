@@ -69,9 +69,17 @@ public enum Tiles {
 		)
 	}
 
+	private static func moments(_ stage: ScheduledStage) -> [Date] {
+		// A hair late, so that waking at one lands on the new wording rather than just short of it.
+		let along = stage.stage.kind.ferments
+			? ProofGuide.turningPoints.map { stage.start.addingTimeInterval(stage.duration * $0 + 0.001) }
+			: []
+		return along + [stage.start, stage.end]
+	}
+
 	/// Every moment ahead when a widget would need to say something different.
 	public static func changes(batches: [Batch], starters: [Starter], after now: Date = Date()) -> [Date] {
-		let stages = batches.filter { !$0.isArchived && !$0.isFinished }.flatMap { $0.timeline.flatMap { [$0.start, $0.end] } }
+		let stages = batches.filter { !$0.isArchived && !$0.isFinished }.flatMap { $0.timeline.flatMap(moments) }
 		let ready = starters.compactMap { $0.assess(at: now)?.readyAt }
 		return Set(stages + ready).filter { $0 > now }.sorted()
 	}

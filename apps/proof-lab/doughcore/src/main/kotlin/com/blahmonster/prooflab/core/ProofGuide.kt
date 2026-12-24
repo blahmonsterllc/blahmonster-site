@@ -14,6 +14,9 @@ data class ProofGuidance(
 )
 
 object ProofGuide {
+	/** Shares of a stage at which the wording can change. */
+	val turningPoints = listOf(0.25, 0.4, 0.5, 0.85, 1.0, 1.15)
+
 	/** Rise to aim for by the end of a stage. */
 	fun targetRisePercent(plan: FermentationPlan, stage: PlanStage): Int? = when (stage.kind) {
 		StageKind.BULK -> {

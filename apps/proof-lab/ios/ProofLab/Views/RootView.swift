@@ -5,9 +5,11 @@ struct RootView: View {
 	@Environment(AppModel.self) private var model
 	@State private var selection = Tab.proofing
 	@State private var showingNewBatch = false
+	@State private var starterPath: [StarterRoute] = []
 
 	enum Tab: Hashable {
 		case proofing
+		case starters
 		case styles
 		case log
 		case settings
@@ -22,6 +24,11 @@ struct RootView: View {
 			.badge(dueCount)
 			.tag(Tab.proofing)
 
+			NavigationStack(path: $starterPath) { StartersView(path: $starterPath) }
+				.tabItem { Label("Starter", systemImage: "flask") }
+				.badge(model.starters.filter { $0.needsLook() }.count)
+				.tag(Tab.starters)
+
 			NavigationStack { StyleLibraryView() }
 				.tabItem { Label("Styles", systemImage: "books.vertical") }
 				.tag(Tab.styles)
@@ -33,6 +40,12 @@ struct RootView: View {
 			NavigationStack { SettingsView() }
 				.tabItem { Label("Settings", systemImage: "gearshape") }
 				.tag(Tab.settings)
+		}
+		.onChange(of: model.starterToOpen, initial: true) { _, id in
+			guard let id else { return }
+			model.starterToOpen = nil
+			selection = .starters
+			starterPath = [.starter(id)]
 		}
 		.sheet(isPresented: $showingNewBatch) {
 			NavigationStack { NewBatchView() }

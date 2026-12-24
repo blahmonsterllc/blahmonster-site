@@ -56,10 +56,11 @@ final class TileTests: XCTestCase {
 		let batch = Batch(name: "Friday", startAt: start, formula: DoughStyle.library[0].formula, plan: .coldBallRetard)
 		let starter = Starter(name: "Bubbles", feedings: [Feeding(fedAt: start, flourGrams: 25)])
 		func said(_ at: Date) -> [String] {
-			Tiles.items(batches: [batch], starters: [starter], at: at).map { "\($0.name) \($0.status) \($0.needsYou)" }
+			Tiles.items(batches: [batch], starters: [starter], at: at).map { "\($0.name) \($0.status) \($0.hint) \($0.needsYou)" }
 		}
 		var now = start
 		for next in Tiles.changes(batches: [batch], starters: [starter], after: start) {
+			guard next.timeIntervalSince(now) > 1 else { now = next; continue }
 			XCTAssertEqual(said(now), said(next.addingTimeInterval(-0.5)))
 			now = next
 		}

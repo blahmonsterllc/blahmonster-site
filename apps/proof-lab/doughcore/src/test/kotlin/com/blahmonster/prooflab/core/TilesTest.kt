@@ -51,7 +51,7 @@ class TilesTest {
 	@Test
 	fun `every tile stays right until the next listed change`() {
 		var now = 0L
-		fun said(at: Long) = Tiles.items(listOf(batch), listOf(starter), at).map { Triple(it.id, it.status, it.countdownTo) }
+		fun said(at: Long) = Tiles.items(listOf(batch), listOf(starter), at).map { listOf(it.id, it.status, it.hint, it.countdownTo) }
 		for (next in Tiles.changes(listOf(batch), listOf(starter), 0)) {
 			assertEquals(said(now), said(next - 1), "changed between $now and $next")
 			now = next

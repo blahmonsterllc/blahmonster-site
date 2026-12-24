@@ -23,7 +23,7 @@ struct SettingsView: View {
 							Task { await model.sendTestAlert() }
 						}
 					} else {
-						Text("ProofLab can't alert you yet. Without permission the app can still keep the schedule, but you'll have to check it yourself.")
+						Text("\(AppInfo.name) can't alert you yet. Without permission the app can still keep the schedule, but you'll have to check it yourself.")
 							.font(.mono(12))
 							.foregroundStyle(Palette.inkSoft)
 						BlockButton(title: "Turn alerts on", tint: Palette.hot) {
@@ -61,7 +61,7 @@ struct SettingsView: View {
 						.foregroundStyle(Palette.inkSoft)
 				}
 
-				Panel(title: "ProofLab") {
+				Panel(title: AppInfo.name) {
 					HStack {
 						Text("Blah Monster LLC").font(.mono(12)).foregroundStyle(Palette.inkMute)
 						Spacer()

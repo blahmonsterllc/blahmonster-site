@@ -136,7 +136,7 @@ struct PlanEditorView: View {
 					range: 0...96,
 					decimals: 1
 				)
-				Text("How long the dough stays good past ready. ProofLab alerts you at both edges so a tray doesn't quietly go over.")
+				Text("How long the dough stays good past ready. \(AppInfo.name) alerts you at both edges so a tray doesn't quietly go over.")
 					.font(.mono(11))
 					.foregroundStyle(Palette.inkMute)
 			}
