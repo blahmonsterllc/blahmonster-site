@@ -124,9 +124,11 @@ final class ConformanceTests: XCTestCase {
 	private let tolerance = 1e-9
 
 	private lazy var fixtures: Fixtures = {
-		guard let url = Bundle.module.url(forResource: "conformance", withExtension: "json") else {
-			fatalError("conformance.json is missing from the test bundle")
-		}
+		// Read from the repo rather than bundled as a resource: SwiftPM copies a symlink as-is, which
+		// leaves it dangling inside the test bundle.
+		var url = URL(fileURLWithPath: #filePath)
+		for _ in 0..<5 { url.deleteLastPathComponent() }
+		url.appendPathComponent("fixtures/conformance.json")
 		// swiftlint:disable:next force_try
 		return try! JSONDecoder().decode(Fixtures.self, from: Data(contentsOf: url))
 	}()

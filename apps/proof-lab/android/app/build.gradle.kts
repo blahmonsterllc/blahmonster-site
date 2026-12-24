@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
 	id("com.android.application")
 	kotlin("android")
@@ -34,11 +36,11 @@ android {
 		isCoreLibraryDesugaringEnabled = true
 	}
 
-	kotlin {
-		jvmToolchain(17)
-	}
-
 	sourceSets["main"].java.srcDirs("src/main/kotlin")
+}
+
+kotlin {
+	compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
 
 dependencies {

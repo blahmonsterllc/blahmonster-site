@@ -9,3 +9,5 @@ local.properties
 xcuserdata/
 *.xcworkspace/xcuserdata/
 DerivedData/
+
+.kotlin/

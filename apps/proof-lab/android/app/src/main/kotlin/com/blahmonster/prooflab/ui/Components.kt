@@ -176,7 +176,7 @@ fun NumberField(
 }
 
 @Composable
-fun IntStepper(label: String, value: Int, onValueChange: (Int) -> Unit, range: IntRange = 1..5000) {
+fun IntStepper(label: String, value: Int, range: IntRange = 1..5000, onValueChange: (Int) -> Unit) {
 	val palette = LocalPalette.current
 	Row(verticalAlignment = Alignment.CenterVertically) {
 		FieldLabel(label, Modifier.width(132.dp))

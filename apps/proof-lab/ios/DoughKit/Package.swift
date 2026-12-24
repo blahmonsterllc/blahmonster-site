@@ -9,10 +9,6 @@ let package = Package(
 	],
 	targets: [
 		.target(name: "DoughKit"),
-		.testTarget(
-			name: "DoughKitTests",
-			dependencies: ["DoughKit"],
-			resources: [.copy("conformance.json")]
-		)
+		.testTarget(name: "DoughKitTests", dependencies: ["DoughKit"])
 	]
 )

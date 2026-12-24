@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
 	kotlin("jvm") version "2.1.0"
 	kotlin("plugin.serialization") version "2.1.0"
@@ -15,9 +17,12 @@ dependencies {
 	testImplementation(kotlin("test"))
 }
 
+// Target 17 bytecode on whatever JDK is installed; the Android app can't consume anything newer.
 kotlin {
-	jvmToolchain(21)
+	compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
+
+tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
 
 tasks.test {
 	useJUnitPlatform()
