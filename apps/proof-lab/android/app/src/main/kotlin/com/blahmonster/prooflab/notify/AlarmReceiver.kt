@@ -18,7 +18,7 @@ class AlarmReceiver : BroadcastReceiver() {
 			title = title,
 			body = body,
 			badge = badge,
-			isFold = kind == DoughAlert.Kind.FOLD.name,
+			isFold = DoughAlert.Kind.entries.any { it.name == kind && it.isNudge },
 			tag = tag,
 		)
 	}

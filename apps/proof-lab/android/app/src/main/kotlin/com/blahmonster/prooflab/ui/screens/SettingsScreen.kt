@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import com.blahmonster.prooflab.R
 import com.blahmonster.prooflab.AppViewModel
 import com.blahmonster.prooflab.core.MixerKind
 import com.blahmonster.prooflab.ui.BadgePill
@@ -54,7 +56,7 @@ fun SettingsScreen(model: AppViewModel, onRequestNotifications: () -> Unit) {
 					Text(
 						"Stage alerts are set as exact alarms ahead of time, so they arrive with the app " +
 							"closed — including overnight in the fridge. Android has no numeric app badge, " +
-							"so ProofLab keeps a grouped notification with the count of stages you haven't " +
+							"so ${stringResource(R.string.app_name)} keeps a grouped notification with the count of stages you haven't " +
 							"ticked off; launchers that show a number read it from there.",
 						style = ProofType.small,
 						color = palette.inkMute,
@@ -64,7 +66,7 @@ fun SettingsScreen(model: AppViewModel, onRequestNotifications: () -> Unit) {
 					}
 				} else {
 					Text(
-						"ProofLab can't alert you yet. Without permission the app can still keep the " +
+						"${stringResource(R.string.app_name)} can't alert you yet. Without permission the app can still keep the " +
 							"schedule, but you'll have to check it yourself.",
 						style = ProofType.body,
 						color = palette.inkSoft,
@@ -135,7 +137,7 @@ fun SettingsScreen(model: AppViewModel, onRequestNotifications: () -> Unit) {
 		}
 
 		item {
-			Panel(title = "ProofLab") {
+			Panel(title = stringResource(R.string.app_name)) {
 				Row(verticalAlignment = Alignment.CenterVertically) {
 					Text(
 						"Blah Monster LLC",

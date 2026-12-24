@@ -87,6 +87,10 @@ fun ProofLabTheme(
 			surface = palette.card,
 			onBackground = palette.ink,
 			onSurface = palette.ink,
+			secondaryContainer = palette.hairline,
+			onSecondaryContainer = palette.ink,
+			error = palette.hot,
+			onError = Color.White,
 		)
 	} else {
 		lightColorScheme(
@@ -95,6 +99,10 @@ fun ProofLabTheme(
 			surface = palette.card,
 			onBackground = palette.ink,
 			onSurface = palette.ink,
+			secondaryContainer = palette.hairline,
+			onSecondaryContainer = palette.ink,
+			error = palette.hot,
+			onError = Color.White,
 		)
 	}
 

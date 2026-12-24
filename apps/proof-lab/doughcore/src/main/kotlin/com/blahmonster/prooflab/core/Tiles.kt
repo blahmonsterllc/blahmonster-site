@@ -25,7 +25,7 @@ object Tiles {
 
 	private fun item(batch: Batch, now: Long): TileItem? {
 		val due = batch.dueStages(now).lastOrNull()
-		if (due != null) {
+		if (due != null && !movedOn(batch, due, now)) {
 			val hint = ProofGuide.guide(batch, due, now)?.lookFor ?: "Tick it off when you've dealt with it."
 			return TileItem(batch.id, false, batch.name, "${due.stage.title} is up", hint, true, null)
 		}
@@ -40,6 +40,16 @@ object Tiles {
 			}
 			else -> TileItem(batch.id, false, batch.name, "All stages done", "Mark the bake done to log it.", true, null)
 		}
+	}
+
+	/**
+	 * Whether the baker has plainly carried on without ticking [due] off: the stage after it has
+	 * been and gone as well, and something is still running to show instead.
+	 */
+	private fun movedOn(batch: Batch, due: ScheduledStage, now: Long): Boolean {
+		val timeline = batch.timeline
+		val next = timeline.getOrNull(timeline.indexOfFirst { it.id == due.id } + 1) ?: return false
+		return now >= next.end && now < timeline.last().end
 	}
 
 	private fun item(starter: Starter, now: Long): TileItem? {

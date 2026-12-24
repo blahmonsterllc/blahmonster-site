@@ -4,6 +4,7 @@ plugins {
 	id("com.android.application")
 	kotlin("android")
 	kotlin("plugin.compose")
+	id("io.github.takahirom.roborazzi")
 }
 
 android {
@@ -36,6 +37,8 @@ android {
 		isCoreLibraryDesugaringEnabled = true
 	}
 
+	testOptions.unitTests.isIncludeAndroidResources = true
+
 	sourceSets["main"].java.srcDirs("src/main/kotlin")
 }
 
@@ -61,6 +64,15 @@ dependencies {
 	implementation("androidx.core:core-ktx:1.15.0")
 
 	implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+
+	testImplementation(kotlin("test-junit"))
+	testImplementation("org.robolectric:robolectric:4.14.1")
+	testImplementation("androidx.test.ext:junit-ktx:1.2.1")
+	testImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
+	testImplementation("androidx.compose.ui:ui-test-junit4")
+	debugImplementation("androidx.compose.ui:ui-test-manifest")
+	testImplementation("io.github.takahirom.roborazzi:roborazzi:1.32.2")
+	testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.32.2")
 
 	coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
 }

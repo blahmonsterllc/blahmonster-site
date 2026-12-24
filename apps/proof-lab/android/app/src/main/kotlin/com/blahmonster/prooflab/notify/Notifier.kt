@@ -14,10 +14,13 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.blahmonster.prooflab.MainActivity
+import com.blahmonster.prooflab.R
 import com.blahmonster.prooflab.core.AlertScheduler
 import com.blahmonster.prooflab.core.Batch
 import com.blahmonster.prooflab.core.DoughAlert
-import com.blahmonster.prooflab.data.BatchRepository
+import com.blahmonster.prooflab.core.Starter
+import com.blahmonster.prooflab.data.Stores
+import com.blahmonster.prooflab.tiles.TileUpdater
 
 /**
  * Stage alerts.
@@ -47,10 +50,10 @@ class Notifier(private val context: Context) {
 
 		val folds = NotificationChannel(
 			CHANNEL_FOLDS,
-			"Fold reminders",
+			"Reminders",
 			NotificationManager.IMPORTANCE_DEFAULT,
 		).apply {
-			description = "Stretch-and-fold nudges during a bulk ferment."
+			description = "Folds during a bulk ferment, and a starter getting close."
 		}
 
 		context.getSystemService(NotificationManager::class.java)
@@ -66,11 +69,11 @@ class Notifier(private val context: Context) {
 	 * Replaces every pending alarm. Cheap enough to call on any change — the alternative is
 	 * diffing request codes, which goes wrong the first time a stage shifts.
 	 */
-	fun reschedule(batches: List<Batch>, now: Long = System.currentTimeMillis()) {
+	fun reschedule(batches: List<Batch>, starters: List<Starter>, now: Long = System.currentTimeMillis()) {
 		cancelAll()
 
-		val outstanding = AlertScheduler.currentBadge(batches, now)
-		val planned = AlertScheduler.badgedAlerts(batches, now, startingBadge = outstanding)
+		val outstanding = AlertScheduler.currentBadge(batches, now, starters)
+		val planned = AlertScheduler.badgedAlerts(batches, now, startingBadge = outstanding, starters = starters)
 
 		for ((alert, badge) in planned) {
 			if (alert.fireAt <= now) continue
@@ -134,7 +137,7 @@ class Notifier(private val context: Context) {
 			context,
 			if (isFold) CHANNEL_FOLDS else CHANNEL_STAGES,
 		)
-			.setSmallIcon(android.R.drawable.ic_popup_reminder)
+			.setSmallIcon(R.drawable.ic_tile)
 			.setContentTitle(title)
 			.setContentText(body)
 			.setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -166,8 +169,8 @@ class Notifier(private val context: Context) {
 		)
 
 		val summary = NotificationCompat.Builder(context, CHANNEL_STAGES)
-			.setSmallIcon(android.R.drawable.ic_popup_reminder)
-			.setContentTitle(if (count == 1) "1 stage waiting on you" else "$count stages waiting on you")
+			.setSmallIcon(R.drawable.ic_tile)
+			.setContentTitle(if (count == 1) "1 thing waiting on you" else "$count things waiting on you")
 			.setGroup(GROUP)
 			.setGroupSummary(true)
 			.setNumber(count)
@@ -178,13 +181,13 @@ class Notifier(private val context: Context) {
 		runCatching { manager.notify(SUMMARY_ID, summary) }
 	}
 
-	fun refreshSummary(batches: List<Batch>, now: Long = System.currentTimeMillis()) {
-		showSummary(AlertScheduler.currentBadge(batches, now))
+	fun refreshSummary(batches: List<Batch>, starters: List<Starter>, now: Long = System.currentTimeMillis()) {
+		showSummary(AlertScheduler.currentBadge(batches, now, starters))
 	}
 
 	fun sendTestAlert() {
 		show(
-			title = "ProofLab alerts are working",
+			title = "${context.getString(R.string.app_name)} alerts are working",
 			body = "This is what a stage alert will look like.",
 			badge = 0,
 			isFold = false,
@@ -211,7 +214,9 @@ class Notifier(private val context: Context) {
 	/** Used after a reboot, when alarms are gone but batches are not. */
 	fun rescheduleFromDisk() {
 		ensureChannels()
-		reschedule(BatchRepository(context).load())
+		val stores = Stores(context)
+		reschedule(stores.batches.load(), stores.starters.load())
+		TileUpdater.refresh(context)
 	}
 
 	companion object {

@@ -1,25 +1,42 @@
 package com.blahmonster.prooflab
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.blahmonster.prooflab.core.Batch
 import com.blahmonster.prooflab.core.BatchReview
 import com.blahmonster.prooflab.core.MixerKind
 import com.blahmonster.prooflab.core.StageProgress
-import com.blahmonster.prooflab.data.BatchRepository
+import com.blahmonster.prooflab.core.Feeding
+import com.blahmonster.prooflab.core.JarDetector
+import com.blahmonster.prooflab.core.JarMarks
+import com.blahmonster.prooflab.core.Starter
+import com.blahmonster.prooflab.core.StarterPhoto
+import com.blahmonster.prooflab.data.StarterPhotos
+import com.blahmonster.prooflab.data.Stores
+import com.blahmonster.prooflab.tiles.TileUpdater
 import com.blahmonster.prooflab.data.SettingsStore
 import com.blahmonster.prooflab.notify.Notifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import java.util.UUID
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
-	private val repository = BatchRepository(application)
+	private val stores = Stores(application)
+	val photos = StarterPhotos(application)
 	private val notifier = Notifier(application)
 	private val settings = SettingsStore(application)
 
-	private val _batches = MutableStateFlow(repository.load())
+	private val _batches = MutableStateFlow(stores.batches.load())
 	val batches: StateFlow<List<Batch>> = _batches.asStateFlow()
+
+	private val _starters = MutableStateFlow(stores.starters.load())
+	val starters: StateFlow<List<Starter>> = _starters.asStateFlow()
 
 	private val _notificationsAllowed = MutableStateFlow(notifier.hasPermission())
 	val notificationsAllowed: StateFlow<Boolean> = _notificationsAllowed.asStateFlow()
@@ -62,7 +79,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 	/** Stages elapse while the app is away, so the count is only right after a refresh. */
 	fun refresh() {
 		_notificationsAllowed.value = notifier.hasPermission()
-		notifier.refreshSummary(_batches.value)
+		notifier.refreshSummary(_batches.value, _starters.value)
 	}
 
 	fun sendTestAlert() = notifier.sendTestAlert()
@@ -129,6 +146,73 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 			it.copy(adjustmentHours = it.adjustmentHours + hours, acknowledgedAt = null)
 		}
 
+	/** Re-times a stage to the same fermentation at what the thermometer says. */
+	fun setTemperature(batchId: String, stageId: String, temperatureC: Double?) =
+		mutateStage(batchId, stageId) { it.copy(measuredTemperatureC = temperatureC, acknowledgedAt = null) }
+
+	// MARK: starters
+
+	fun addStarter(name: String): String {
+		val now = System.currentTimeMillis()
+		val starter = Starter(UUID.randomUUID().toString(), name.ifBlank { "Starter" }, now)
+		saveStarters(_starters.value + starter)
+		return starter.id
+	}
+
+	fun deleteStarter(starter: Starter) {
+		saveStarters(_starters.value.filterNot { it.id == starter.id })
+		starter.feedings.flatMap { it.photos }.forEach { photos.delete(it.fileName) }
+	}
+
+	fun feed(starterId: String, feeding: Feeding) = mutateStarter(starterId) { it.copy(feedings = it.feedings + feeding) }
+
+	fun setReadyRatio(starterId: String, ratio: Double) = mutateStarter(starterId) { it.copy(readyRatio = ratio) }
+
+	/** Brings a photo in and finds the lines on it. Calls back with its id, or null if it won't open. */
+	fun addPhoto(starterId: String, uri: Uri, onDone: (String?) -> Unit) {
+		viewModelScope.launch {
+			val fed = _starters.value.firstOrNull { it.id == starterId }?.current
+			val photo = withContext(Dispatchers.IO) {
+				val name = photos.import(uri) ?: return@withContext null
+				val found = photos.load(name, sample = 2)?.let { JarDetector.detect(StarterPhotos.raster(it)) }
+				StarterPhoto(
+					UUID.randomUUID().toString(), System.currentTimeMillis(), name,
+					found?.let { JarMarks(it.levelY, it.bandY, it.bottomY) },
+				)
+			}
+			if (photo == null || fed == null) return@launch onDone(null)
+			mutatePhotos(starterId, fed.id) { it + photo }
+			onDone(photo.id)
+		}
+	}
+
+	fun setMarks(starterId: String, photoId: String, marks: JarMarks) = mutateStarter(starterId) { starter ->
+		starter.copy(feedings = starter.feedings.map { feeding ->
+			feeding.copy(photos = feeding.photos.map { if (it.id == photoId) it.copy(marks = marks) else it })
+		})
+	}
+
+	fun deletePhoto(starterId: String, photo: StarterPhoto) {
+		mutateStarter(starterId) { starter ->
+			starter.copy(feedings = starter.feedings.map { f -> f.copy(photos = f.photos.filterNot { it.id == photo.id }) })
+		}
+		photos.delete(photo.fileName)
+	}
+
+	private fun mutatePhotos(starterId: String, feedingId: String, change: (List<StarterPhoto>) -> List<StarterPhoto>) =
+		mutateStarter(starterId) { starter ->
+			starter.copy(feedings = starter.feedings.map { if (it.id == feedingId) it.copy(photos = change(it.photos)) else it })
+		}
+
+	private fun mutateStarter(id: String, change: (Starter) -> Starter) =
+		saveStarters(_starters.value.map { if (it.id == id) change(it) else it })
+
+	private fun saveStarters(starters: List<Starter>) {
+		_starters.value = starters
+		stores.starters.save(starters)
+		syncAlerts()
+	}
+
 	private fun mutateStage(batchId: String, stageId: String, change: (StageProgress) -> StageProgress) {
 		mutate(batchId) { batch ->
 			val current = batch.progress[stageId] ?: StageProgress()
@@ -142,15 +226,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	private fun persist() {
-		repository.save(_batches.value)
+		stores.batches.save(_batches.value)
 		syncAlerts()
 	}
 
 	private fun syncAlerts() {
+		TileUpdater.refresh(getApplication())
 		if (_notificationsAllowed.value) {
-			notifier.reschedule(_batches.value)
+			notifier.reschedule(_batches.value, _starters.value)
 		} else {
-			notifier.refreshSummary(_batches.value)
+			notifier.refreshSummary(_batches.value, _starters.value)
 		}
 	}
 

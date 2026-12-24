@@ -34,7 +34,7 @@ public enum Tiles {
 				needsYou: needsYou, countdownTo: until
 			)
 		}
-		if let due = batch.dueStages(at: now).last {
+		if let due = batch.dueStages(at: now).last, !movedOn(batch, due, now) {
 			let hint = ProofGuide.guide(batch: batch, stage: due, at: now)?.lookFor
 			return tile("\(due.stage.title) is up", hint ?? "Tick it off when you've dealt with it.", needsYou: true)
 		}
@@ -47,6 +47,15 @@ public enum Tiles {
 			return tile(stage.stage.title, hint ?? stage.stage.detail, until: stage.end)
 		}
 		return tile("All stages done", "Mark the bake done to log it.", needsYou: true)
+	}
+
+	/// Whether the baker has plainly carried on without ticking `due` off: the stage after it has
+	/// been and gone as well, and something is still running to show instead.
+	private static func movedOn(_ batch: Batch, _ due: ScheduledStage, _ now: Date) -> Bool {
+		let timeline = batch.timeline
+		guard let index = timeline.firstIndex(where: { $0.id == due.id }), index + 1 < timeline.count,
+			  let last = timeline.last else { return false }
+		return now >= timeline[index + 1].end && now < last.end
 	}
 
 	private static func item(_ starter: Starter, _ now: Date) -> TileItem? {

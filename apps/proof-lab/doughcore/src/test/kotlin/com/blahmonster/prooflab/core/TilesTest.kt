@@ -33,6 +33,15 @@ class TilesTest {
 	}
 
 	@Test
+	fun `an unticked stage gives way once the baker has moved on`() {
+		val loaf = Batch("l", "Loaf", 0, 0, StyleLibrary.all.first().formula, PlanLibrary.sourdoughCountryLoaf)
+		val bulk = loaf.timeline.first { it.id == "bulk" }
+		val item = Tiles.items(listOf(loaf), emptyList(), bulk.start + 60_000).single()
+		assertEquals(bulk.stage.title, item.status)
+		assertEquals(bulk.end, item.countdownTo)
+	}
+
+	@Test
 	fun `whatever needs you comes first`() {
 		val items = Tiles.items(listOf(batch), listOf(starter), hoursToMillis(5.0))
 		assertTrue(items.first().needsYou)

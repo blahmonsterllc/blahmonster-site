@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.LocalPizza
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -42,7 +43,10 @@ import com.blahmonster.prooflab.ui.LocalPalette
 import com.blahmonster.prooflab.ui.ProofLabTheme
 import com.blahmonster.prooflab.ui.ProofType
 import com.blahmonster.prooflab.ui.screens.BatchDetailScreen
+import com.blahmonster.prooflab.ui.screens.JarPhotoScreen
 import com.blahmonster.prooflab.ui.screens.LogScreen
+import com.blahmonster.prooflab.ui.screens.StarterScreen
+import com.blahmonster.prooflab.ui.screens.StartersScreen
 import com.blahmonster.prooflab.ui.screens.MixSheetScreen
 import com.blahmonster.prooflab.ui.screens.NewBatchScreen
 import com.blahmonster.prooflab.ui.screens.ProofingScreen
@@ -91,7 +95,8 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val tabs = listOf(
 	Tab("proofing", "Proofing", Icons.Outlined.Timer),
-	Tab("styles", "Styles", Icons.Outlined.Science),
+	Tab("starters", "Starter", Icons.Outlined.Science),
+	Tab("styles", "Styles", Icons.Outlined.LocalPizza),
 	Tab("log", "Log", Icons.AutoMirrored.Outlined.MenuBook),
 	Tab("settings", "Settings", Icons.Outlined.Settings),
 )
@@ -103,7 +108,9 @@ fun ProofLabApp(model: AppViewModel, onRequestNotifications: () -> Unit) {
 	val backStack by navController.currentBackStackEntryAsState()
 	val currentRoute = backStack?.destination
 	val batches by model.batches.collectAsStateWithLifecycle()
+	val starters by model.starters.collectAsStateWithLifecycle()
 	val dueCount = AlertScheduler.currentBadge(batches, System.currentTimeMillis())
+	val starterCount = starters.count { it.needsLook(System.currentTimeMillis()) }
 	val onTab = tabs.any { tab -> currentRoute?.hierarchy?.any { it.route == tab.route } == true }
 
 	Scaffold(
@@ -125,8 +132,13 @@ fun ProofLabApp(model: AppViewModel, onRequestNotifications: () -> Unit) {
 								}
 							},
 							icon = {
-								if (tab.route == "proofing" && dueCount > 0) {
-									BadgedBox(badge = { Badge { Text("$dueCount") } }) {
+								val badge = when (tab.route) {
+									"proofing" -> dueCount
+									"starters" -> starterCount
+									else -> 0
+								}
+								if (badge > 0) {
+									BadgedBox(badge = { Badge { Text("$badge") } }) {
 										Icon(tab.icon, contentDescription = tab.label)
 									}
 								} else {
@@ -162,6 +174,26 @@ fun ProofLabApp(model: AppViewModel, onRequestNotifications: () -> Unit) {
 						model = model,
 						onOpenBatch = { navController.navigate("batch/$it") },
 						onRequestNotifications = onRequestNotifications,
+					)
+				}
+				composable("starters") {
+					StartersScreen(model = model, onOpen = { navController.navigate("starter/$it") })
+				}
+				composable("starter/{id}") { entry ->
+					val id = entry.arguments?.getString("id").orEmpty()
+					StarterScreen(
+						model = model,
+						starterId = id,
+						onOpenPhoto = { navController.navigate("starter/$id/photo/$it") },
+						onGone = { navController.popBackStack() },
+					)
+				}
+				composable("starter/{id}/photo/{photo}") { entry ->
+					JarPhotoScreen(
+						model = model,
+						starterId = entry.arguments?.getString("id").orEmpty(),
+						photoId = entry.arguments?.getString("photo").orEmpty(),
+						onDone = { navController.popBackStack() },
 					)
 				}
 				composable("styles") {

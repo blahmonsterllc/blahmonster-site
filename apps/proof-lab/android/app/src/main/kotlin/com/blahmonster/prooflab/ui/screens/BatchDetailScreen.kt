@@ -23,6 +23,8 @@ import com.blahmonster.prooflab.AppViewModel
 import com.blahmonster.prooflab.core.Batch
 import com.blahmonster.prooflab.core.Formatting
 import com.blahmonster.prooflab.core.LeavenKind
+import com.blahmonster.prooflab.core.ProofGuidance
+import com.blahmonster.prooflab.core.ProofGuide
 import com.blahmonster.prooflab.core.ScheduledStage
 import com.blahmonster.prooflab.core.StageStatus
 import com.blahmonster.prooflab.ui.BadgePill
@@ -32,6 +34,7 @@ import com.blahmonster.prooflab.ui.EmptyState
 import com.blahmonster.prooflab.ui.Hairline
 import com.blahmonster.prooflab.ui.LocalPalette
 import com.blahmonster.prooflab.ui.Panel
+import com.blahmonster.prooflab.ui.ProgressBar
 import com.blahmonster.prooflab.ui.ProofType
 import com.blahmonster.prooflab.ui.SmallButton
 import com.blahmonster.prooflab.ui.StatTile
@@ -59,6 +62,12 @@ fun BatchDetailScreen(
 		verticalArrangement = Arrangement.spacedBy(14.dp),
 	) {
 		item { Summary(batch, now, model.useFahrenheit) }
+
+		batch.currentStage(now)?.let { stage ->
+			ProofGuide.guide(batch, stage, now)?.let { guide ->
+				item { GuidePanel(model, batch, stage, guide) }
+			}
+		}
 
 		item {
 			Panel(title = "Schedule") {
@@ -175,6 +184,50 @@ private fun Summary(batch: Batch, now: Long, fahrenheit: Boolean) {
 	}
 }
 
+/** What it should look like by now, and the one thing that changes the answer: how warm it really is. */
+@Composable
+private fun GuidePanel(model: AppViewModel, batch: Batch, stage: ScheduledStage, guide: ProofGuidance) {
+	val palette = LocalPalette.current
+	val measured = batch.progress[stage.id]?.measuredTemperatureC
+	val temperature = measured ?: stage.stage.temperatureC
+
+	Panel(title = "Right now", trailing = stage.stage.title) {
+		Text(guide.headline, style = ProofType.title, color = palette.ink)
+		Text(guide.lookFor, style = ProofType.body, color = palette.inkSoft)
+		ProgressBar(guide.fraction, if (guide.fraction > 1.15) palette.hot else palette.ink)
+
+		val expected = guide.expectedRisePercent
+		val target = guide.targetRisePercent
+		if (expected != null && target != null) {
+			Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+				StatTile("Should be up", "about $expected %", "since this stage began")
+				StatTile("Stop at", "$target %", "ready ${Clock.dayAndTime(stage.end)}")
+			}
+		}
+
+		Hairline()
+
+		Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+			Column(Modifier.weight(1f)) {
+				Text("Dough is at ${Formatting.temperature(temperature, model.useFahrenheit)}", style = ProofType.body, color = palette.ink)
+				Text(
+					if (measured == null) "As planned. Change it if yours isn't."
+					else "Timer reset from ${Formatting.hours(stage.stage.hours)} to ${Formatting.hours(batch.hoursFor(stage.stage))}.",
+					style = ProofType.small, color = palette.inkMute,
+				)
+			}
+			SmallButton("−") { model.setTemperature(batch.id, stage.id, (temperature - step(model)).coerceAtLeast(0.0)) }
+			SmallButton("+") { model.setTemperature(batch.id, stage.id, (temperature + step(model)).coerceAtMost(38.0)) }
+		}
+		if (measured != null) {
+			SmallButton("Back to the plan") { model.setTemperature(batch.id, stage.id, null) }
+		}
+	}
+}
+
+/** One degree, in whichever unit is on screen. */
+private fun step(model: AppViewModel) = if (model.useFahrenheit) 1 / 1.8 else 1.0
+
 @Composable
 private fun StageRow(
 	batch: Batch,
@@ -204,7 +257,7 @@ private fun StageRow(
 				Text(
 					buildList {
 						add(Clock.dayAndTime(stage.start))
-						add(Formatting.temperature(stage.stage.temperatureC, fahrenheit))
+						add(Formatting.temperature(batch.progress[stage.id]?.measuredTemperatureC ?: stage.stage.temperatureC, fahrenheit))
 						if (stage.stage.kind.countsTowardFermentation) {
 							add("${Formatting.hours(stage.stage.equivalentHours)} eq")
 						}
@@ -218,7 +271,7 @@ private fun StageRow(
 				Text(
 					when (status) {
 						StageStatus.DONE -> "—"
-						StageStatus.UPCOMING -> Formatting.hours(stage.stage.hours)
+						StageStatus.UPCOMING -> Formatting.hours(batch.hoursFor(stage.stage))
 						else -> Formatting.countdown(stage.end - now)
 					},
 					style = ProofType.strong,

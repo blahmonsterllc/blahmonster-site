@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.blahmonster.prooflab.R
 import com.blahmonster.prooflab.AppViewModel
 import com.blahmonster.prooflab.core.Batch
 import com.blahmonster.prooflab.core.DoughFormula
@@ -850,7 +852,7 @@ private fun PlanEditor(
 						decimals = 1,
 					)
 					Text(
-						"How long the dough stays good past ready. ProofLab alerts you at both edges " +
+						"How long the dough stays good past ready. ${stringResource(R.string.app_name)} alerts you at both edges " +
 							"so a tray doesn't quietly go over.",
 						style = ProofType.small,
 						color = palette.inkMute,

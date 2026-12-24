@@ -18,9 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import com.blahmonster.prooflab.R
 import com.blahmonster.prooflab.AppViewModel
 import com.blahmonster.prooflab.core.Batch
 import com.blahmonster.prooflab.core.Formatting
+import com.blahmonster.prooflab.core.ProofGuide
 import com.blahmonster.prooflab.core.StageStatus
 import com.blahmonster.prooflab.ui.BadgePill
 import com.blahmonster.prooflab.ui.BlockButton
@@ -66,7 +69,7 @@ fun ProofingScreen(
 			item {
 				Panel(title = "Alerts are off") {
 					Text(
-						"Without notification permission ProofLab can't tell you when a stage is up — which is most of the point of it.",
+						"Without notification permission ${stringResource(R.string.app_name)} can't tell you when a stage is up — which is most of the point of it.",
 						style = ProofType.body,
 						color = LocalPalette.current.inkSoft,
 					)
@@ -79,7 +82,7 @@ fun ProofingScreen(
 			item {
 				EmptyState(
 					title = "Nothing proofing",
-					message = "Start a batch and ProofLab will alert you when each stage is up — including overnight in the fridge.",
+					message = "Start a batch and ${stringResource(R.string.app_name)} will alert you when each stage is up — including overnight in the fridge.",
 				)
 			}
 		}
@@ -137,16 +140,25 @@ private fun BatchCard(batch: Batch, now: Long, fahrenheit: Boolean, onClick: () 
 				Spacer(Modifier.width(12.dp))
 				Column(horizontalAlignment = Alignment.End) {
 					Text(
-						Formatting.countdown(current.end - now),
+						// Before it starts, count to the start rather than the end.
+						Formatting.countdown((if (status == StageStatus.UPCOMING) current.start else current.end) - now),
 						style = ProofType.clock,
 						color = status.tint(),
 					)
 					Text(
-						if (status == StageStatus.UPCOMING) "until it starts" else "remaining",
+						when (status) {
+							StageStatus.UPCOMING -> "until it starts"
+							StageStatus.DUE, StageStatus.OVERDUE -> "over"
+							else -> "remaining"
+						},
 						style = ProofType.small,
 						color = palette.inkMute,
 					)
 				}
+			}
+
+			ProofGuide.guide(batch, current, now)?.let { guide ->
+				Text(guide.headline + ". " + guide.lookFor, style = ProofType.small, color = palette.inkSoft)
 			}
 
 			val span = (current.end - current.start).toDouble()

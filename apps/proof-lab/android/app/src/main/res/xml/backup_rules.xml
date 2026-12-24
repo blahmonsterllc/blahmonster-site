@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <include domain="file" path="batches.json" />
+    <include domain="file" path="starters.json" />
+    <include domain="file" path="starter/" />
     <include domain="sharedpref" path="settings.xml" />
 </full-backup-content>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#F4F4EE</color>
-    <color name="ink">#0A0A0A</color>
-    <color name="hot">#FF2D00</color>
+    <color name="hot">#FF5630</color>
+    <color name="widget_paper">#F4F4EE</color>
+    <color name="widget_ink">#0A0A0A</color>
+    <color name="widget_mute">#5F5F58</color>
 </resources>
