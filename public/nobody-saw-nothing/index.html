@@ -784,11 +784,11 @@ function armTube() {
   g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(idx); const m = new T.Mesh(g, crewMat); m.frustumCulled = false; return m;
 }
 const aP = [0, 1, 2, 3, 4].map(() => new T.Vector3()), aT = new T.Vector3(), aN = new T.Vector3(), aB = new T.Vector3(), aC = new T.Vector3(), aD = new T.Vector3();
-function bendArm(m, root, sh, el, wr, into) {
-  aP[0].copy(root); aP[4].copy(wr).sub(el); aP[4].multiplyScalar(1 + into / (aP[4].length() || 1)).add(el); // tucked into the chest, and a little way into the hand
+function bendArm(m, root, sh, el, wr, tail) {
+  aP[0].copy(root); aP[4].copy(wr); // tucked into the chest at one end, and bending with the wrist into the hand at the other
   aP[1].copy(sh).lerp(el, .66); aP[2].copy(el); aP[3].copy(el).lerp(wr, .34);
   aB.subVectors(el, sh).cross(aD.subVectors(wr, el)); if (aB.lengthSq() < 1e-8) aB.set(1, 0, 0); aB.normalize(); if (aB.x < 0) aB.negate();
-  const at = (t, o) => { if (t < .15) return o.copy(aP[0]).lerp(sh, t / .15); if (t < .4) return o.copy(sh).lerp(aP[1], (t - .15) / .25); if (t > .6) return o.copy(aP[3]).lerp(aP[4], (t - .6) / .4); const k = (t - .4) / .2, i = 1 - k; return o.set(0, 0, 0).addScaledVector(aP[1], i * i).addScaledVector(aP[2], 2 * i * k).addScaledVector(aP[3], k * k); };
+  const at = (t, o) => { if (t < .15) return o.copy(aP[0]).lerp(sh, t / .15); if (t < .4) return o.copy(sh).lerp(aP[1], (t - .15) / .25); if (t > .92) return o.copy(aP[4]).addScaledVector(tail, (t - .92) / .08); if (t > .6) return o.copy(aP[3]).lerp(aP[4], (t - .6) / .32); const k = (t - .4) / .2, i = 1 - k; return o.set(0, 0, 0).addScaledVector(aP[1], i * i).addScaledVector(aP[2], 2 * i * k).addScaledVector(aP[3], k * k); };
   const pos = m.geometry.attributes.position, nor = m.geometry.attributes.normal;
   for (let i = 0; i < RINGS; i++) {
     const t = i / (RINGS - 1); at(t, aC); at(Math.min(1, t + .05), aT).sub(at(Math.max(0, t - .05), aD)).normalize(); aN.crossVectors(aT, aB).normalize(); aD.crossVectors(aT, aN);
@@ -809,10 +809,44 @@ function crewman(mood) {
 const pilot = crewman('grin'), mate = crewman('flat'), crew = [pilot, mate]; mate.show(false);
 const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), zAxis = new T.Vector3(0, 0, 1), yAxis = new T.Vector3(0, 1, 0), reach = new T.Vector3(), yawQ = new T.Quaternion();
 const ARM = .43, REACH = ARM * 2 * .985, sit3 = new T.Vector3(), aim3 = new T.Vector3(); // upper arm and forearm never change length
+// The controls are solid to the crew. Every reach is planned round the sticks, the rail and the console top.
+const TIP = (() => { let m = pilot.hands[0].hand; while (!m.geometry) m = m.children[0]; const p = m.geometry.attributes.position, o = new T.Vector3(); let n = 0; for (let i = 0; i < p.count; i++) if (p.getZ(i) > .44) { o.x += p.getX(i); o.y += p.getY(i); o.z += p.getZ(i); n++; } o.divideScalar(n); o.x = 0; return o; })();
+const sA = new T.Vector3(), sB = new T.Vector3(), sP = new T.Vector3(), sE = new T.Vector3(), sN = new T.Vector3(), sS = new T.Vector3(), sW = new T.Vector3(), sO = new T.Vector3(), handE = new T.Euler(0, 0, 0, 'YXZ'), leanE = new T.Euler(), bars = sticks.map(() => ({ a: new T.Vector3(), b: new T.Vector3(), top: .09 }));
+function setBars(rest) { sticks.forEach((s, i) => { const b = bars[i]; b.a.copy(s.position); b.b.set(0, .6 * s.scale.x, 0); if (!rest) b.b.applyEuler(s.rotation); b.b.add(s.position); b.top = crew.some(c => c.g.visible && c.hands.some(h => h.fist.visible && h.S === s)) ? .15 : .085; }); }
+function inside(p, w, skip) { // how deep a round point of width w sits in anything solid
+  let d = 0; const q = Math.hypot(p.x, p.z); if (q > .95 && q < 1.92 && p.z > -.1) d = Math.max(0, (q < 1.08 ? .385 : .16 - (q - 1.42) * .42) + w - p.y); if (Math.abs(p.x) < .4 && p.z > 1.36) d = Math.max(d, .36 + w - p.y);
+  for (let i = 0; i < 4; i++) { if (i === skip) continue; const b = bars[i]; sA.subVectors(b.b, b.a); const t = clamp(sB.subVectors(p, b.a).dot(sA) / sA.lengthSq(), 0, 1); sB.copy(b.a).addScaledVector(sA, t); d = Math.max(d, (t < .3 ? lerp(.17, .06, t / .3) : t < .55 ? .06 : b.top) + w - sB.distanceTo(p)); } return d;
+}
+const along = (a, b, from, to, n, w, skip) => { let d = 0; for (let i = 0; i <= n; i++) d = Math.max(d, inside(sP.copy(a).lerp(b, lerp(from, to, i / n)), w, skip)); return d; };
+// the elbow can swing all the way round the line from shoulder to wrist: take the most natural side that is clear
+function swing(sh, wr, q, up, prev, out) {
+  sE.subVectors(wr, sh); const far = sE.length() || .01, bone = Math.max(ARM, far * .5005), h = Math.sqrt(Math.max(0, bone * bone - far * far / 4)); sE.divideScalar(far); sN.set(q * (.35 + up * .4), -1 + up * .5, -.1 - up * .3); sN.addScaledVector(sE, -sN.dot(sE)).normalize(); sS.crossVectors(sE, sN); let best = 1e9, turn = 0, hit = 0;
+  const put = (a, o) => o.copy(sh).addScaledVector(sE, far / 2).addScaledVector(sN, Math.cos(a) * h).addScaledVector(sS, Math.sin(a) * h);
+  for (let i = -8; i <= 8; i++) { const a = i * .3; put(a, sO); const d = Math.max(along(sh, sO, .4, 1, 3, .06, -1), along(sO, wr, .12, 1, 6, .055, -1)), c = d * 60 + (1 - Math.cos(a)) * .7 + Math.abs(a - prev) * .12 + Math.max(0, (sh.x - sO.x) * q) * 3; if (c < best) { best = c; turn = a; hit = d; } }
+  out.turn = turn; out.hit = hit; out.put = put; return out;
+}
+const tipBy = { x: 0, y: 0, z: 0 }, plan0 = {}, shoulder = (o, c, h, e) => o.set(h.q * .265, -.4, .015).applyEuler(e).add(sB.set(0, SIT.y - HIP, 0).applyEuler(e)).add(sA.set(c.x, HIP, c.g.position.z));
+function leanFor(c, h, b, more) {
+  sit3.set(c.x + h.q * .265, SIT.y - .4, c.g.position.z); aim3.copy(b.p).sub(sit3); aim3.y += .3; const flat = Math.hypot(aim3.x, aim3.z) || 1, short = Math.max(0, Math.hypot(flat - .34, aim3.y) - REACH * .86), l = Math.min(mate.g.visible ? .56 : .66, short * 1.75 + .06 + more);
+  tipBy.x = l * aim3.z / flat; tipBy.z = -l * aim3.x / flat; tipBy.y = -h.q * Math.min(.5, short * 1.3); return tipBy;
+}
+const plans = new Map(), planKey = (c, h, b) => [mate.g.visible, c === pilot, h.q, btns.indexOf(b)].join(), canPress = (c, h, b) => mate.g.visible ? h.q * c.x > 0 && b.p.x * c.x > 0 : b.p.x * h.q > .1; let planTick = 0;
+function planAhead() { if (++planTick % 4) return; for (const c of crew) if (c.g.visible) for (const h of c.hands) for (const b of btns) if (canPress(c, h, b) && !plans.has(planKey(c, h, b))) { planFor(c, h, b); return; } } // a little at a time, so nothing stutters
+function planFor(c, h, b) { // worked out once per seat, hand and button, then remembered
+  const key = planKey(c, h, b); if (plans.has(key)) return plans.get(key); let best = null; setBars(true);
+  for (const more of [0, .15, .3]) {
+    const l = leanFor(c, h, b, more); leanE.set(l.x, l.y, l.z); shoulder(vC, c, h, leanE); const a = Math.atan2(b.p.x - vC.x, b.p.z - vC.z);
+    for (let i = -6; i <= 6; i++) for (const pitch of [.1, .3, .5, .7, .9, 1.1]) {
+      handE.set(pitch, a + i * .2, 0); sW.copy(TIP).applyEuler(handE).negate().add(b.p); sW.y += .04; const far = sW.distanceTo(vC); if (far > REACH || far < .3) continue; swing(vC, sW, h.q, 1, 0, plan0);
+      sO.copy(b.p); sO.y += .04; const d = Math.max(plan0.hit, along(sW, sO, 0, .72, 4, .07, -1)), cost = d * 60 + Math.abs(i) * .09 + Math.abs(pitch - .5) * .5 + more + Math.abs(plan0.turn) * .15; if (!best || cost < best.cost) best = { cost, hit: d, yaw: a + i * .2, pitch, more };
+    }
+  }
+  plans.set(key, best); return best;
+}
 const ride = { x: null, z: null, f: 0 }, HIP = SIT.y - .92;
 function drive(dt) {
   const act = G.mode === 'play' && !G.over || G.mode === 'title', two = mate.g.visible, k = Math.min(1, dt * 6), hit = u.flash * .22, sx = u.vx * Math.cos(YAW) - u.vz * Math.sin(YAW);
-  eyeLights(dt); for (const b of btns) b.lit = Math.max(0, b.lit - dt);
+  eyeLights(dt); planAhead(); for (const b of btns) b.lit = Math.max(0, b.lit - dt);
   pilot.x = two ? -.69 : 0; mate.x = .69;
   // the ship's own acceleration throws the crew about in their seats; heads lag behind bodies
   const sv = u.vx * Math.sin(YAW) + u.vz * Math.cos(YAW), gx = dt > 0 ? clamp((sx - (ride.x ?? sx)) / dt, -50, 50) : 0, gz = dt > 0 ? clamp((sv - (ride.z ?? sv)) / dt, -50, 50) : 0, jolt = u.flash > ride.f + .05; ride.x = sx; ride.z = sv; ride.f = u.flash;
@@ -823,27 +857,28 @@ function drive(dt) {
     spring(B, 'x', 'wx', 0, 60, 5, dt); spring(B, 'z', 'wz', 0, 60, 5, dt); spring(B, 'nx', 'wnx', 0, 48, 4, dt); spring(B, 'nz', 'wnz', 0, 48, 4, dt); spring(B, 'y', 'wy', 0, 150, 7, dt);
     stopAt(B, 'x', 'wx', -.1, .16); stopAt(B, 'z', 'wz', -room, room); stopAt(B, 'nx', 'wnx', -.3, .3); stopAt(B, 'nz', 'wnz', -.32, .32); stopAt(B, 'y', 'wy', -.05, .05);
     // a far button is reached with the whole body: lean from the hips, turn the shoulder in, then press
-    let lx = 0, lz = 0, ly = 0; const far = c.hands.find(h => h.btn); if (far) {
-      sit3.set(c.x + far.q * .265, SIT.y - .4, c.g.position.z); aim3.copy(far.btn.p).sub(sit3); aim3.y += .12; const flat = Math.hypot(aim3.x, aim3.z) || 1, short = Math.max(0, Math.hypot(flat - .34, aim3.y) - REACH * .86), l = Math.min(two ? .5 : .62, short * 1.75 + .06);
-      lx = l * aim3.z / flat; lz = -l * aim3.x / flat; ly = -far.q * Math.min(.5, short * 1.3); c.eye = clamp(Math.atan2(far.btn.p.x - c.x, far.btn.p.z - c.g.position.z), -.7, .7);
-    }
+    let lx = 0, lz = 0, ly = 0; const far = c.hands.find(h => h.btn); if (far) { const l = leanFor(c, far, far.btn, far.plan ? far.plan.more : 0); lx = l.x; ly = l.y; lz = l.z; c.eye = clamp(Math.atan2(far.btn.p.x - c.x, far.btn.p.z - c.g.position.z), -.7, .7); }
     const go = Math.min(1, dt * 9); c.lx = lerp(c.lx || 0, lx, go); c.lz = lerp(c.lz || 0, lz, go); c.ly = lerp(c.ly || 0, ly, go); c.busy = lerp(c.busy || 0, far ? 1 : 0, go);
     c.body.rotation.set(B.x + c.lx, c.ly, B.z + c.lz); c.body.position.set(0, SIT.y - HIP + B.y, 0).applyEuler(c.body.rotation); c.body.position.y += HIP; c.head.position.copy(c.body.position);
     for (const h of c.hands) {
       const beam = act && u.beam && (two ? c === pilot : h.q < 0), fire = act && (two ? c === mate && (G.loud > .9 || c.firing) : h.q > 0 && G.loud > .9), cloak = act && u.cloak && h.q > 0 && (!two || c === mate);
       if (beam) bigBeam.lit = .12; if (fire && Math.sin(G.t * 38) > 0) bigFire.lit = .12;
       // now and then a free hand lets go to poke a button
-      h.t -= dt; if (cloak) { h.btn = bigCloak; h.t = .2; } else if (h.t <= 0) { if (h.btn) { h.btn = null; h.t = rnd(3, 7); } else { h.btn = pick(btns.filter(b => !bigs.includes(b) && (two ? h.q * c.x > 0 && b.p.x * c.x > 0 : b.p.x * h.q > .1))) || null; h.t = h.btn ? 1.1 : 4; } } if ((beam || fire) && !cloak) h.btn = null;
+      h.t -= dt; const was = h.btn; if (cloak) { h.btn = bigCloak; h.t = .2; } else if (h.t <= 0) { if (h.btn) { h.btn = null; h.t = rnd(3, 7); } else { h.btn = pick(btns.filter(b => !bigs.includes(b) && canPress(c, h, b) && (plans.get(planKey(c, h, b)) || { hit: 1 }).hit < .012)) || null; h.t = h.btn ? 1.6 : 4; } } if ((beam || fire) && !cloak) h.btn = null; if (h.btn && h.btn !== was) { h.plan = planFor(c, h, h.btn); if (!was && h.fist.visible) h.at.y += .22; }
       const kick = fire ? Math.sin(G.t * 38) * .05 : beam ? Math.sin(G.t * 22) * .025 : 0, sz = u.vx * Math.sin(YAW) + u.vz * Math.cos(YAW), S = sticks[two ? (c === pilot ? (h.q < 0 ? 2 : 0) : h.q < 0 ? 1 : 3) : h.q < 0 ? 0 : 1];
       S.rotation.x = lerp(S.rotation.x, clamp(sz * .02, -.32, .32) + (beam ? .16 : 0), k * 1.6) + kick; S.rotation.z = lerp(S.rotation.z, clamp(-sx * .02, -.32, .32), k * 1.6);
       vA.set(h.q * .265, -.4, .015).applyEuler(c.body.rotation).add(c.body.position).add(c.g.position); const yaw = clamp(Math.atan2(S.position.x - vA.x, S.position.z - vA.z), -.8, .8); // the wrist points back at the shoulder
-      if (h.btn) { const p = h.btn.p, tap = cloak || h.t < .5, a = Math.atan2(p.x - vA.x, p.z - vA.z); h.way = a; v3.set(p.x - Math.sin(a) * .34, p.y + (tap ? .12 : .32), p.z - Math.cos(a) * .34); reach.subVectors(v3, vA); if (reach.length() > REACH) v3.copy(vA).addScaledVector(reach.normalize(), REACH); } else v3.set(h.q * .07, .44, -.33).multiplyScalar(S.scale.x).applyAxisAngle(yAxis, yaw).applyEuler(S.rotation).add(S.position);
-      h.at.lerp(v3, Math.min(1, dt * (h.btn ? 14 : 22))); reach.subVectors(h.at, vA); if (reach.length() > REACH) h.at.copy(vA).addScaledVector(reach.normalize(), REACH); const near = h.at.distanceTo(v3); if (h.btn && near < .1) h.btn.lit = .12;
-      const grip = !h.btn && near < .22; if (grip) h.at.copy(v3); h.fist.visible = grip && c.g.visible; h.fist.position.set(0, .42 * S.scale.x, 0).applyEuler(S.rotation).add(S.position); h.fist.quaternion.setFromEuler(S.rotation).multiply(yawQ.setFromAxisAngle(yAxis, yaw)); h.hand.visible = !grip && c.g.visible;
-      // skeleton: shoulder, elbow, wrist with two bones of fixed length; the elbow only ever drops down and slightly out
-      reach.subVectors(h.at, vA); const far = reach.length() || .01, bone = Math.max(ARM, far * .5005); reach.divideScalar(far);
-      h.lift = lerp(h.lift || 0, h.btn ? 1 : 0, Math.min(1, dt * 8)); vB.set(h.q * lerp(.35, .8, h.lift), lerp(-1, -.3, h.lift), lerp(-.1, -.5, h.lift)); /* reaching lifts the elbow over the rail */ vB.addScaledVector(reach, -vB.dot(reach)).normalize().multiplyScalar(Math.sqrt(Math.max(0, bone * bone - far * far / 4))).add(vA).addScaledVector(reach, far / 2); sit3.set(h.q * .15, -.385, .02).applyEuler(c.body.rotation).add(c.body.position).add(c.g.position); bendArm(h.arm, sit3, vA, vB, h.at, grip ? .05 : .015);
-      h.hand.position.copy(h.at); h.hand.rotation.set(.35, h.way || 0, 0, 'YXZ');
+      h.S = S; let pitch = -.25, over = 0; if (h.btn && h.plan) { const p = h.plan, tap = cloak || h.t < .7; handE.set(p.pitch, p.yaw, 0); v3.copy(TIP).applyEuler(handE).negate().add(h.btn.p); v3.y += tap ? .04 : .16; h.way = p.yaw; pitch = p.pitch; } else { v3.set(h.q * .07, .44, -.33).multiplyScalar(S.scale.x).applyAxisAngle(yAxis, yaw).applyEuler(S.rotation).add(S.position); h.way = lerp(h.way || 0, yaw, k); }
+      // on the way the hand lifts over the sticks, crosses, then comes down
+      const gap = Math.hypot(v3.x - h.at.x, v3.z - h.at.z), held = !h.btn && h.fist.visible; aim3.copy(v3); if (!held && gap > .1) { over = Math.min(1, (gap - .1) * 5); const top = Math.max(v3.y, 1.06); aim3.y = lerp(v3.y, top, over); if (h.at.y < aim3.y - .12) { aim3.x = lerp(h.at.x, v3.x, .12); aim3.z = lerp(h.at.z, v3.z, .12); } }
+      h.at.lerp(aim3, Math.min(1, dt * (h.btn ? 14 : 18))); h.tilt = lerp(h.tilt || 0, lerp(pitch, -.3, over), Math.min(1, dt * 14)); setBars(false);
+      const near = h.at.distanceTo(v3), grip = !h.btn && (held || near < .24); if (grip) h.at.copy(v3); else for (let i = 0; i < 7; i++) { handE.set(h.tilt, h.way, 0); sO.copy(TIP).applyEuler(handE).add(h.at); if (along(h.at, sO, 0, .8, 4, .09, h.btn ? -1 : sticks.indexOf(S)) < .01) break; h.at.y += .04; }
+      reach.subVectors(h.at, vA); if (reach.length() > REACH) h.at.copy(vA).addScaledVector(reach.normalize(), REACH); if (h.btn && near < .1) h.btn.lit = .12;
+      h.fist.visible = grip && c.g.visible; h.fist.position.set(0, .42 * S.scale.x, 0).applyEuler(S.rotation).add(S.position); h.fist.quaternion.setFromEuler(S.rotation).multiply(yawQ.setFromAxisAngle(yAxis, yaw)); h.hand.visible = !grip && c.g.visible;
+      // skeleton: shoulder, elbow, wrist with two bones of fixed length; the elbow swings clear of the controls
+      h.lift = lerp(h.lift || 0, h.btn ? 1 : 0, Math.min(1, dt * 8)); swing(vA, h.at, h.q, h.lift, h.turn || 0, plan0); h.turn = lerp(h.turn || 0, plan0.turn, Math.min(1, dt * 16)); plan0.put(h.turn, vB); if (Math.max(along(vA, vB, .4, 1, 3, .06, -1), along(vB, h.at, .12, 1, 6, .055, -1)) > plan0.hit + .01) { h.turn = plan0.turn; plan0.put(h.turn, vB); }
+      sit3.set(h.q * .15, -.385, .02).applyEuler(c.body.rotation).add(c.body.position).add(c.g.position); if (grip) aim3.subVectors(h.at, vB).setLength(.05); else aim3.set(0, 0, .07).applyEuler(handE.set(h.tilt, h.way, 0)); bendArm(h.arm, sit3, vA, vB, h.at, aim3);
+      h.hand.position.copy(h.at); h.hand.rotation.set(h.tilt, h.way, 0, 'YXZ');
     }
     // lean into turns, glance at the panel and each other, blink, rattle when hit
     const t = G.t + c.blink, glance = two && Math.sin(t * .5) > .8 ? -Math.sign(c.x) * .7 : 0;
@@ -996,7 +1031,7 @@ const isTouch = () => document.body.classList.contains('touch');
 const spots = [[-11, -5], [10, 10], [2, -8], [30, -4], [46, 5], [66, -4], [80, 4], [14, -26], [14, 28], [-28, -4], [-56, -24], [-64, 44], [66, 62], [72, 70], [40, 40], [58, -38], [-44, 5], [46, -48], [84, 2], [16, 52], [-70, -42]];
 function addPerson(spot, o = {}) {
   const look = o.look || pick(looks), m = person(look), h = { m, look, home: spot, x: spot[0] + rnd(-4, 4), z: spot[1] + rnd(-4, 4), y: 0, vy: 0, st: 'walk', alert: 0, face: rnd(TAU), wait: rnd(3), tx: spot[0], tz: spot[1], ph: rnd(9), ...o, look };
-  scene.add(m); G.people.push(h); return h;
+  if (!h.y && !NAV.free(h.x, h.z)) Object.assign(h, NAV.out(h.x, h.z)); scene.add(m); G.people.push(h); return h;
 }
 function addCow(p) { const m = cowProto.clone(); m.scale.setScalar(.8); scene.add(m); G.cows.push({ m, cow: true, home: [p[0], p[1]], x: p[0] + rnd(-p[2] / 2 + 3, p[2] / 2 - 3), z: p[1] + rnd(-p[3] / 2 + 3, p[3] / 2 - 3), y: 0, vy: 0, st: 'walk', face: rnd(TAU) }); }
 function clearNight() {
@@ -1041,9 +1076,9 @@ function stepCars(dt) {
   for (let i = G.cars.length - 1; i >= 0; i--) {
     const h = G.cars[i], busy = stepBody(h, dt, i, G.cars);
     if (!busy) {
-      if (h.wait > 0) h.wait -= dt;
+      if (h.wait > 0) { h.wait -= dt; h.sp = 0; }
       else {
-        const d = Math.hypot(h.tx - h.x, h.tz - h.z), a = Math.atan2(h.tx - h.x, h.tz - h.z), turn = wrap(a - h.face); h.sp = lerp(h.sp, Math.abs(turn) > .5 ? 3 : h.cop ? 8 : 10, dt * 2); h.face += clamp(turn, -3 * dt, 3 * dt);
+        const d = Math.hypot(h.tx - h.x, h.tz - h.z), a = Math.atan2(h.tx - h.x, h.tz - h.z), turn = wrap(a - h.face); const ahead = G.people.some(o => { if (!o.m.visible || o.y > 0) return false; const x = o.x - h.x, z = o.z - h.z, f = x * Math.sin(h.face) + z * Math.cos(h.face); return f > 0 && f < 8 && Math.abs(x * Math.cos(h.face) - z * Math.sin(h.face)) < 1.7; }); h.sp = lerp(h.sp, ahead ? 0 : Math.abs(turn) > .5 ? 3 : h.cop ? 8 : 10, dt * (ahead ? 7 : 2)); h.face += clamp(turn, -3 * dt, 3 * dt);
         h.x += Math.sin(Math.abs(turn) > .5 ? h.face : a) * h.sp * dt; h.z += Math.cos(Math.abs(turn) > .5 ? h.face : a) * h.sp * dt;
         if (d < 2.5) { const mid = h.to[0] === 10 && h.to[1] === 0, was = h.from; h.from = h.to; h.to = mid ? pick(roadEnds.filter(e => e !== was)) : [10, 0]; route(h); if (!mid) { h.x = h.ax; h.z = h.az; h.face = Math.atan2(h.tx - h.x, h.tz - h.z); h.wait = rnd(3); } }
       }
@@ -1086,24 +1121,66 @@ function raise(n) { G.expo = clamp(G.expo + n, 0, 100); G.peak = Math.max(G.peak
 function panic(h) {
   if (h.st !== 'walk') return;
   h.st = 'run'; h.alert = 1; let b = 1e9;
-  for (const d of doors) { const q = dist(d, h); if (q < b && q > 2) { b = q; h.door = d; } }
+  for (const d of doors.filter(d => dist(d, h) > 2).sort((p, q) => dist(p, h) - dist(q, h)).slice(0, 3)) { const w = NAV.route(h.x, h.z, d.x, d.z); if (!w) continue; let q = 0, p = h; for (const c of w) { q += dist(p, c); p = c; } if (q < b) { b = q; h.door = d; } } if (b === 1e9) h.door = doors.reduce((p, q) => dist(p, h) < dist(q, h) ? p : q); h.way = null;
   sfx.scream(); hint('panic', 'A witness! Grab them before they reach a phone.', 4.5);
 }
 const side = (a, b, x, z) => (b.x - a.x) * (z - a.z) - (b.z - a.z) * (x - a.x);
 const crosses = (f, x1, z1, x2, z2) => side(f.a, f.b, x1, z1) * side(f.a, f.b, x2, z2) < 0 && side({ x: x1, z: z1 }, { x: x2, z: z2 }, f.a.x, f.a.z) * side({ x: x1, z: z1 }, { x: x2, z: z2 }, f.b.x, f.b.z) < 0;
+/* Space awareness: a map of everything solid in town, drawn from the models themselves, and a route finder that respects it. */
+const NAV = (() => {
+  const S = 1.6, N = Math.ceil(212 * S), wall = new Uint8Array(N * N), high = new Uint8Array(N * N), v = new T.Vector3(), PAD = .55, cell = q => Math.floor((q + 106) * S), mid = i => (i + .5) / S - 106;
+  const stamp = (pts, tall) => { // convex footprint, grown by half a person
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = l => { const h = []; for (const q of l) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], q) <= 1e-9) h.pop(); h.push(q); } h.pop(); return h; }, H = [...half(pts), ...half(pts.slice().reverse())];
+    const X = pts.map(q => q[0]), Z = pts.map(q => q[1]);
+    for (let a = Math.max(0, cell(Math.min(...X) - PAD)); a <= Math.min(N - 1, cell(Math.max(...X) + PAD)); a++) for (let b = Math.max(0, cell(Math.min(...Z) - PAD)); b <= Math.min(N - 1, cell(Math.max(...Z) + PAD)); b++) {
+      const x = mid(a), z = mid(b); let inside = H.length > 2, near = 1e9;
+      for (let k = 0; k < H.length; k++) { const A = H[k], B = H[(k + 1) % H.length], ex = B[0] - A[0], ez = B[1] - A[1], l = ex * ex + ez * ez || 1, t = clamp(((x - A[0]) * ex + (z - A[1]) * ez) / l, 0, 1); if (ex * (z - A[1]) - ez * (x - A[0]) < 0) inside = false; near = Math.min(near, Math.hypot(A[0] + ex * t - x, A[1] + ez * t - z)); }
+      if (inside || near < PAD) { wall[b * N + a] = 1; if (tall) high[b * N + a] = 1; }
+    }
+  };
+  for (const p of Object.values(chunks).flat()) {
+    if (!p.geo.boundingBox) p.geo.computeBoundingBox(); const b = p.geo.boundingBox, q = []; let lo = 1e9, hi = -1e9;
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(p.m); q.push([v.x, v.z]); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
+    if (lo < 1.5 && hi > .3) stamp(q, hi > 2);
+  }
+  for (const f of fences) stamp([[f.a.x, f.a.z], [f.b.x, f.b.z]].flatMap(([x, z]) => [[x - .05, z - .05], [x + .05, z + .05]]).filter((_, i) => !f.gate), false);
+  for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (a < 9 || b < 9 || a > N - 10 || b > N - 10 || Math.hypot((mid(a) - pond.x) / (pond.a + .6), (mid(b) - pond.z) / (pond.b + .6)) < 1) wall[b * N + a] = 1;
+  // everywhere that can be walked to from Main Street; every other cell knows its closest such place
+  const open = new Uint8Array(N * N), home = new Int32Array(N * N).fill(-1), q = new Int32Array(N * N), D4 = [1, -1, N, -N], D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]; let a = 0, z = 0; const s0 = cell(0) * N + cell(10); q[z++] = s0; open[s0] = 1;
+  while (a < z) { const c = q[a++]; for (const d of D4) if (!wall[c + d] && !open[c + d]) { open[c + d] = 1; q[z++] = c + d; } }
+  for (let i = 0; i < z; i++) home[q[i]] = q[i]; a = 0;
+  while (a < z) { const c = q[a++], x = c % N; for (const d of D4) { const n = c + d; if (n < 0 || n >= N * N || Math.abs(n % N - x) > 1 || home[n] >= 0) continue; home[n] = home[c]; q[z++] = n; } }
+  const at = (x, z) => clamp(cell(z), 0, N - 1) * N + clamp(cell(x), 0, N - 1), free = (x, z) => open[at(x, z)] === 1, tall = (x, z) => high[at(x, z)] === 1, out = (x, z) => { const c = home[at(x, z)]; return { x: mid(c % N), z: mid(Math.floor(c / N)) }; };
+  const see = (x, z, X, Z) => { const n = Math.ceil(Math.hypot(X - x, Z - z) * S * 4); for (let i = 1; i <= n; i++) if (!free(x + (X - x) * i / n, z + (Z - z) * i / n)) return false; return true; };
+  const cost = new Float32Array(N * N), from = new Int32Array(N * N), mark = new Uint32Array(N * N); let turnNo = 0;
+  function route(x, z, X, Z, careful) { // A*, then the corners are pulled tight
+    if (!careful && see(x, z, X, Z)) return [{ x: X, z: Z }]; const s = home[at(x, z)], e = home[at(X, Z)], ex = e % N, ez = Math.floor(e / N), heap = [], est = c => 1.3 * Math.hypot(c % N - ex, Math.floor(c / N) - ez); turnNo++;
+    const push = (c, f) => { let i = heap.push([f, c]) - 1; while (i) { const k = (i - 1) >> 1; if (heap[k][0] <= heap[i][0]) break; [heap[k], heap[i]] = [heap[i], heap[k]]; i = k; } }, pop = () => { const o = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[i][0] <= heap[k][0]) break; [heap[k], heap[i]] = [heap[i], heap[k]]; i = k; } } return o; };
+    cost[s] = 0; from[s] = -1; mark[s] = turnNo; push(s, est(s)); let ok = false;
+    for (let n = 0; heap.length && n < 60000; n++) { const [f, c] = pop(); if (c === e) { ok = true; break; } if (f > cost[c] + est(c) + 1e-4) continue; for (const [i, k] of D8) { const m = c + i + k * N; if (!open[m] || i && k && (!open[c + i] || !open[c + k * N])) continue; const g = cost[c] + (i && k ? 1.414 : 1); if (mark[m] !== turnNo || g < cost[m] - 1e-4) { mark[m] = turnNo; cost[m] = g; from[m] = c; push(m, g + est(m)); } } }
+    if (!ok) return null; const pts = []; for (let c = e; c >= 0; c = from[c]) pts.push({ x: mid(c % N), z: mid(Math.floor(c / N)) }); pts.reverse(); if (free(X, Z)) pts.push({ x: X, z: Z });
+    if (careful) return pts; const way = []; let p = { x, z }, i = 0; while (i < pts.length) { let k = Math.min(pts.length - 1, i + 40); while (k > i && !see(p.x, p.z, pts[k].x, pts[k].z)) k--; p = pts[k]; way.push(p); i = k + 1; } return way;
+  }
+  return { free, tall, out, see, route };
+})();
+for (const d of doors) if (!NAV.free(d.x, d.z)) Object.assign(d, NAV.out(d.x, d.z)); // stand where there is room to stand
+// one careful step: slide along whatever is in the way
+function stepTo(h, dx, dz) {
+  const x = h.x + dx, z = h.z + dz, l = Math.hypot(dx, dz); if (NAV.free(x, z)) { h.x = x; h.z = z; } else if (NAV.free(x, h.z) && Math.abs(dx) > l * .15) h.x = x; else if (NAV.free(h.x, z) && Math.abs(dz) > l * .15) h.z = z; else if (!NAV.free(h.x, h.z)) { h.x = x; h.z = z; } else return false; return true;
+}
+// personal space: ease away from other people, and get out of the way of cars
+function room(h, dt) {
+  let x = 0, z = 0; if (!G.people) return;
+  for (const o of G.people) { if (o === h || !o.m || !o.m.visible || o.y > 0) continue; const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz); if (d < 1.5) { const k = (1.5 - d) * 2.4 / (d || 1); x += (dx || .01) * k + dz * .3; z += dz * k - dx * .3; } }
+  for (const c of G.cars) { if (c.y > .5) continue; const sn = Math.sin(c.face), cs = Math.cos(c.face), dx = h.x - c.x, dz = h.z - c.z, f = dx * sn + dz * cs, l = dx * cs - dz * sn; if (c.sp < 2.5) { if (Math.abs(f) < 3 && Math.abs(l) < 1.6) { const k = Math.abs(f) > 1.2 ? (f < 0 ? -4 : 4) : 0, j = k ? 0 : l < 0 ? -4 : 4; x += sn * k + cs * j; z += cs * k - sn * j; } continue; } /* stopped: slip round it */ if (f > -3.4 && f < 9 && Math.abs(l) < 2.6) { const k = (2.6 - Math.abs(l)) * 3.2 * (l < 0 ? -1 : 1); x += cs * k; z -= sn * k; } }
+  const l = Math.hypot(x, z); if (l > .05) { const k = Math.min(l, 5) / l * dt; stepTo(h, x * k, z * k); if (l > 1.5) h.moving = true; }
+}
 function walkTo(h, x, z, sp, dt) {
-  const block = fences.find(f => f.gate && crosses(f, h.x, h.z, x, z)); if (block) { x = block.gate.x; z = block.gate.z; } // go round by the gate
-  const x0 = h.x, z0 = h.z;
-  const a = Math.atan2(x - h.x, z - h.z); h.face += wrap(a - h.face) * Math.min(1, dt * 9);
-  h.x += Math.sin(a) * sp * dt; h.z += Math.cos(a) * sp * dt; h.ph += sp * dt * 2.1;
-  for (const s of solids) { // slide around buildings
-    const dx = h.x - s.x, dz = h.z - s.z, d = Math.hypot(dx, dz) || .01;
-    if (d < s.r) { const e = (s.r - d) / d, side = (dx * Math.cos(a) - dz * Math.sin(a)) > 0 ? 1 : -1; h.x += dx * e + Math.cos(a) * side * sp * dt * .9; h.z += dz * e - Math.sin(a) * side * sp * dt * .9; }
-  }
-  for (const f of fences) { // and never walk through a fence
-    const ex = f.b.x - f.a.x, ez = f.b.z - f.a.z, t = clamp(((h.x - f.a.x) * ex + (h.z - f.a.z) * ez) / (ex * ex + ez * ez), 0, 1), l = Math.hypot(ex, ez), was = side(f.a, f.b, x0, z0) < 0 ? -1 : 1;
-    if (t > 0 && t < 1) { const d = side(f.a, f.b, h.x, h.z) / l * was; if (d < .5 && (d > -.6)) { h.x += -ez / l * was * (.5 - d); h.z += ex / l * was * (.5 - d); } }
-  }
+  if (!NAV.free(h.x, h.z)) { const o = NAV.out(h.x, h.z), a = Math.atan2(o.x - h.x, o.z - h.z); h.face += wrap(a - h.face) * Math.min(1, dt * 9); h.x += Math.sin(a) * sp * dt; h.z += Math.cos(a) * sp * dt; h.ph += sp * dt * 2.1; h.way = null; return; } // climb out of a pasture
+  if (!h.way || h.wx !== x || h.wz !== z || h.jam > .4) { h.slow = h.jam > .4 && h.wx === x && h.wz === z; h.way = NAV.route(h.x, h.z, x, z, h.slow) || [{ x, z }]; h.wx = x; h.wz = z; h.jam = 0; }
+  while (!h.slow && h.way.length > 1 && Math.hypot(h.way[0].x - h.x, h.way[0].z - h.z) < .6 && NAV.see(h.x, h.z, h.way[1].x, h.way[1].z)) h.way.shift(); if (h.way.length > 1 && Math.hypot(h.way[0].x - h.x, h.way[0].z - h.z) < .02) h.way.shift();
+  const g = h.way[0], a = Math.atan2(g.x - h.x, g.z - h.z), x0 = h.x, z0 = h.z, l = Math.min(sp * dt, Math.hypot(g.x - h.x, g.z - h.z)); h.face += wrap(a - h.face) * Math.min(1, dt * 9); h.ph += sp * dt * 2.1;
+  stepTo(h, Math.sin(a) * l, Math.cos(a) * l); room(h, dt); h.jam = Math.hypot(h.x - x0, h.z - z0) < sp * dt * .25 ? (h.jam || 0) + dt : 0;
 }
 // Every body is a small physics rig. The torso tips on a spring, the arms and legs are pendulums with muscles:
 // gravity, their own momentum, air drag and whatever the beam does to the body all pull on them.
@@ -1167,7 +1244,7 @@ function pose(h, t) {
 }
 // momentum after the beam lets go; fences stop anyone low enough to hit them
 function coast(h, dt, drag) {
-  const x = h.x + (h.hx || 0) * dt, z = h.z + (h.hz || 0) * dt, k = Math.max(0, 1 - drag * dt); if (h.y < 1.4 && fences.some(f => crosses(f, h.x, h.z, x, z))) { h.hx *= -.4; h.hz *= -.4; return; }
+  const x = h.x + (h.hx || 0) * dt, z = h.z + (h.hz || 0) * dt, k = Math.max(0, 1 - drag * dt); if (h.y < 1.4 && (fences.some(f => crosses(f, h.x, h.z, x, z)) || !h.car && !h.cow && !h.roof && NAV.free(h.x, h.z) && !NAV.free(x, z))) { h.hx *= -.4; h.hz *= -.4; return; }
   h.x = clamp(x, -HALF, HALF); h.z = clamp(z, -HALF, HALF); h.hx *= k; h.hz *= k;
 }
 function stepBody(h, dt, i, list) {
@@ -1193,8 +1270,9 @@ function stepBody(h, dt, i, list) {
   if (h.st === 'lift') { h.st = 'fall'; h.vy = Math.min(h.vy, 0); const v = h.rig ? h.rig.v : { x: 0, z: 0 }, f = Math.min(1, 7 / (Math.hypot(v.x, v.z) || 1)); h.hx = v.x * f; h.hz = v.z * f; }
   if (h.st === 'fall') {
     h.vy -= GRAV * dt; h.y += h.vy * dt; coast(h, dt, .4);
+    if (h.y < 5.4 && !h.roof && NAV.tall(h.x, h.z)) { const o = NAV.out(h.x, h.z); h.roof = 1; h.vy = 4.5; h.hx = (o.x - h.x) / .92; h.hz = (o.z - h.z) / .92; if (h.rig) { h.rig.wq -= 2; h.rig.wx += 5; } tone(150, 70, .12, 'square', .1); }
     if (h.y <= 0) { // hit the ground: squash, bounce, slide, then get up
-      h.y = 0; if (h.rig) { h.rig.wq += Math.max(h.vy, -14) * .28; if (h.vy < -5 && h.st === 'fall') h.rig.vh = Math.min(5, h.vy * -.34); } puff(h.x, .3, h.z, '#a89668', 6, 3, .4, .4); if (h.vy < -9) tone(110, 45, .16, 'sine', .22);
+      h.y = 0; h.roof = 0; h.way = null; if (!h.cow && !h.car && NAV.tall(h.x, h.z)) Object.assign(h, NAV.out(h.x, h.z)); if (h.rig) { h.rig.wq += Math.max(h.vy, -14) * .28; if (h.vy < -5 && h.st === 'fall') h.rig.vh = Math.min(5, h.vy * -.34); } puff(h.x, .3, h.z, '#a89668', 6, 3, .4, .4); if (h.vy < -9) tone(110, 45, .16, 'sine', .22);
       h.vy = 0; h.st = h.cow || h.car ? 'walk' : 'stun'; h.wait = 1.6; h.spooked = true;
     }
     return true;
@@ -1220,8 +1298,8 @@ function stepPeople(dt) {
       if (h.wait <= 0) { const stay = h.door.booth; if (stay) { h.st = 'walk'; h.alert = 0; h.home = [h.x, h.z]; h.wait = 1; } else { scene.remove(h.m); G.people.splice(i, 1); } G.calls++; raise((h.pilot ? 12 : 16) * (1 - lvl('wipe') / 3)); toast('A call got through. They know a little more.', 3); if (!stay && G.people.length < G.quota - G.got + 5) addPerson(pick(spots.filter(s => Math.hypot(s[0] - u.x, s[1] - u.z) > 34))); continue; }
     } else {
       h.wait -= dt;
-      if (h.wait <= 0) { const a = rnd(TAU), r = rnd(2, 8); h.tx = h.home[0] + Math.cos(a) * r; h.tz = h.home[1] + Math.sin(a) * r; h.wait = rnd(3, 8); }
-      if (h.alert < .15 && Math.hypot(h.tx - h.x, h.tz - h.z) > .6) { h.moving = true; walkTo(h, h.tx, h.tz, 1.5, dt); }
+      if (h.wait <= 0) { const a = rnd(TAU), r = rnd(2, 8); h.tx = h.home[0] + Math.cos(a) * r; h.tz = h.home[1] + Math.sin(a) * r; h.wait = rnd(3, 8); if (!NAV.free(h.tx, h.tz)) { const o = NAV.out(h.tx, h.tz); h.tx = o.x; h.tz = o.z; } }
+      if (h.alert < .15 && Math.hypot(h.tx - h.x, h.tz - h.z) > .6) { h.moving = true; walkTo(h, h.tx, h.tz, 1.5, dt); } else room(h, dt);
       if (d < R) {
         const facing = Math.cos(wrap(Math.atan2(u.x - h.x, u.z - h.z) - h.face)) > -.1;
         h.alert += dt * (facing ? .85 : .4) * (1.25 - .7 * d / R); G.eyes++;
@@ -1590,7 +1668,7 @@ function frame(now) {
 }
 if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) document.body.classList.add('touch');
 setLook(0); size(); title(); requestAnimationFrame(frame);
-window.nsn = { pilot, mate, btns, sticks, G, u, input, step, addFoe, startNight, blackout, setLook, win, raise, renderer, scene }; // handy from the console
+window.nsn = { planFor, pilot, mate, btns, sticks, G, u, input, step, addFoe, startNight, blackout, setLook, win, raise, renderer, scene }; // handy from the console
 }
 </script>
 </body>
