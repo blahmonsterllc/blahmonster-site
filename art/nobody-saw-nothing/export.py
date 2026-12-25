@@ -152,17 +152,17 @@ def crew():
     h, e, grin = alien.pilot_head('grin')
     h2, e2, flat = alien.pilot_head('flat')
     piv, sc = (0, .04, 1.6), 1.38
-    pack('head', h, 6500, sc, piv, .026, .3, .45)
+    pack('head', h, 6500, sc, piv, 0, ao=.5)
     pack('eyes', e, 1500, sc, (0, .04, 1.885), 0, ao=0)
     pack('grin', grin, 1800, sc, piv, 0, ao=.3)
     pack('flat', flat, 300, sc, piv, 0, ao=0)
     fresh()
-    pack('torso', alien.pilot_torso() + alien.pilot_legs(), 3000, sc, piv, .022, .1, .5)
+    pack('torso', alien.pilot_torso() + alien.pilot_legs(), 3000, sc, piv, 0, ao=.6)
     fresh()
     for s, n in ((-1, 'handL'), (1, 'handR')):
-        pack(n, [alien.long_hand((0, 0, 0), (0, -1, -.1), (0, 0, 1), s, 1.6, .55)], 1000, 1, ink=.017, inkmin=.05, ao=.4)
+        pack(n, [alien.long_hand((0, 0, 0), (0, -1, -.1), (0, 0, 1), s, 1.6, .55)], 1400, 1, ink=0, ao=.55)
     bone = tube([(0, 0, 0), (0, -.3, 0), (0, -.72, 0), (0, -1, 0)], [.062, .07, .056, .048], skin(SKIN))
-    pack('bone', [bone], 260, 1, ink=.018, inkmin=.05, ao=0)
+    pack('bone', [bone], 260, 1, ink=0, ao=0)
     fresh()
     pale, rib = mat('#b9b39c'), mat('#8a4a30')
     fr = [(-.35, .34, .95), (-.4, .42, 1.3), (-.34, .5, 1.72), (0, .53, 1.88), (.34, .5, 1.72), (.4, .42, 1.3), (.35, .34, .95)]

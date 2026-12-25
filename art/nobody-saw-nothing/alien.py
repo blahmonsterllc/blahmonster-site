@@ -7,6 +7,7 @@ The saucer is a lens with a glowing band of oval portholes and a wide low dome.
 from kit import *
 
 SKIN, INK, EYE = '#a9ab98', '#17171b', '#08080b'
+CREASE, LIP = '#858772', '#6b4a42'  # no black lines on the aliens: marks are darker skin
 
 
 def ink(o, w=.012):
@@ -44,11 +45,11 @@ def _shell_mat():
     return m
 
 
-def line(src, pts, r, lift=.0):
-    """A pen stroke lying on the surface of src."""
+def line(src, pts, r, c=CREASE, lift=.0):
+    """A soft crease lying on the surface of src."""
     n = len(pts)
     rs = [r * (.45 + .9 * math.sin(math.pi * (i + .6) / (n + .2))) for i in range(n)]
-    return tube(on(src, pts, lift), rs, mat(INK, rough=.9))
+    return tube(on(src, pts, lift), rs, skin(c))
 
 
 def long_hand(at, aim, up, side, s=1.0, curl=.35):
@@ -88,8 +89,8 @@ def pilot_head(mood='grin'):
         eyes += [ball((x, y + .012, z), (.148, .08, .121), mat(EYE, rough=.05, coat=1), rot)]
         eyes += [ball((x - .04, y - .07, z + .05), (.036, .012, .03), mat('#ffffff', glow=1.6), (0, -.3, 0), 16), ball((x + .045, y - .062, z - .045), (.016, .008, .013), mat('#dfeaf0', glow=.8), seg=12)]
         o.append(line(head, [(s * .1, 1.755), (s * .16, 1.75), (s * .215, 1.775)], .005))          # bag under the eye
-        o.append(ball((s * .0265, front(head, s * .0265, 1.765) - .001, 1.765), (.0085, .008, .013), mat(INK, rough=.9), (0, s * .4, 0), 14))
-        o.append(ball((s * .318, .045, 1.9), (.012, .02, .026), mat(INK, rough=.9), seg=14))           # ear hole
+        o.append(ball((s * .0265, front(head, s * .0265, 1.765) - .001, 1.765), (.0085, .008, .013), skin('#5f6052'), (0, s * .4, 0), 14))
+        o.append(ball((s * .318, .045, 1.9), (.012, .02, .026), skin('#5f6052'), seg=14))           # ear hole
     for i, (x, h) in enumerate(((-.05, .04), (0, .052), (.05, .04))):
         o.append(line(head, [(x * .8, 2.15), (x * .95, 2.15 + h * .55), (x * 1.15, 2.15 + h)], .0062))  # worry lines
     if mood == 'grin':
@@ -111,13 +112,13 @@ def pilot_head(mood='grin'):
         m = bpy.data.objects.new('mouth', me)
         bpy.context.collection.objects.link(m)
         me.materials.append(mat('#3a1219', rough=.6))
-        mouth += [m, tube([tuple(p) for p in dense[::3]], .0085, mat(INK, rough=.8), close=True)]
+        mouth += [m, tube([tuple(p) for p in dense[::3]], .0085, mat(LIP, rough=.7), close=True)]
         mouth.append(ball((0, front(head, 0, 1.605) - .006, 1.605), (.05, .012, .02), mat('#c4606a', rough=.4)))
         teeth = [(x, 1.652 + x * x * 1.9) for x in (-.07, -.035, 0, .035, .07)]
         mouth.append(tube(on(head, teeth, .004), [.009, .0125, .013, .0125, .009], mat('#fbf7ea', rough=.25)))  # one soft row, no fangs
         mouth += [line(head, [(-.142, 1.712), (-.134, 1.692), (-.118, 1.688)], .006), line(head, [(.142, 1.712), (.134, 1.692), (.118, 1.688)], .006)]
     else:
-        mouth.append(line(head, [(-.075, 1.662), (-.035, 1.642), (0, 1.638), (.035, 1.642), (.075, 1.662)], .009))
+        mouth.append(line(head, [(-.075, 1.662), (-.035, 1.642), (0, 1.638), (.035, 1.642), (.075, 1.662)], .009, LIP))
         mouth.append(line(head, [(-.022, 1.602), (0, 1.597), (.022, 1.602)], .005))
     return o, eyes, mouth
 
@@ -134,7 +135,7 @@ def pilot_torso():
     for z, w in ((1.12, .09), (1.07, .08)):
         for s in (-1, 1):
             o.append(line(torso, [(s * .03, z + .012), (s * w * .65, z + .004), (s * w, z - .016)], .0045))
-    o.append(ball((0, front(torso, 0, .95) - .001, .95), (.007, .005, .012), mat(INK, rough=.9), seg=12))
+    o.append(ball((0, front(torso, 0, .95) - .001, .95), (.007, .005, .012), skin('#5f6052'), seg=12))
     return o
 
 
@@ -156,7 +157,7 @@ def pilot(mood='grin', seated=True, hands=None):
         kn, an = ((s * .15, -.36, .9), (s * .15, -.42, .52)) if seated else ((s * .115, -.02, .48), (s * .11, .03, .1))
         o.append(blob([tube([hip, V(hip).lerp(V(kn), .5), kn], [.056, .046, .036]), ball(kn, .044, seg=20), tube([kn, V(kn).lerp(V(an), .4), an], [.037, .039, .024]),
                        tube([an, V(an) + V((s * .012, -.1, -.055)), V(an) + V((s * .02, -.2, -.075))], [.034, .036, .03])] + [ball(V(an) + V((s * .02 + (k - 1) * .03, -.22, -.08)), (.017, .035, .016), seg=14) for k in range(3)], S, .0105, 4, 'leg'))
-    return o + [ink(q, .0085) for q in o if q.name.split('.')[0] in ('head', 'torso', 'arm', 'leg', 'hand')]
+    return o
 
 
 def band_mat():
