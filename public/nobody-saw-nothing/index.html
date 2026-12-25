@@ -491,6 +491,8 @@ const inRect = (x, z, r, m = 0) => Math.abs(x - r[0]) < r[2] / 2 + m && Math.abs
  [-3, -32, Math.PI / 2, '#d9e0dc', '#8a4a3a'], [23, -34, -Math.PI / 2, '#e8dcc0', '#7c4438'], [-3, 30, Math.PI / 2, '#c7d0b4', '#54636b'], [23, 34, -Math.PI / 2, '#e6c9a8', '#4c6b78'],
  [-56, -34, .2, '#efe6d3', '#53606a'], [-66, 54, 2.8, '#efe6d3', '#7c4438'], [58, -46, .4, '#efe6d3', '#53606a']].forEach((h, i) => house(...h, i % 5 !== 3));
 barn(-78, -32, .3); barn(-84, 58, 1.8); barn(44, -62, -.4);
+// what stands taller than the ship flies: barns, silos and the steeple. Fly into one and it hurts
+for (const [x, z, r, h] of [[-78, -32, 5.5, 15], [-84, 58, 5.5, 15], [44, -62, 5.5, 15], [-70.5, -37.5, 2.2, 12.4], [-89, 50, 2.2, 12.4], [53.5, -61.5, 2.2, 12.4], [84, -4.4, 1.6, 14.3]]) tall.push({ x, z, r, h, low: true });
 // diner
 place([P(box(14, 4, 8), '#d6e4e2', 0, 2, 0), P(box(14.3, .7, 8.3), '#c8402c', 0, 4, 0), P(box(1, 7, .5), '#54636b', 5.4, 5, 3.6), P(box(14.1, .5, 8.1), '#c8402c', 0, .8, 0)], -11, -13, 0);
 place([P(box(11, 1.6, .1), '#ffdf9a', 0, 2.4, 4.05), P(box(5.6, 2, .5), '#ff6a45', 3.6, 8.2, 3.7)], -11, -13, 0, glows);
@@ -1096,9 +1098,9 @@ function craft(kind) { // the body, the glass, the pilot who watches you, and wh
   return o;
 }
 const KIND = {
-  scout: { hp: 3, speed: 13, turn: .9, worth: 100, light: 9 },
-  jet: { hp: 4, speed: 25, turn: 1.45, worth: 200, light: 0 },
-  heli: { hp: 9, speed: 10.5, turn: 1.6, worth: 250, light: 7.5 },
+  scout: { ram: 14, hp: 3, speed: 13, turn: .9, worth: 100, light: 9 },
+  jet: { ram: 20, hp: 4, speed: 25, turn: 1.45, worth: 200, light: 0 },
+  heli: { ram: 26, hp: 9, speed: 10.5, turn: 1.6, worth: 250, light: 7.5 },
   tank: { hp: 6, worth: 300, light: 0, ground: true, gun: 'tank_gun', at: [0, 1.62, -.15], reach: 27 }, sam: { hp: 5, worth: 350, light: 0, ground: true, gun: 'rack', at: [0, 1.4, -1.2], reach: 46 }
 };
 
@@ -1181,14 +1183,14 @@ function addPerson(spot, o = {}) {
 }
 function addCow(p) { const m = cowPuppet(); m.scale.setScalar(.8); scene.add(m); G.cows.push({ m, cow: true, home: [p[0], p[1]], x: p[0] + rnd(-p[2] / 2 + 3, p[2] / 2 - 3), z: p[1] + rnd(-p[3] / 2 + 3, p[3] / 2 - 3), y: 0, vy: 0, st: 'walk', face: rnd(TAU) }); const c = G.cows[G.cows.length - 1]; for (let i = 0; i < 30 && G.cows.some(o => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 4.6); i++) { c.x = p[0] + rnd(-p[2] / 2 + 3, p[2] / 2 - 3); c.z = p[1] + rnd(-p[3] / 2 + 3, p[3] / 2 - 3); } }
 function clearNight() {
-  for (const a of [G.people, G.cows, G.cars, G.foes, G.shots]) { for (const o of a) { scene.remove(o.m); if (o.disc) scene.remove(o.disc); if (o.cone) scene.remove(o.cone); } a.length = 0; }
+  for (const a of [G.people, G.cows, G.cars, G.foes, G.shots]) { for (const o of a) { scene.remove(o.m); if (o.disc) scene.remove(o.disc); if (o.cone) scene.remove(o.cone); if (o.chute) scene.remove(o.chute); } a.length = 0; }
   for (const j of junk) scene.remove(j.m); junk.length = 0; bits.forEach(b => b.life = 0);
 }
 function setNight(n) {
   clearNight(); useTown(plan(n)[0]); setShows(n); G.armour = 0;
   Object.assign(G, { night: n, got: 0, quota: Math.min(6 + n * 2, 22), expo: 0, peak: 0, time: 0, calls: 0, downs: 0, moo: 0, pilots: 0, autos: 0, streak: 0, streakT: 0, bestStreak: 0, caught: 0, cops: 0, wit: 0, kinds: {}, charge: 2, dark: 0, filled: 0, bonus: 0, loud: 0, spawnT: n === 1 ? 13 : 8, lost: 0, exit: null, exitT: 0, shake: 0, start: G.score, watched: 0, stageI: 0, over: 0, last: null, snap: false });
   guard();
-  Object.assign(u, { x: 10, z: 60, vx: 0, vz: -4, hull: maxHull(), en: maxEn(), cloak: false, beam: false, cool: 0, flash: 0, tilt: 0 });
+  Object.assign(u, { x: 10, z: 60, vx: 0, vz: -4, hull: maxHull(), en: maxEn(), cloak: false, beam: false, cool: 0, flash: 0, tilt: 0, ram: 1, lift: 0 });
   const s = spots.slice().sort(() => Math.random() - .5), want = Math.min(G.quota + 8, 27);
   for (const e of shows) for (const [a, b] of e.spots) s.unshift([e.lot[0] + a, e.lot[1] + b]); // a crowd gathers wherever something is on
   for (let i = 0; i < want; i++) addPerson(s[i % s.length]);
@@ -1722,8 +1724,13 @@ function liftShow(h, dt) {
 }
 function stepBody(h, dt, i, list) {
   const d = Math.hypot(h.x - u.x, h.z - u.z), R = beamR();
-  if (u.beam && h.st !== 'chute' && d < R * (h.y > 1 ? 1.25 : 1)) {
-    if (h.st !== 'lift') { h.st = 'lift'; h.m.visible = true; h.vy = 0; h.up = 0; h.beep = 0; if (h.car) { tone(90, 60, .8, 'sawtooth', .14); shout(h.cop ? 'Hey! Police!' : pick(['Hey!', 'My car!', 'What the...']), h); } else if (!h.cow) { hint('lift', 'Hold steady until they are on board.', 2.5); if (Math.random() < .5) sfx.scream(); } else { moo(1); shout('Moo?', h); } }
+  if (u.beam && d < R * (h.chute ? 1.7 : h.y > 1 ? 1.25 : 1)) { // someone on a parachute can be plucked out of the air
+    if (h.st !== 'lift') { h.st = 'lift'; h.dip = h.chute && h.y > FLY - 3; if (h.chute) tone(300, 900, .25, 'triangle', .12); h.m.visible = true; h.vy = 0; h.up = 0; h.beep = 0; if (h.car) { tone(90, 60, .8, 'sawtooth', .14); shout(h.cop ? 'Hey! Police!' : pick(['Hey!', 'My car!', 'What the...']), h); } else if (!h.cow) { hint('lift', 'Hold steady until they are on board.', 2.5); if (Math.random() < .5) sfx.scream(); } else { moo(1); shout('Moo?', h); } }
+    if (h.chute) { h.chute.visible = true; const c = h.chute.scale, k = Math.min(1, dt * 7); c.x += (.34 - c.x) * k; c.z += (.34 - c.z) * k; c.y += (1.1 - c.y) * k; h.chute.rotation.z = h.dip ? Math.sin(G.t * 11 + h.ph) * .2 : lerp(h.chute.rotation.z, Math.PI + Math.sin(G.t * 11 + h.ph) * .25, Math.min(1, dt * 16)); // pulled up feet first, the parachute trails below
+      h.chute.position.set(h.x, h.y, h.z); }
+    if (h.dip) { // too high to go straight in: swing them round the rim and down under the ship first
+      h.up += dt; h.y -= 10 * dt; const a = Math.atan2(h.z - u.z, h.x - u.x), out = Math.min(1, dt * 9); h.x += (u.x + Math.cos(a) * 4.6 - h.x) * out; h.z += (u.z + Math.sin(a) * 4.6 - h.z) * out; if (h.y <= FLY - 4) { h.dip = false; h.vy = 0; } return true;
+    }
     h.up += dt; h.vy = lerp(h.vy, (h.car ? 4.2 : h.cow ? 5.6 : 7) * (1 + .4 * lvl('pull')) * (h.car ? .1 + .9 * ease((h.up - .35) / .5) : h.cow ? .08 + .92 * ease((h.up - .3) / .4) : 1), dt * (h.car || h.cow ? 5 : 4)); if (h.car || h.cow) liftShow(h, dt); h.y += h.vy * dt;
     const tug = Math.min(1, dt * (2 + h.y * .5)); h.x += (u.x - h.x) * tug; h.z += (u.z - h.z) * tug;
     if (h.y > FLY - 1.4) {
@@ -1735,11 +1742,12 @@ function stepBody(h, dt, i, list) {
       else {
         // quick catches build a streak that multiplies the points, up to x5
         G.got++; G.streak = G.streakT > 0 ? Math.min(5, G.streak + 1) : 1; G.streakT = STREAK; G.bestStreak = Math.max(G.bestStreak, G.streak);
-        const pts = (h.pilot ? 200 : 100) * G.streak, x = G.streak > 1 ? ` x${G.streak}` : ''; G.score += pts; G.caught += pts; if (G.streak > 1) tone(500 + G.streak * 140, 900 + G.streak * 200, .2, 'triangle', .2, .2);
-        if (h.pilot) G.pilots++; if (h.spooked) G.wit++; if (h.look) G.kinds[h.look.name] = (G.kinds[h.look.name] || 0) + 1; pop(`${h.pilot ? 'Pilot! ' : h.spooked ? 'Witness! ' : ''}+${pts}${x}`, h); hint('streak', 'Catch another one quickly to multiply your points.', 4); if (h.spooked) G.expo = Math.max(0, G.expo - 3); quotaCheck(); }
+        const air = !!h.chute, pts = (air ? 300 : h.pilot ? 200 : 100) * G.streak;  const x = G.streak > 1 ? ` x${G.streak}` : ''; G.score += pts; G.caught += pts; if (G.streak > 1) tone(500 + G.streak * 140, 900 + G.streak * 200, .2, 'triangle', .2, .2);
+        if (h.pilot) G.pilots++; if (h.spooked) G.wit++; if (h.look) G.kinds[h.look.name] = (G.kinds[h.look.name] || 0) + 1; pop(`${air ? 'Caught in mid-air! ' : h.pilot ? 'Pilot! ' : h.spooked ? 'Witness! ' : ''}+${pts}${x}`, h); hint('streak', 'Catch another one quickly to multiply your points.', 4); if (h.spooked) G.expo = Math.max(0, G.expo - 3); quotaCheck(); }
     }
     return true;
   }
+  if (h.st === 'lift' && h.chute) { h.st = 'chute'; h.vy = 0; h.dip = false; } // let go: the parachute opens again
   if (h.st === 'lift') { h.st = 'fall'; h.vy = Math.min(h.vy, 0); const v = h.rig ? h.rig.v : { x: 0, z: 0 }, f = Math.min(1, 7 / (Math.hypot(v.x, v.z) || 1)); h.hx = v.x * f; h.hz = v.z * f; }
   if (h.st === 'fall') {
     h.vy -= GRAV * dt; h.y += h.vy * dt; coast(h, dt, .4);
@@ -1759,8 +1767,10 @@ function stepPeople(dt) {
     if (stepBody(h, dt, i, G.people)) { pose(h, G.t); continue; }
     const d = Math.hypot(h.x - u.x, h.z - u.z); h.moving = false;
     if (h.st === 'chute') {
-      h.y -= 2.4 * dt; h.x += Math.sin(G.t + h.ph) * dt; h.chute.position.set(h.x, h.y, h.z);
-      if (h.y <= 0) { h.y = 0; scene.remove(h.chute); h.chute = null; h.st = 'walk'; h.spooked = true; panic(h); }
+      if (h.vy > 0) { h.vy -= 15 * dt; h.y += h.vy * dt; h.chute.visible = false; if (h.vy <= 0) { h.vy = 0; h.chute.scale.set(.15, .5, .15); tone(180, 90, .18, 'sine', .12); } } // the seat fires, then the parachute opens
+      else { h.chute.visible = true; h.y -= 1.9 * dt; const c = h.chute.scale, k = Math.min(1, dt * 6); c.x += (1 - c.x) * k; c.y += (1 - c.y) * k; c.z += (1 - c.z) * k; h.chute.rotation.z = Math.sin(G.t * .9 + h.ph) * .12; }
+      h.x += Math.sin(G.t + h.ph) * dt; h.chute.position.set(h.x, h.y, h.z);
+      if (h.y <= 0) { h.y = 0; scene.remove(h.chute); h.chute = null; if (NAV.tall(h.x, h.z)) Object.assign(h, NAV.out(h.x, h.z)); h.st = 'walk'; h.spooked = true; panic(h); }
     } else if (h.st === 'stun') { coast(h, dt, 5); h.wait -= dt; if (h.wait <= 0) { h.st = 'walk'; panic(h); } }
     else if (h.st === 'run') {
       h.moving = true; h.spooked = true; walkTo(h, h.door.x, h.door.z, 5.4, dt);
@@ -1824,7 +1834,7 @@ function stepGround(f, K, dt) {
     if (f.cool <= 0 && Math.abs(wrap(to - f.aim)) < .16) { f.kick = 1; const q = f.kind === 'tank' ? 4 : 2.4, x = f.x + Math.sin(f.aim) * q, z = f.z + Math.cos(f.aim) * q; if (f.kind === 'tank') { shoot('shell', x, z, f.aim + rnd(-.05, .05), 17, 2.1); boom(.35, .5, 240); f.cool = rnd(2.6, 3.8); } else if (d > 12) { shoot('missile', x, z, f.aim, 17, 5.5); sfx.missile(); f.cool = rnd(8, 11); } const s = G.shots[G.shots.length - 1]; if (s) s.from = 2.6; puff(x, 2.6, z, '#ffd9a0', 6, 3, .6, .4); puff(x, 2.4, z, '#8b9690', 5, 2, 1, .8, 1); } }
   if (f.flash > 0) { f.flash -= dt; f.m.scale.setScalar(1.07); } else f.m.scale.setScalar(1);
 }
-const hop = f => { let y = 0; for (const t of tall) { const k = clamp(1.25 - (Math.hypot(f.x - t.x, f.z - t.z) - t.r) / 24, 0, 1); y = Math.max(y, k * k * (3 - 2 * k) * (t.h - 5)); } return y; };
+const hop = f => { let y = 0; for (const t of tall) { const k = clamp(1.25 - (Math.hypot(f.x - t.x, f.z - t.z) - t.r) / (t.low ? 12 : 24), 0, 1); y = Math.max(y, k * k * (3 - 2 * k) * (t.h - (t.low ? 8 : 5))); } return y; };
 function stepFoes(dt) {
   // the response scales with how much the military knows, plus a routine scout
   const s = Math.min(3, Math.floor(G.expo / 25)), n = G.night, count = k => G.foes.filter(f => f.kind === k && !f.dead).length;
@@ -1844,7 +1854,12 @@ function stepFoes(dt) {
       if (f.y < .5) { blast(f.x, .8, f.z, 1); scene.remove(f.m); G.foes.splice(i, 1); }
       continue;
     }
-    const d = Math.hypot(u.x - f.x, u.z - f.z), blind = u.cloak || G.dark > 0, tgt = blind ? G.last : u, to = Math.atan2(tgt.x - f.x, tgt.z - f.z);
+    const d = Math.hypot(u.x - f.x, u.z - f.z) || .01, charge = (u.vx * (f.x - u.x) + u.vz * (f.z - u.z)) / d;
+    if (d < 4.4 && charge > 7 && (u.ram || 0) <= 0 && hop(f) < 3 && !G.over) { // rammed: it goes down, and so does some of the hull
+      u.ram = 1.3; const a = (f.x - u.x) / d, b = (f.z - u.z) / d; u.vx -= a * charge * 1.6; u.vz -= b * charge * 1.6; boom(.35, .7, 300); blast((f.x + u.x) / 2, FLY, (f.z + u.z) / 2, .5); kill(f, i, true); hurt(K.ram); hint('ram', 'You can ram planes, but it dents the hull.', 4); continue;
+    }
+    f.dodge = lerp(f.dodge || 0, charge > 7 ? 0 : ease(clamp((12 - d) / 5, 0, 1)) * 6.6, Math.min(1, dt * 6)); // otherwise they pull up over you
+    const blind = u.cloak || G.dark > 0, tgt = blind ? G.last : u, to = Math.atan2(tgt.x - f.x, tgt.z - f.z);
     let want = f.h, sp = K.speed;
     if (f.kind === 'jet') {
       f.brk -= dt; if (d < 9 && f.brk <= 0) { f.brk = rnd(1.3, 2.1); f.turn = f.side * rnd(.5, 1.1); }
@@ -1868,7 +1883,7 @@ function stepFoes(dt) {
     const face = f.kind === 'heli' && !u.cloak ? to : f.h; f.look = f.look === undefined ? face : f.look + wrap(face - f.look) * Math.min(1, dt * 4);
     f.x += Math.sin(f.h) * sp * dt; f.z += Math.cos(f.h) * sp * dt;
     for (const o of G.foes) if (o !== f && !o.dead && !KIND[o.kind].ground) { const q = dist(o, f); if (q < 5 && q > .01) { f.x += (f.x - o.x) / q * dt * 6; f.z += (f.z - o.z) / q * dt * 6; } }
-    const over = hop(f), climb = over - (f.over || 0); f.over = over; f.m.position.set(f.x, FLY + over + Math.sin(G.t * 2 + f.ph) * .25, f.z); f.m.rotation.set((f.kind === 'heli' ? .12 : 0) - clamp(climb / Math.max(dt, .001) * .02, -.6, .6), f.look, f.bank, 'YXZ');
+    const over = hop(f) + f.dodge, climb = over - (f.over || 0); f.over = over; f.m.position.set(f.x, FLY + over + Math.sin(G.t * 2 + f.ph) * .25, f.z); f.m.rotation.set((f.kind === 'heli' ? .12 : 0) - clamp(climb / Math.max(dt, .001) * .02, -.6, .6), f.look, f.bank, 'YXZ');
     if (f.kind === 'heli') f.spin.rotation.y += dt * 24; else if (f.kind === 'scout') f.spin.rotation.z += dt * 30; else {
       f.spin.scale.set(rnd(.9, 1.1), rnd(.9, 1.1), rnd(.75, 1.3) * (f.brk > 0 ? 1.35 : 1)); if (f.mis < 4) for (const m of f.o.tips) if (!m.visible) { m.visible = true; m.scale.setScalar(.01); } for (const m of f.o.tips) m.scale.setScalar(Math.min(1, m.scale.x + dt * 2));
       if (Math.abs(f.bank) > .55 && Math.random() < dt * 40) for (const q of [-3.2, 3.2]) puff(f.x + Math.cos(f.look) * q, FLY + Math.sin(f.bank) * q, f.z - Math.sin(f.look) * q, '#e8f2f4', 1, .2, .28, .5, .1); // vapour off the wingtips in a hard turn
@@ -1892,8 +1907,8 @@ function kill(f, i, shot) {
   f.dead = true; f.a = f.h; f.vy = 1; G.downs++; G.score += KIND[f.kind].worth; G.expo = Math.max(0, G.expo - 7); blast(f.x, FLY, f.z, .7); pop('+' + KIND[f.kind].worth, f);
   if (Math.random() < .55) {
     f.o.who.visible = f.o.glass.visible = false; if (f.o.crew) f.o.crew.visible = false;
-    const h = addPerson([clamp(f.x, -88, 88), clamp(f.z, -88, 88)], { look: pilotLook, pilot: true, st: 'chute' }); h.x = h.home[0]; h.z = h.home[1]; h.y = FLY - 1; h.chute = chuteProto.clone(); scene.add(h.chute);
-    hint('pilot', 'The pilot bailed out. Pick them up before they radio in.', 5);
+    const h = addPerson([clamp(f.x, -88, 88), clamp(f.z, -88, 88)], { look: pilotLook, pilot: true, st: 'chute' }); h.x = h.home[0]; h.z = h.home[1]; h.y = FLY - 1; h.vy = 9; h.chute = chuteProto.clone(); h.chute.visible = false; scene.add(h.chute); puff(h.x, h.y, h.z, '#ffd75e', 8, 5, .3, .4);
+    hint('pilot', 'The pilot bailed out. Catch them in mid-air with your beam for extra points.', 5);
   }
 }
 function blast(x, y, z, s) {
@@ -1932,6 +1947,11 @@ function aimAt() {
   }
   const f = live.filter(f => dist(f, u) < 46).sort((a, b) => dist(a, u) - dist(b, u))[0]; return f ? lead(f) : u.face;
 }
+// flying into something solid: bounce off it, and if it was hard enough, dent the hull and wake people up
+function bump(nx, nz, out, wood) {
+  const v = -(u.vx * nx + u.vz * nz); if (v <= 0) return; u.vx += nx * v * 1.55; u.vz += nz * v * 1.55; if (v < 9 || u.ram > 0 || G.over || G.mode !== 'play') return;
+  u.ram = 1.3; hurt(10); raise(4); G.loud = 1.4; tone(130, 45, .3, 'square', .16); puff(u.x - nx * 2.6, FLY, u.z - nz * 2.6, wood ? '#a8543f' : '#e8e2d2', 14, 6, .5, .8, 5); hint('bump', 'Ouch. Steer round anything taller than you.', 3);
+}
 function stepShip(dt) {
   let ix = input.x, iz = input.z; const k = input.keys;
   if (k.a || k.arrowleft) ix--; if (k.d || k.arrowright) ix++; if (k.w || k.arrowup) iz--; if (k.s || k.arrowdown) iz++;
@@ -1943,7 +1963,11 @@ function stepShip(dt) {
   if (wantCloak && !u.cloak && !u.dry) tone(900, 200, .3, 'sine', .15); u.cloak = wantCloak && !u.dry;
   const top = 17 * (1 + .15 * lvl('jets')) * (u.beam ? .55 : 1);
   u.vx = lerp(u.vx, wx * top, Math.min(1, dt * 4.5)); u.vz = lerp(u.vz, wz * top, Math.min(1, dt * 4.5));
-  u.x = clamp(u.x + u.vx * dt, -HALF, HALF); u.z = clamp(u.z + u.vz * dt, -HALF, HALF); for (const t of tall) { const dx = u.x - t.x, dz = u.z - t.z, d = Math.hypot(dx, dz) || .01, R = t.r + 4.6; if (d < R) { u.x = t.x + dx / d * R; u.z = t.z + dz / d * R; } } for (const [x, z, w, d] of noFly) { const a = w / 2 - Math.abs(u.x - x), b = d / 2 - Math.abs(u.z - z); if (a > 0 && b > 0) a < b ? u.x += Math.sign(u.x - x) * a : u.z += Math.sign(u.z - z) * b; } if (l > .1) u.face = Math.atan2(wx, wz);
+  u.x = clamp(u.x + u.vx * dt, -HALF, HALF); u.z = clamp(u.z + u.vz * dt, -HALF, HALF); u.ram = (u.ram || 0) - dt;
+  for (const t of tall) { const dx = u.x - t.x, dz = u.z - t.z, d = Math.hypot(dx, dz) || .01, R = t.r + (t.low ? 2.6 : 4.6); if (d < R) { u.x = t.x + dx / d * R; u.z = t.z + dz / d * R; bump(dx / d, dz / d, t.r + .4, t.low); } }
+  for (const [x, z, w, d] of noFly) { const a = w / 2 - Math.abs(u.x - x), b = d / 2 - Math.abs(u.z - z); if (a > 0 && b > 0) { const sx = Math.sign(u.x - x), sz = Math.sign(u.z - z); if (a < b) { u.x += sx * a; bump(sx, 0, 0); } else { u.z += sz * b; bump(0, sz, 0); } } }
+  let over = 0; if (town === 'creek') for (const [x, z] of homes) over = Math.max(over, ease(clamp((11 - Math.hypot(u.x - x, u.z - z)) / 5, 0, 1))); u.lift = lerp(u.lift || 0, over * 2.1, Math.min(1, dt * 5)); // rides up over the rooftops
+  if (l > .1) u.face = Math.atan2(wx, wz);
   u.en = clamp(u.en + dt * (u.beam ? -11 : u.cloak ? -17 : 15), 0, maxEn());
   u.cool -= dt; G.loud = Math.max(0, G.loud - dt);
   if ((input.fire || k.f) && u.cool <= 0 && u.en > 2 && !u.cloak) {
@@ -1958,11 +1982,11 @@ function stepShip(dt) {
 }
 function drawShip(dt) {
   const bob = Math.sin(G.t * 2.2) * .22, crash = G.over && G.why === 'shot' ? Math.min(FLY - 1, G.over * G.over * 6) : 0, rise = G.over && G.why === 'win' ? G.over * G.over * 14 : 0;
-  ship.position.set(u.x, FLY + bob - crash + rise, u.z); ship.rotation.set(u.vz * .022 + (crash ? .5 : 0), 0, -u.vx * .022); rim.rotation.y += dt * .25; rimU.sweep.value = (rimU.sweep.value + dt * (u.beam ? 1.5 : .65)) % 1; drive(dt);
+  ship.position.set(u.x, FLY + (u.lift || 0) + bob - crash + rise, u.z); ship.rotation.set(u.vz * .022 + (crash ? .5 : 0), 0, -u.vx * .022); rim.rotation.y += dt * .25; rimU.sweep.value = (rimU.sweep.value + dt * (u.beam ? 1.5 : .65)) % 1; drive(dt);
   const o = u.cloak ? .22 : 1; hullMat.opacity = lerp(hullMat.opacity, o, Math.min(1, dt * 9)); const op = hullMat.opacity; rimMats.forEach(m => m.opacity = op); runLights(op); hullGlow.opacity = op; burnMat.opacity = .85 * op; crewMat.opacity = eyeMat.opacity = Math.max(.45, op); screenM.material.opacity = op; domeMat.uniforms.a.value = Math.max(.5, op); for (const s of ['on', 'off']) for (const c in BTN[s]) BTN[s][c].opacity = op; hull.children[0].castShadow = !u.cloak;
   u.flash = Math.max(0, u.flash - dt * 3); $('hurt').style.opacity = u.flash * .7;
   const R = beamR(); beamMat.uniforms.t.value = G.t; liftMat.uniforms.t.value = G.t * .7; beamMat.uniforms.a.value = lerp(beamMat.uniforms.a.value, u.beam ? 1.5 : 0, Math.min(1, dt * 14)); beam.visible = beamMat.uniforms.a.value > .02;
-  beam.position.set(u.x, (FLY - .6) / 2, u.z); beam.scale.set(R, FLY - .6, R); beamLight.position.set(u.x, 6, u.z); beamLight.intensity = lerp(beamLight.intensity, u.beam ? 2.6 : .5 * o, Math.min(1, dt * 10));
+  { const top = FLY - .6 + (u.lift || 0); beam.position.set(u.x, top / 2, u.z); beam.scale.set(R, top, R); } beamLight.position.set(u.x, 6, u.z); beamLight.intensity = lerp(beamLight.intensity, u.beam ? 2.6 : .5 * o, Math.min(1, dt * 10));
   beamDisc.visible = u.beam; beamDisc.position.set(u.x, .14, u.z); beamDisc.scale.set(R, 1, R); dropMark.visible = !u.beam && G.mode !== 'title'; dropMark.position.set(u.x, .14, u.z); dropMark.scale.set(R, 1, R);
   const n = G.mode === 'title' ? 0 : noticeR(), q = noticeRing.r = lerp(noticeRing.r || 0, n, Math.min(1, dt * 8)); noticeRing.visible = noticeFill.visible = q > .3;
   noticeRing.position.set(u.x, .13, u.z); noticeFill.position.set(u.x, .1, u.z); noticeRing.scale.set(q, 1, q); noticeFill.scale.set(q, 1, q); const seen = G.eyes > 0; noticeRing.material.color.copy(seen ? hotC : calmR); noticeFill.material.color.copy(seen ? hotC : calmR); noticeFill.material.opacity = seen ? .12 : .05;
