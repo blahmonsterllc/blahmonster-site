@@ -26,7 +26,8 @@ Never join the LiPo's plus wire to the AA plus wire.
 3. Open `beetle.ino`. Keep `page.h` in the same folder, named `beetle`.
 4. Change `WIFI_PASSWORD` to your own, with at least 8 characters.
 5. Plug in the Feather with a USB-C data cable. Pick the board
-   **Adafruit Feather ESP32-S3** version that matches yours, and its port.
+   **Adafruit Feather ESP32-S3** version printed on the back of yours
+   (**2MB PSRAM** or **No PSRAM**), and its port.
 6. Press Upload.
 
 If the port is missing, hold BOOT, tap RESET, then let go of BOOT.
