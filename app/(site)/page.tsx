@@ -18,12 +18,6 @@ const alsoMade = [
 		href: '/portfolio/hank'
 	},
 	{
-		title: 'Keepset',
-		kind: 'Web app',
-		blurb: 'Connecting people with mental-health professionals. Simple, secure, accessible.',
-		href: '/portfolio/keepset'
-	},
-	{
 		title: 'Editorial spots',
 		kind: 'Illustration',
 		blurb: 'Commissions in pen, ink and iPad. Mostly black and white.',

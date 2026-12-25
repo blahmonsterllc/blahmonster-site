@@ -60,7 +60,6 @@ export const ticker = [
 	'Cephy for Mac',
 	'TapClick',
 	'Hank',
-	'Keepset',
 	'Monster drawings',
 	'Hardware, selectively'
 ];

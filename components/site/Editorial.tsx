@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 // Building blocks for the archive and project pages.
 
-export type TileTone = 'paper' | 'dark' | 'navy' | 'sun' | 'sage' | 'coral' | 'blue' | 'tomato';
+export type TileTone = 'paper' | 'dark' | 'navy' | 'sun' | 'coral' | 'blue' | 'tomato';
 
 export function WorkTile({
 	href,

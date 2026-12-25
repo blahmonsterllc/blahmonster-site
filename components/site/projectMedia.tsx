@@ -56,8 +56,6 @@ export function projectMedia(slug: string, title: string): { media: ReactNode; t
 			};
 		case 'hank':
 			return { tone: 'blue', media: <Cover word="Hank" note="Your agent, on your Mac" /> };
-		case 'keepset':
-			return { tone: 'sage', media: <Cover word="Keepset" note="Care, kept simple" /> };
 		case 'editorial-spots':
 			return { tone: 'paper', media: <Cover word="Ink." note="Pen, ink & iPad" /> };
 		case 'coloring-book-vol-1':
