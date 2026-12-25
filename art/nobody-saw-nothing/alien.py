@@ -6,43 +6,8 @@ The saucer is a lens with a glowing band of oval portholes and a wide low dome.
 """
 from kit import *
 
-SKIN, INK, EYE = '#a9ab98', '#17171b', '#08080b'
+SKIN, INK, EYE = '#a9ab98', '#4d5a60', '#08080b'
 CREASE, LIP = '#858772', '#6b4a42'  # no black lines on the aliens: marks are darker skin
-
-
-def ink(o, w=.012):
-    """Hand-inked contour: an inside-out dark copy, seen only at the silhouette."""
-    me = o.data.copy()
-    k = _shell_mat()
-    c = bpy.data.objects.new(o.name + '_ink', me)
-    bpy.context.collection.objects.link(c)
-    me.materials.clear()
-    me.materials.append(k)
-    n = [v.normal.copy() for v in me.vertices]
-    for v, q in zip(me.vertices, n):
-        p = v.co  # a little wobble so the line swells and thins like a pen
-        v.co = p + q * w * (1 + .35 * math.sin(p.x * 9 + p.z * 7) * math.sin(p.y * 8 - p.z * 5))
-    me.flip_normals()
-    for f in ('shadow', 'diffuse', 'glossy', 'transmission'):
-        setattr(c, 'visible_' + f, False)
-    return c
-
-
-def _shell_mat():
-    if 'inkshell' in MATS:
-        return MATS['inkshell']
-    m = bpy.data.materials.new('inkshell')
-    m.use_nodes = True
-    t = m.node_tree
-    t.nodes.clear()
-    g, a, e, x, out = [t.nodes.new('ShaderNode' + n) for n in ('NewGeometry', 'BsdfTransparent', 'Emission', 'MixShader', 'OutputMaterial')]
-    e.inputs[0].default_value = lin(INK)
-    t.links.new(g.outputs['Backfacing'], x.inputs[0])
-    t.links.new(e.outputs[0], x.inputs[1])
-    t.links.new(a.outputs[0], x.inputs[2])
-    t.links.new(x.outputs[0], out.inputs[0])
-    MATS['inkshell'] = m
-    return m
 
 
 def line(src, pts, r, c=CREASE, lift=.0):
@@ -108,12 +73,14 @@ def pilot_head(mood='grin'):
         dense = [V((p.x, front(head, p.x, p.z) - .003, p.z)) for p in dense]
         me = bpy.data.meshes.new('mouth')
         n = len(dense)
-        me.from_pydata([tuple(p) for p in dense] + [(cx, y - .008, cz)], [], [((i + 1) % n, i, n) for i in range(n)])
+        rings = [[(cx + (p.x - cx) * k, cz + (p.z - cz) * k) for p in dense] for k in (1, .8, .6, .4, .2)]
+        vs = [(px, front(head, px, pz) - .005, pz) for ring_ in rings for px, pz in ring_] + [(cx, y - .005, cz)]  # follows the face, so no skin pokes through
+        me.from_pydata(vs, [], [(q * n + (i + 1) % n, q * n + i, (q + 1) * n + i, (q + 1) * n + (i + 1) % n) for q in range(4) for i in range(n)] + [(4 * n + (i + 1) % n, 4 * n + i, 5 * n) for i in range(n)])
         m = bpy.data.objects.new('mouth', me)
         bpy.context.collection.objects.link(m)
         me.materials.append(mat('#3a1219', rough=.6))
         mouth += [m, tube([tuple(p) for p in dense[::3]], .0085, mat(LIP, rough=.7), close=True)]
-        mouth.append(ball((0, front(head, 0, 1.605) - .006, 1.605), (.05, .012, .02), mat('#c4606a', rough=.4)))
+        mouth.append(ball((0, front(head, 0, 1.605) - .008, 1.605), (.05, .012, .02), mat('#c4606a', rough=.4)))
         teeth = [(x, 1.652 + x * x * 1.9) for x in (-.07, -.035, 0, .035, .07)]
         mouth.append(tube(on(head, teeth, .004), [.009, .0125, .013, .0125, .009], mat('#fbf7ea', rough=.25)))  # one soft row, no fangs
         mouth += [line(head, [(-.142, 1.712), (-.134, 1.692), (-.118, 1.688)], .006), line(head, [(.142, 1.712), (.134, 1.692), (.118, 1.688)], .006)]
@@ -128,11 +95,9 @@ def pilot_torso():
     parts = [tube([(0, .04, 1.72), (0, .055, 1.5), (0, .04, 1.36)], [.07, .052, .066]),
              ball((0, .035, 1.22), (.15, .078, .15)), ball((0, .02, 1.12), (.125, .078, .11)), ball((0, .03, 1.0), (.118, .085, .15)), ball((0, .04, .86), (.13, .085, .085))]
     for s in (-1, 1):
-        parts += [tube([(s * .035, .0, 1.62), (s * .022, -.03, 1.37)], .013), tube([(s * .02, -.045, 1.345), (s * .1, -.045, 1.362), (s * .19, .01, 1.35)], [.013, .015, .018]),
-                  tube([(s * .03, .05, 1.42), (s * .11, .045, 1.372), (s * .195, .03, 1.325)], [.05, .054, .052]),  # neck slopes into the shoulder
-                  tube([(s * .06, .03, 1.27), (s * .13, .03, 1.29), (s * .195, .03, 1.31)], [.085, .068, .05]),  # chest reaches the arm
-                  tube([(s * .19, .03, 1.33), (s * .215, .018, 1.27), (s * .232, .0, 1.22)], [.053, .045, .036])]
-    torso = blob(parts, S, .0105, 5, 'torso')
+        parts += [tube([(s * .03, .05, 1.42), (s * .11, .045, 1.372), (s * .195, .03, 1.32)], [.05, .052, .044]),  # neck slopes into the shoulder
+                  tube([(s * .06, .03, 1.27), (s * .13, .03, 1.29), (s * .19, .03, 1.31)], [.085, .066, .046])]  # chest reaches the arm
+    torso = blob(parts, S, .0105, 14, 'torso')
     o.append(torso)
     for z, w in ((1.12, .09), (1.07, .08)):
         for s in (-1, 1):
@@ -148,18 +113,21 @@ def pilot_legs():
 
 def pilot(mood='grin', seated=True, hands=None):
     S = skin(SKIN)
-    o = sum(pilot_head(mood), []) + pilot_torso()
+    o, body = sum(pilot_head(mood), []), pilot_torso()
+    o += body[1:]
+    skinned = [body[0]]
     grips = hands or {-1: ((-.27, -.13, 1.04), (-.23, -.47, 1.0), (.12, -1, .12), (0, .1, 1)), 1: ((.27, -.13, 1.04), (.25, -.46, 1.02), (-.12, -1, .12), (0, .1, 1))}
     for s in (-1, 1):
         el, wr, aim, up = grips[s]
         sh = V((s * .2, .028, 1.31))
-        arm = [tube([sh, sh.lerp(V(el), .5), el], [.036, .031, .026]), ball(el, .034, seg=20), tube([el, V(el).lerp(V(wr), .4), wr], [.027, .031, .021])]
-        o += [blob(arm, S, .0095, 3, 'arm'), long_hand(wr, aim, up, s, 1.12)]
+        arm = [tube([sh, sh.lerp(V(el), .5), el], [.044, .034, .029]), ball(el, .032, seg=20), tube([el, V(el).lerp(V(wr), .4), wr], [.027, .031, .021])]
+        skinned += arm
+        o.append(long_hand(wr, aim, up, s, 1.12))
         hip = (s * .075, .03, .85)
         kn, an = ((s * .15, -.36, .9), (s * .15, -.42, .52)) if seated else ((s * .115, -.02, .48), (s * .11, .03, .1))
         o.append(blob([tube([hip, V(hip).lerp(V(kn), .5), kn], [.056, .046, .036]), ball(kn, .044, seg=20), tube([kn, V(kn).lerp(V(an), .4), an], [.037, .039, .024]),
                        tube([an, V(an) + V((s * .012, -.1, -.055)), V(an) + V((s * .02, -.2, -.075))], [.034, .036, .03])] + [ball(V(an) + V((s * .02 + (k - 1) * .03, -.22, -.08)), (.017, .035, .016), seg=14) for k in range(3)], S, .0105, 4, 'leg'))
-    return o
+    return o + [blob(skinned, S, .0095, 5, 'torso')]
 
 
 def band_mat():
@@ -192,17 +160,17 @@ def saucer():
     low = lathe([(0, -1.0), (.5, -.97), (1.2, -.82), (1.95, -.55), (2.5, -.34), (2.88, -.2), (2.9, -.19)], hullm, seg=96)
     band = lathe([(2.9, -.2), (2.97, -.17), (3.02, 0), (2.97, .17), (2.9, .2)], band_mat(), seg=96)
     band.name = 'band'
-    rim = lathe([(1.66, .7), (1.7, .84), (1.8, .885), (1.9, .84), (1.93, .74), (1.86, .68)], pale, seg=96)
+    rim = lathe([(1.66, .7), (1.7, .84), (1.8, .885), (1.9, .84), (1.93, .74), (1.86, .68)], mat('#aeb6b2', rough=.5, coat=.2), seg=96)
     tub = lathe([(0, -.12), (1.3, -.1), (1.55, .1), (1.72, .74)], floor, seg=72)
     o = [top, low, band, rim, tub]
-    dark = mat(INK, rough=.8)
-    for r, z, w in ((2.915, .2, .026), (2.915, -.2, .026), (1.94, .715, .024)):
-        o.append(tube([(math.cos(a) * r, math.sin(a) * r, z) for a in [i / 48 * math.tau for i in range(48)]], w, dark, close=True))
+    trim = mat('#5f6e74', rough=.4, metal=.5)
+    for r, z, w in ((2.915, .2, .02), (2.915, -.2, .02), (1.94, .715, .018)):
+        o.append(tube([(math.cos(a) * r, math.sin(a) * r, z) for a in [i / 48 * math.tau for i in range(48)]], w, trim, close=True))
     for i in range(PORTS):
         a = i / PORTS * math.tau
         c, rot = V((math.cos(a) * 3.0, math.sin(a) * 3.0, 0)), (math.pi / 2, 0, a + math.pi / 2)
         g = ball((0, 0, 0), (.165, .105, .06), mat('#fffbe6', rough=.1, coat=1, glow=3.2), seg=28)
-        ring = tube([(math.cos(q) * .172, math.sin(q) * .112, .012) for q in [k / 16 * math.tau for k in range(16)]], .02, dark, close=True)
+        ring = tube([(math.cos(q) * .172, math.sin(q) * .112, .012) for q in [k / 16 * math.tau for k in range(16)]], .02, trim, close=True)
         for p in (g, ring):
             p.data.transform(Matrix.LocRotScale(c, Euler(rot), None))
             o.append(p)
@@ -233,4 +201,23 @@ def saucer():
     o.append(blob([box((0, .12, .14), (.66, .66, .2), bevel=.08)], mat('#7c5140', rough=.55, coat=.2), .02, 4, 'cushion'))
     glass = lathe([(1.8, .84), (1.79, .98), (1.66, 1.33), (1.38, 1.68), (.95, 1.95), (.45, 2.09), (0, 2.12)], mat('#e8fbff', rough=.02, alpha=.07, glass=True), seg=96)
     glass.name = 'glass'
-    return o + [ink(top, .022), ink(low, .026), ink(rim, .012), glass]
+    return o + [glass]
+
+
+def grip_hand(s):
+    """A closed fist round an upright stick at the origin; the wrist trails back and out."""
+    p = [ball((s * .1, .045, 0), (.06, .1, .135), seg=24), ball((s * .07, .11, -.01), (.07, .075, .1), seg=24),
+         tube([(s * .08, .1, -.01), (s * .08, .2, -.005), (s * .07, .33, .02)], [.075, .056, .05])]
+    for z, w in ((.092, 1.0), (.0, 1.04), (-.09, .96)):
+        path = [(s * .125, .02, z), (s * .115, -.075, z), (s * .03, -.128 * w, z), (-s * .075, -.1 * w, z), (-s * .108, -.02, z), (-s * .07, .045, z)]
+        p.append(tube(path, [.043, .044, .043, .041, .039, .034]))
+    p.append(tube([(s * .0, .13, .05), (-s * .07, .105, .15), (-s * .06, .045, .235), (-s * .012, -.02, .258), (s * .022, -.06, .25)], [.052, .047, .043, .041, .036])  # thumb up the inner side, tip on the button
+)
+    return blob(p, skin(SKIN), .011, 3, 'grip')
+
+
+def stick():
+    """Flight stick, grip at the origin, boot .42 below."""
+    dark, pale = mat('#39464c', rough=.5), mat('#b9b39c', rough=.5)
+    return [tube([(0, 0, -.42), (0, 0, -.16)], .036, pale), tube([(0, 0, -.17), (0, 0, 0), (0, 0, .15)], [.066, .056, .066], dark),
+            ball((0, 0, .17), (.072, .072, .04), mat('#e0432c', rough=.2, coat=1), seg=18), lathe([(0, -.3), (.07, -.3), (.1, -.35), (.17, -.39), (.2, -.45), (0, -.45)], dark, sub=1, seg=24)]

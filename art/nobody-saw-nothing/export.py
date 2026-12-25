@@ -14,6 +14,7 @@ from pathlib import Path
 from kit import *  # loads bpy, which provides mathutils
 from mathutils.bvhtree import BVHTree
 import alien
+import folk
 import refits
 from alien import INK, SKIN
 
@@ -51,7 +52,7 @@ def fib(n):
 RAYS = fib(48)
 
 
-def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ink=.02, inkmin=.1, ao=.5, tint=None, inks=None):
+def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=False):
     """budget is a triangle count shared between the objects by surface detail."""
     pivot = V(pivot)
     for o in objs:
@@ -64,14 +65,16 @@ def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ink=.02, inkmin=.1, ao=.5
         allv += [v.co.copy() for v in o.data.vertices]
         allf += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
     tree = BVHTree.FromPolygons(allv, allf)
-    layers = {'lit': ([], [], [], []), 'glow': ([], [], [], [])}
+    layers = {k: ([], [], [], []) for k in ('lit', 'glow', 'skin')}  # skin is stored white and tinted per person
     for o in objs:
         c, g = info(o)
+        g = g and not people
+        bare = people and c == folk.SKIN
         me = o.data
         me.calc_loop_triangles()
-        P_, N, C, I = layers['glow' if g else 'lit']
+        P_, N, C, I = layers['skin' if bare else 'glow' if g else 'lit']
         base = len(P_)
-        rgb = lin(c)[:3]
+        rgb = (1, 1, 1) if bare else lin(c)[:3]
         for v in me.vertices:
             n, k = v.normal, 1
             if ao and not g:
@@ -83,15 +86,6 @@ def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ink=.02, inkmin=.1, ao=.5
             col = tint(v.co) if tint and g else rgb
             C.append([x * k for x in col])
         I += [base + i for t in me.loop_triangles for i in t.vertices]
-        dim = sorted(o.dimensions) if o.dimensions.length else [0]
-        size = [max(v.co[i] for v in me.vertices) - min(v.co[i] for v in me.vertices) for i in range(3)]
-        if ink and not g and c != INK and min(size) >= inkmin and (inks is None or o in inks or o.name.split('.')[0] in inks):
-            base = len(P_)
-            for v in me.vertices:
-                P_.append(three((v.co - pivot) * scale + v.normal * ink))
-                N.append(three(-v.normal))
-                C.append(lin(INK)[:3])
-            I += [base + i for t in me.loop_triangles for i in reversed(t.vertices)]
     out = {}
     for k, (P_, N, C, I) in layers.items():
         if not I:
@@ -114,90 +108,129 @@ def fresh():
 
 def hull():
     s = alien.saucer()
-    keep = s[:5] + s[5:8] + s[8:8 + 2 * alien.PORTS]  # shell, pen lines, portholes
     top, low, band, rim, tub = s[:5]
+    tub.data.flip_normals()  # the cockpit is seen from inside
     ports = s[8:8 + 2 * alien.PORTS]
 
     def warm(p):
         t = math.cos(math.atan2(p.y, p.x) * alien.PORTS) * .5 + .5
         a, b = lin('#8d9490'), lin('#fff1c4')
         return [a[i] + (b[i] - a[i]) * min(1, t * 1.5) for i in range(3)]
-    pack('hull', [top, low, rim, tub] + s[5:8], 9000, K, ink=.05, inkmin=.1, ao=.55, inks=[])
-    pack('band', [band], 3000, K, ink=0, tint=warm)
+    pack('hull', [top, low, rim, tub] + s[5:8], 9000, K, ao=.55)
+    pack('band', [band], 3000, K, tint=warm)
     for i in range(3):
-        pack(f'port{i}', [ports[j * 2] for j in range(i, alien.PORTS, 3)], 1000, K, ink=0)
-    pack('portrim', [ports[j * 2 + 1] for j in range(alien.PORTS)], 2400, K, ink=0, ao=0)
-
-
-def outline():  # silhouette pen line for the whole disc
-    p = [(0, -1.0), (1.2, -.82), (2.5, -.34), (2.9, -.2), (3.02, 0), (2.9, .2), (2.55, .42), (1.94, .7), (1.94, .84), (1.8, .9), (1.68, .84)]
-    o = lathe(p, mat(INK), sub=1, seg=64)
-    for v in o.data.vertices:
-        pass
-    n = [v.normal.copy() for v in o.data.vertices]
-    for v, q in zip(o.data.vertices, n):
-        r = V((v.co.x, v.co.y, 0)).normalized()
-        out = q if q.dot(V((v.co.x, v.co.y, v.co.z * 2))) > 0 else -q
-        v.co += out * .045
-    o.data.calc_loop_triangles()
-    # make every face point inward
-    for f in o.data.polygons:
-        c = f.center
-        if f.normal.dot(V((c.x, c.y, c.z * 3 - .6))) > 0:
-            f.flip()
-    pack('outline', [o], 4000, K, ink=0, ao=0)
+        pack(f'port{i}', [ports[j * 2] for j in range(i, alien.PORTS, 3)], 1000, K)
+    pack('portrim', [ports[j * 2 + 1] for j in range(alien.PORTS)], 2400, K, ao=0)
 
 
 def crew():
     h, e, grin = alien.pilot_head('grin')
     h2, e2, flat = alien.pilot_head('flat')
     piv, sc = (0, .04, 1.6), 1.38
-    pack('head', h, 6500, sc, piv, 0, ao=.5)
-    pack('eyes', e, 1500, sc, (0, .04, 1.885), 0, ao=0)
-    pack('grin', grin, 1800, sc, piv, 0, ao=.3)
-    pack('flat', flat, 300, sc, piv, 0, ao=0)
+    pack('head', h, 6500, sc, piv, ao=.5)
+    pack('eyes', e[::3], 2400, sc, (0, .04, 1.885), ao=0)
+    pack('grin', grin, 1800, sc, piv, ao=.3)
+    pack('flat', flat, 300, sc, piv, ao=0)
     fresh()
-    pack('torso', alien.pilot_torso() + alien.pilot_legs(), 3000, sc, piv, 0, ao=.6)
+    pack('torso', alien.pilot_torso() + alien.pilot_legs(), 3000, sc, piv, ao=.22)
     fresh()
     for s, n in ((-1, 'handL'), (1, 'handR')):
-        pack(n, [alien.long_hand((0, 0, 0), (0, -1, -.1), (0, 0, 1), s, 1.6, .55)], 1400, 1, ink=0, ao=.55)
+        pack(n, [alien.long_hand((0, 0, 0), (0, -1, -.1), (0, 0, 1), -s, 1.6, .55)], 1400, 1, ao=.55)
+    for s, n in ((-1, 'gripL'), (1, 'gripR')):
+        pack(n, [alien.grip_hand(s)], 1700, 1, ao=.5)
+    pack('stick', alien.stick(), 1400, 1, ao=.4)
     bone = tube([(0, 0, 0), (0, -.3, 0), (0, -.72, 0), (0, -1, 0)], [.062, .07, .056, .048], skin(SKIN))
-    pack('bone', [bone], 260, 1, ink=0, ao=0)
+    pack('bone', [bone], 260, 1, ao=0)
     fresh()
     pale, rib = mat('#b9b39c'), mat('#8a4a30')
-    fr = [(-.35, .34, .95), (-.4, .42, 1.3), (-.34, .5, 1.72), (0, .53, 1.88), (.34, .5, 1.72), (.4, .42, 1.3), (.35, .34, .95)]
+    # the whole chair: ribbed back, padded seat, armrests and a pedestal
+    fr = [(-.37, .3, .72), (-.41, .34, .95), (-.45, .42, 1.3), (-.38, .5, 1.72), (0, .53, 1.88), (.38, .5, 1.72), (.45, .42, 1.3), (.41, .34, .95), (.37, .3, .72)]
     o = [tube(fr, .052, pale)]
-    for k in range(9):
-        z = .98 + k * .1
-        w = .345 if z < 1.6 else .345 - (z - 1.6) * .62
+    for k in range(11):
+        z = .8 + k * .1
+        w = .385 if z < 1.6 else .385 - (z - 1.6) * .62
         yy = .32 + (z - .95) * .18
         o.append(tube([(-w, yy, z), (0, yy + .04, z), (w, yy, z)], .054, rib))
-    pack('seat', o, 2600, sc, piv, .024, .08, .5, inks=[o[0]])
+    for k in range(5):
+        o.append(tube([(-.36, .24 - k * .125, .765), (0, .24 - k * .125, .75), (.36, .24 - k * .125, .765)], [.05, .062, .05], rib))
+    o.append(tube([(-.38, .3, .72), (-.4, -.28, .72), (-.3, -.37, .72), (.3, -.37, .72), (.4, -.28, .72), (.38, .3, .72)], .052, pale))
+    for s in (-1, 1):
+        o += [tube([(s * .42, .36, 1.06), (s * .45, .1, 1.08), (s * .45, -.2, 1.07)], [.045, .062, .055], pale), tube([(s * .45, -.14, 1.05), (s * .41, -.2, .74)], .032, pale)]
+    o += [tube([(0, 0, .74), (0, 0, .5)], .1, pale)]
+    pack('seat', o, 5200, sc, piv, ao=.5)
 
 
 def desk():
-    """Instrument desk; matches topAt() in the game, where the live buttons sit."""
-    o = []
-    for i in range(-3, 4):
-        a = i * .36
-        p, r = V((math.sin(a) * 1.5, -math.cos(a) * 1.5 + .02, .22)), Euler((.38, 0, a))
-        o += [box(p, (.6, .62, .5), mat('#3d4a4f'), r, .05), box(p + r.to_matrix() @ V((0, 0, .255)), (.5, .52, .05), mat('#6d7c80' if i % 2 else '#5b6a6f'), r, .02)]
-        for x in (-.21, .21):
-            for y in (-.22, .22):
-                o.append(ball(p + r.to_matrix() @ V((x, y, .285)), .017, mat(INK), seg=8))
-    cowl = [(math.sin(a) * 1.92, -math.cos(a) * 1.92, .3 + .1 * math.cos(a)) for a in [k / 12 * 2.7 - 1.35 for k in range(13)]]
-    o.append(tube(cowl, [.07] + [.13] * 11 + [.07], mat('#a39d88')))
-    pack('desk', o, 5200, 1, ink=.024, inkmin=.3, ao=.5)
+    """One curved console with everything built in. Its top matches topAt() in the game, where the live buttons and sticks sit."""
+    steel, dark, pale, chrome = mat('#64757c'), mat('#2c393f', rough=.6), mat('#d9d4bf'), mat('#c4ced0', rough=.2, metal=.6)
+    top = lambda r: .5 - (r - 1.42) * .42
+    prof = [(1.0, -.3), (1.0, top(1.04) - .05), (1.05, top(1.05)), (1.84, top(1.84)), (1.9, top(1.9) - .04), (1.9, -.3)]
+    n, end = 56, 1.5
+    vs = [(math.sin(a) * r, -math.cos(a) * r, z) for a in [(k / n * 2 - 1) * end for k in range(n + 1)] for r, z in prof]
+    m = len(prof)
+    fs = [(k * m + q, k * m + q + 1, k * m + m + q + 1, k * m + m + q) for k in range(n) for q in range(m - 1)] + [tuple(range(m))[::-1], tuple(n * m + q for q in range(m))]
+    me = bpy.data.meshes.new('console')
+    me.from_pydata(vs, [], fs)
+    me.materials.append(steel)
+    body = bpy.data.objects.new('console', me)
+    bpy.context.collection.objects.link(body)
+    ok, _, nn, _ = body.ray_cast(V((0, -1.4, 3)), V((0, 0, -1)))
+    if ok and nn.z < 0:
+        me.flip_normals()
+    o = [body]
+
+    def put(a, r, objs, h=0):
+        t = Matrix.LocRotScale(V((math.sin(a) * r, -math.cos(a) * r, top(r) + h)), Euler((.4, 0, a)), None)
+        for q in objs:
+            q.data.transform(t)
+            o.append(q)
+    plate = lambda w, d, c: box((0, 0, .005), (w, d, .035), c, (0, 0, 0), .012)
+    ring = lambda r, w, c: tube([(math.cos(q) * r, math.sin(q) * r, .02) for q in [k / 20 * math.tau for k in range(20)]], w, c, close=True)
+    for s in (-1, 1):
+        put(s * .36, 1.2, [ball((0, 0, 0), (.22, .22, .03), dark, seg=24), ring(.225, .022, chrome)])  # stick wells
+        put(s * .98, 1.36, [plate(.3, .5, dark)] + [box((q * .125, y, .026), (.03, .012, .01), pale, (0, 0, 0), .002) for q in (-1, 1) for y in (-.18, -.09, 0, .09, .18)])  # throttle quadrants
+        put(s * .7, 1.46, [ring(.245, .026, chrome)])
+        if s > 0:
+            put(1.26, 1.6, [ring(.19, .02, chrome)])
+        for a, k in ((.66, 1.12), (.82, 1.13)):  # gauges
+            put(s * a, k, [ball((0, 0, .01), (.088, .088, .022), pale, seg=22), ring(.09, .016, dark), box((.012, .02, .034), (.012, .075, .01), mat('#e0432c'), (0, 0, -.6 * s), .002)])
+        put(s * .45, 1.7, [plate(.34, .13, dark)] + [q for x in (-.12, -.04, .04, .12) for q in (tube([(x, 0, .02), (x, .025 * (1 if round(x * 100) % 8 else -1), .085)], [.012, .017], chrome),)])  # toggles
+        put(s * 1.4, 1.28, [plate(.2, .46, dark)] + [box((x, y, .03), (.018, .3, .008), pale, (0, 0, 0), .002) for x, y in ((-.05, 0), (.05, 0))] + [box((-.05, .07, .045), (.07, .045, .035), mat('#e0432c'), (0, 0, 0), .008), box((.05, -.06, .045), (.07, .045, .035), mat('#ffcf5a'), (0, 0, 0), .008)])  # faders
+        for k in range(3):
+            put(s * (1.05 + k * .06), 1.8, [ball((0, 0, .012), (.032, .032, .024), mat(('#6fdcff', '#dcff7a', '#ffc873')[k]), seg=12)])
+    for k in range(-6, 7):  # seams and rivets
+        if abs(k) > 1:
+            for r in (1.09, 1.82):
+                put(k * .23, r, [ball((0, 0, .004), .016, chrome, seg=8)])
+    arc = lambda r, z, w, c: tube([(math.sin(a) * r, -math.cos(a) * r, z) for a in [k / 16 * 2.96 - 1.48 for k in range(17)]], w, c)
+    o.append(arc(1.02, top(1.02) + .0, .05, mat('#a39d88')))
+    cowl = [(math.sin(a) * 1.93, -math.cos(a) * 1.93, .3 + .1 * math.cos(a)) for a in [k / 12 * 2.9 - 1.45 for k in range(13)]]
+    o.append(tube(cowl, [.07] + [.12] * 11 + [.07], mat('#a39d88')))
+    pack('desk', o, 9500, 1, ao=.45)
 
 
 def parts():
     for n in ('beam', 'pull', 'cell', 'guns', 'armour', 'jets', 'hush', 'dish'):
         fresh()
-        pack('r_' + n, getattr(refits, n)(), 1500, 1.15, ink=.024, inkmin=.08, ao=.5)
+        pack('r_' + n, getattr(refits, n)(), 1500, 1.15, ao=.5)
+
+
+def people():
+    budget = dict(body=4600, armL=900, armR=900, leg=620)
+    for n, st in folk.FOLK.items():
+        fresh()
+        k = 1.66 * st.get('size', 1)
+        joints = {}
+        for part, (objs, piv) in folk.figure(n, game=True).items():
+            pack(f'{n}_{part}', objs, budget[part], k, piv, ao=.55, people=True)
+            joints[part] = [round(c * k, 3) for c in three(piv)]
+        OUT[n + '_body']['joints'], OUT[n + '_body']['tone'] = joints, st['tone']
+    fresh()
+    pack('cow', folk.cow(), 3000, 1.62, (0, .15, 0), ao=.5, people=True)
 
 
 if __name__ == '__main__':
-    for f in (hull, outline, crew, desk, parts):
+    for f in (hull, crew, desk, parts, people):
         fresh()
         f()
     page = Path(sys.argv[1])

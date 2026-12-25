@@ -171,6 +171,9 @@ def lathe(profile, m=None, loc=(0, 0, 0), rot=(0, 0, 0), warp=None, sub=2, seg=4
         for j in range(n - 1):
             a, b = i * n + j, (i + 1) % seg * n + j
             fs.append((a, b, b + 1, a + 1))
+    # faces must point outward or the game will not draw them: go by which way round the profile runs
+    if sum(profile[j - 1][0] * profile[j][1] - profile[j][0] * profile[j - 1][1] for j in range(n)) < 0:
+        fs = [f[::-1] for f in fs]
     me = bpy.data.meshes.new('lathe')
     me.from_pydata(vs, [], fs)
     o = _new(me, 'lathe', m)

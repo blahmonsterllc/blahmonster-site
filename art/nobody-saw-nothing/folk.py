@@ -1,0 +1,457 @@
+"""The people of Dull Creek, plus the cow.
+
+Every person is one sculpted figure: shirt, shoulders and sleeves are melted into a
+single surface, and so are hips and legs, forearms and hands, head and neck.
+figure(name) poses a whole person for a picture; figure(name, game=True) returns the
+same person with arms and legs apart so the game can swing them.
+"""
+import math
+from kit import *
+
+BLACK, SKIN = '#0c0b10', '#e8a27a'  # SKIN is swapped for the person's own tone
+
+
+def hand(at, sk, aim, palm, thumb, size=1.0, curl=.5, spread=.12, tuck=.0):
+    """Clay hand: thick slab of a palm, four fat blunt fingers and a proper thumb.
+
+    aim is wrist to knuckles, palm is the way the palm faces, thumb is the side the thumb is on.
+    curl runs from 0 (flat) to 1 (gripping); tuck pulls the thumb across the palm.
+    """
+    a = V(aim).normalized()
+    n = V(palm)
+    n = (n - a * n.dot(a)).normalized()
+    x = a.cross(n)
+    x = x if x.dot(V(thumb)) > 0 else -x
+    at, k = V(at), size
+    turn = Matrix((x, n, a)).transposed().to_euler()
+    palm_ = loft([(z * k, rx * k, ry * k, 0) for z, rx, ry in ((-.09, .05, .05), (-.04, .0505, .049), (.01, .055, .046), (.055, .071, .043), (.1, .087, .041), (.14, .092, .039), (.168, .08, .031))])
+    palm_.data.transform(Matrix.LocRotScale(at, turn, None))
+    p = [palm_, ball(at + a * .088 * k + x * .05 * k + n * .02 * k, (.04 * k, .032 * k, .05 * k), None, turn, 20)]
+    for i, (ln, r) in enumerate(((.94, .0285), (1.06, .0295), (1.0, .0285), (.8, .026))):
+        o = 1.5 - i
+        d = (a + x * o * spread).normalized()
+        c = at + a * (.15 - .006 * o * o) * k + x * o * .0525 * k
+        pts, ang = [c], .12 + curl * .35
+        for seg in (.062, .05, .042):  # each joint bends a little further toward the palm
+            pts.append(pts[-1] + (d * math.cos(ang) + n * math.sin(ang)) * seg * ln * k)
+            ang += curl * 1.15
+        p.append(tube(pts, [r * k, r * 1.04 * k, r * k, r * .97 * k]))
+    b = at + a * .078 * k + x * .062 * k + n * .012 * k
+    p.append(tube([b, b + (x * (.055 - tuck * .05) + a * .032 + n * (.018 + tuck * .045)) * k, b + (x * (.078 - tuck * .12) + a * .095 + n * (.03 + tuck * .06)) * k], [.034 * k, .031 * k, .029 * k]))
+    return blob(p, skin(sk), .0068, 3, 'hand')
+
+
+def shoe(x, y, c, sole='#2a1c16', s=1.0, boot=0):
+    up = [ball((x, y - .13 * s, .1 * s), (.125 * s, .185 * s, .1 * s)), ball((x, y + .03 * s, .12 * s), (.11 * s, .13 * s, .12 * s)), tube([(x, y + .04 * s, .12 * s), (x, y + .04 * s, .24 * s + boot)], .1 * s)]
+    return [blob(up, mat(c, rough=.38, coat=.3), .013, 6, 'shoe'), blob([ball((x, y - .13 * s, .03 * s), (.135 * s, .2 * s, .032 * s)), ball((x, y + .05 * s, .03 * s), (.11 * s, .12 * s, .032 * s))], mat(sole, rough=.8), .011, 4, 'sole')]
+
+
+def eye(head, x, z, r, lid, look=(0, 0), droop=.2, iris='#4a2c18', lower=None, sink=.45):
+    """Eyeball set into the face with a real upper lid."""
+    y = front(head, x, z) + r * sink
+    out = [ball((x, y, z), r, mat('#fffdf6', rough=.12, coat=1))]
+    lx, lz = look
+    d = V((lx, -1, lz)).normalized()
+    c = V((x, y, z))
+    q = d.to_track_quat('Z', 'Y').to_euler()
+    out.append(ball(c + d * r * .80, (r * .56, r * .56, r * .25), mat(iris, rough=.15, coat=1), q))
+    out.append(ball(c + d * r * .92, (r * .33, r * .33, r * .145), mat(BLACK, rough=.08, coat=1), q))
+    out.append(ball(c + d * r * .99 + V((-r * .2, -r * .04, r * .24)), r * .12, mat('#ffffff', glow=1.2)))
+    for low, amt in ((False, droop), (True, lower)):
+        if amt is None:
+            continue
+        cap = lathe([(1.0 * math.cos(t), math.sin(t)) for t in [i / 10 * math.pi / 2 for i in range(11)]], None, sub=1, seg=32)
+        cap.data.transform(Matrix.LocRotScale(V((x, y, z)), Euler(((math.pi + .85 - amt if low else amt * 1.1 - .68), 0, 0)), V((r * 1.1,) * 3)))
+        sm = cap.modifiers.new('t', 'SOLIDIFY')
+        sm.thickness = r * .16
+        cap = apply(cap)
+        cap.data.materials.clear()
+        cap.data.materials.append(skin(lid))
+        for p in cap.data.polygons:
+            p.use_smooth = True
+        out.append(cap)
+    return out
+
+
+def brow(head, side, x0, x1, z0, z1, r, c, arch=.03):
+    pts = on(head, [(side * x0, z0), (side * (x0 + x1) / 2, (z0 + z1) / 2 + arch), (side * x1, z1)], r * .4)
+    return tube(pts, [r, r * 1.05, r * .55], mat(c, rough=.9))
+
+
+def star(at, r, tilt=0):
+    vs = [(math.sin(i * math.pi / 5) * (r if i % 2 == 0 else r * .5), 0, math.cos(i * math.pi / 5) * (r if i % 2 == 0 else r * .5)) for i in range(10)]
+    n = len(vs)
+    me = bpy.data.meshes.new('star')
+    me.from_pydata([(x, -.012, z) for x, _, z in vs] + [(x, .02, z) for x, _, z in vs] + [(0, -.028, 0)], [], [(i, (i + 1) % n, 2 * n) for i in range(n)] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)])
+    g = mat('#f2c84b', rough=.22, metal=.85)
+    parts = [bpy.data.objects.new('star', me)]
+    bpy.context.collection.objects.link(parts[0])
+    me.materials.append(g)
+    parts += [ball((x, 0, z), r * .13, g, seg=12) for i, (x, _, z) in enumerate(vs) if i % 2 == 0]
+    o = join(parts)
+    o.data.transform(Matrix.LocRotScale(V(at), Euler((tilt, 0, 0)), None))
+    return o
+
+
+# ------------------------------------------------------------------ bodies
+STRAW = lambda: mat('#e3b655', rough=.9, bump=.6)
+
+
+def fuse(parts, c, voxel=.0145, smooth=16, m=None):
+    return blob(parts, m or cloth(c), voxel, smooth)
+
+
+def loft(rings, seg=40):
+    """Smooth closed form through (z, half width, half depth, y centre) rings, top to bottom or back."""
+    rings = [tuple(q) + (0,) * (4 - len(q)) for q in rings]
+    out = []
+    for i in range(len(rings) - 1):
+        p0, p1, p2, p3 = rings[max(0, i - 1)], rings[i], rings[i + 1], rings[min(len(rings) - 1, i + 2)]
+        for t in [k / 6 for k in range(6)]:
+            out.append([.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(p0, p1, p2, p3)])
+    out.append(rings[-1])
+    vs = [(math.cos(a) * rx, cy + math.sin(a) * ry, z) for z, rx, ry, cy in out for a in [k / seg * math.tau for k in range(seg)]]
+    fs = [(q * seg + k, q * seg + (k + 1) % seg, (q + 1) * seg + (k + 1) % seg, (q + 1) * seg + k) for q in range(len(out) - 1) for k in range(seg)]
+    fs += [tuple(reversed(range(seg))), tuple(range((len(out) - 1) * seg, len(out) * seg))]
+    me = bpy.data.meshes.new('loft')
+    me.from_pydata(vs, [], fs)
+    return _obj(me)
+
+
+def _obj(me):
+    o = bpy.data.objects.new('loft', me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def torso_parts(w, b, dress=False):
+    top = [(.88, .23 * w, .2 + .05 * b, .02 - .02 * b), (1.02, .236 * w, .2 + .09 * b, .02 - .05 * b), (1.16, .24 * w, .195 + .08 * b, .03 - .05 * b), (1.3, .25 * w, .18 + .02 * b, .04), (1.41, .21 * w, .14, .045), (1.47, .12 * w, .1, .045)]
+    low = [(.36, .315 * w, .285, .03), (.42, .318 * w, .285, .03), (.58, .285 * w, .255, .03), (.74, .252 * w, .222, .025)] if dress else [(.77, .2 * w, .17, .02)]
+    p = [loft(low + top)]
+    for s in (-1, 1):  # neck slopes into the shoulder, shoulder rolls into the arm
+        p += [tube([(s * .05, .045, 1.46), (s * .16 * w, .045, 1.43), (s * .27 * w, .04, 1.355)], [.075, .092, .1]), ball((s * .2 * w, .035, 1.29), (.12, .13, .13))]
+    return p
+
+
+def arm_parts(sh, el, wr, r, short=0, aim=(0, 0, -1)):
+    """(sleeve pieces, bare pieces). The sleeve is roomy and ends in a rolled lip; the wrist goes up inside it."""
+    sh, el, wr = V(sh), V(el), V(wr)
+    cut = el.lerp(wr, .7) if not short else sh.lerp(el, .72)
+    way = (wr - el).normalized() if not short else (el - sh).normalized()
+    pts = [sh, sh.lerp(el, .55), el, el.lerp(cut, .55), cut] if not short else [sh, sh.lerp(el, .4), cut]
+    n = len(pts)
+    slv = [tube(pts, [r * 1.14, r * 1.05, r * 1.0, r * .98, r * 1.0][:n], caps=False)]
+    q = way.to_track_quat('Z', 'Y')
+    slv.append(ball(sh, r * 1.14, seg=20))
+    slv.append(tube([cut + q @ V((math.cos(a) * r * .86, math.sin(a) * r * .86, 0)) for a in [i / 10 * math.tau for i in range(10)]], r * .24, close=True))
+    bend = wr + V(aim) * .055  # the wrist curves on into the hand
+    inner = [el, el.lerp(wr, .55), wr, bend] if not short else [sh.lerp(el, .5), el, el.lerp(wr, .55), wr, bend]
+    return slv, [tube(inner, [r * .74, r * .72, .058, .056] if not short else [r * .84, r * .86, r * .78, .058, .056])]
+
+
+def leg_parts(s, w, r=.115):
+    x = .115 * w ** .6
+    return [tube([(s * x, .03, .84), (s * (x + .018), .02, .5), (s * (x + .022), .03, .19)], [r * 1.18, r * 1.0, r * 1.02])]
+
+
+# ------------------------------------------------------------------ heads
+def head(st):
+    """Head, face, hair and hat at farmer size."""
+    j, n, sk = st.get('jaw', 1), st.get('nose', .075), SKIN
+    fat = st.get('fat', 0)
+    p = [ball((0, .02, 2.02), (.265, .265, .26)), ball((0, -.01, 1.84), (.24 * j + .02 * fat, .235, .22)), ball((0, -.08, 1.69), (.165 * j + .04 * fat, .14 + .03 * fat, .11)),
+         ball((-.13, -.13, 1.83), .115), ball((.13, -.13, 1.83), .115), tube([(0, -.2, 1.955), (0, -.255, 1.91), (0, -.27, 1.865)], [.042, n * .8, n]),
+         tube([(0, .03, 1.72), (0, .045, 1.56), (0, .045, 1.4)], [.1 + .05 * fat, .098 + .05 * fat, .13 + .04 * fat])]
+    p += [ball((s * .268, .035, 1.89), (.04, .062, .085)) for s in (-1, 1)]
+    h = blob(p, skin(sk), .0125, 8, 'head')
+    o = [h]
+    droop, look = st.get('droop', .15), st.get('look', (0, .25))
+    for s in (-1, 1):
+        o += eye(h, s * .106, 1.985, st.get('eye', .077), sk, (s * -.1 + look[0], look[1]), droop, st.get('iris', '#4c7a8c'), .15)
+        bz = st.get('brow', (2.1, 2.105))
+        o.append(brow(h, s, .035, .19, bz[0], bz[1], st.get('browr', .02), st.get('hair', '#5a3a24'), .022))
+    m, lip = st.get('mouth', 'smile'), mat('#8c3f36', rough=.6)
+    if m == 'smile':
+        o.append(tube(on(h, [(-.085, 1.735), (-.04, 1.712), (0, 1.706), (.04, 1.712), (.085, 1.735)]), [.007, .013, .015, .013, .007], lip))
+    elif m == 'frown':
+        o.append(tube(on(h, [(-.07, 1.695), (0, 1.715), (.07, 1.695)]), [.008, .015, .008], lip))
+    else:  # a little round gasp
+        o += [ball((0, front(h, 0, 1.71) + .012, 1.71), (.042, .022, .034), mat('#4a1a1c', rough=.6), seg=20), tube([(math.cos(a) * .044, front(h, math.cos(a) * .044, 1.71 + math.sin(a) * .036) - .003, 1.71 + math.sin(a) * .036) for a in [i / 12 * math.tau for i in range(12)]], .011, lip, close=True)]
+    return h, o + st['top'](h)
+
+
+def moustache(c, w=.2, drop=.09, r=.05):
+    return blob([tube([(0, -.27, 1.79), (s * w * .5, -.262, 1.782), (s * w, -.185, 1.785 - drop)], [r * .95, r * 1.12, r * .42]) for s in (-1, 1)], mat(c, rough=.9), .0105, 4)
+
+
+def beard(h, c, long=.1):
+    p = [ball((x, front(h, x, 1.72) + .035, z), r) for x, z, r in ((-.17, 1.76, .075), (.17, 1.76, .075), (-.11, 1.67, .095), (.11, 1.67, .095), (0, 1.64 - long * .3, .11), (0, 1.62 - long, .075))]
+    p += [tube([(s * .245, .0, 1.96), (s * .24, -.05, 1.84), (s * .17, -.17, 1.74)], [.035, .055, .07]) for s in (-1, 1)]
+    return blob(p, mat(c, rough=.9), .013, 7)
+
+
+def hair_cap(c, front_z=2.12, back=1.86):
+    p = [ball((0, .055, 2.075), (.283, .262, .235)), ball((0, .15, back + .06), (.235, .16, .16))]
+    o = blob(p, mat(c, rough=.75), .0135, 5)
+    return o
+
+
+def straw(h):
+    brim = lambda v: V((v.x, v.y, v.z + (.42 * v.x * v.x - .16 * v.y * v.y + .012 * math.sin(math.atan2(v.y, v.x) * 5)) * min(1, max(0, (v.xy.length - .24) * 5))))
+    hair = [blob([ball((s * .235, .07, 1.99), (.05, .13, .1)), ball((s * .17, .17, 1.9), .1)], mat('#d9d2c0', rough=.95), .0135, 5) for s in (-1, 1)]
+    return hair + [moustache('#e6dfcd'), lathe([(0, .3), (.13, .3), (.2, .255), (.235, .14), (.262, .015), (.36, -.005), (.52, .0), (.525, .02), (.36, .018), (.25, .035)], STRAW(), (0, .03, 2.13), (-.13, 0, 0), brim), lathe([(.258, .03), (.272, .05), (.262, .1), (.246, .11)], mat('#a8342a', rough=.8), (0, .03, 2.13), (-.13, 0, 0), sub=1)]
+
+
+def stetson(h):
+    curl = lambda v: V((v.x, v.y, v.z + (.95 * v.x * v.x - .22 * v.y * v.y) * min(1, max(0, (v.xy.length - .24) * 4)) - (.055 * math.exp(-(v.x / .06) ** 2) if v.z > .2 else 0)))
+    side = [blob([tube([(s * .255, .03, 2.05), (s * .262, .0, 1.93), (s * .25, -.03, 1.83)], [.04, .038, .022]), ball((s * .2, .15, 1.95), .1)], mat('#2a1a12', rough=.9), .0125, 4) for s in (-1, 1)]
+    return side + [moustache('#2a1a12', .21, .15, .054), lathe([(0, .3), (.12, .315), (.19, .285), (.225, .15), (.262, .01), (.36, -.005), (.47, 0), (.475, .022), (.36, .02), (.25, .03)], mat('#7a5232', rough=.9, bump=.2), (0, .03, 2.12), (-.06, 0, 0), curl), lathe([(.258, .025), (.274, .04), (.262, .095), (.246, .1)], mat('#2a1a12', rough=.4), (0, .03, 2.12), (-.06, 0, 0), sub=1), star((0, -.254, 2.18), .05, -.15)]
+
+
+def granny(h):
+    silver, red = mat('#e9e6ef', rough=.7, coat=.2), mat('#b8362c', rough=.2, coat=1)
+    curls = [ball((math.cos(a) * .25, .045 + math.sin(a) * .225, 2.06 + .05 * math.sin(a * 3)), .108) for a in [math.radians(d) for d in range(-15, 200, 24)]]
+    curls += [ball((x, -.165, 2.2), .085) for x in (-.17, 0, .17)] + [ball((x, -.08, 2.27), .1) for x in (-.1, .1)] + [ball((0, .07, 2.19), (.265, .245, .15)), ball((0, .22, 1.92), (.2, .1, .14)), ball((0, .06, 2.38), (.14, .14, .12))]
+    o = [blob(curls, silver, .0135, 6), tube([(-.24, .1, 2.5), (.24, 0, 2.3)], .014, mat('#e8c24a', rough=.3, metal=.6)), ball((-.245, .1, 2.503), .032, mat('#e8503a', coat=1, rough=.2))]
+    for s in (-1, 1):
+        y = front(h, s * .115, 1.98) - .068
+        o += [tube([(s * .112 + math.cos(a) * .102, y + .02 * math.cos(a) * s, 1.975 + math.sin(a) * .098) for a in [i / 10 * math.tau for i in range(10)]], .0115, red, close=True), tube([(s * .21, y + .03, 1.985), (s * .265, -.05, 1.98), (s * .285, .04, 1.96)], .009, red), ball((s * .278, .02, 1.79), .024, mat('#fff7ea', rough=.15, coat=1))]
+    y = front(h, 0, 1.96) - .05
+    return o + [tube([(-.016, y, 1.99), (0, y - .012, 1.997), (.016, y, 1.99)], .0105, red)]
+
+
+def nightcap(h):
+    c = cloth('#7fa8dd')
+    return [hair_cap('#c98f4e'), blob([ball((0, .04, 2.17), (.272, .262, .17)), tube([(0, .05, 2.27), (.06, .1, 2.45), (.2, .18, 2.48), (.32, .24, 2.33)], [.2, .14, .085, .045])], c, .0145, 8), blob([tube([(math.cos(a) * .272, .035 + math.sin(a) * .265, 2.15 + math.sin(a) * .03) for a in [i / 16 * math.tau for i in range(16)]], .05, None, close=True)], cloth('#f4f0e6'), .013, 3), blob([ball((.33, .245, 2.26), .075)], cloth('#f4f0e6'), .013, 2)]
+
+
+def beanie(h):
+    return [hair_cap('#7a3f22'), blob([ball((0, .035, 2.17), (.28, .27, .2))], cloth('#c8403a'), .0145, 6), blob([tube([(math.cos(a) * .272, .03 + math.sin(a) * .265, 2.15 + math.sin(a) * .03) for a in [i / 16 * math.tau for i in range(16)]], .05, None, close=True)], cloth('#fff3d6'), .013, 3), blob([ball((math.cos(i * 2.4) * .04, .04 + math.sin(i * 2.4) * .04, 2.41 + (i % 3) * .02), .055) for i in range(7)], cloth('#fff3d6'), .012, 2)]
+
+
+def ponytail(h):
+    c = '#6b3f26'
+    return [hair_cap(c), blob([tube([(.0, .2, 2.3), (.05, .32, 2.42), (.16, .42, 2.3), (.2, .4, 2.05)], [.06, .09, .09, .025]), ball((.1, -.1, 2.2), (.17, .16, .08))], mat(c, rough=.7), .013, 4), tube([(0, .19, 2.29), (.02, .25, 2.35)], .072, mat('#ff5c8a', rough=.6), caps=False), blob([tube([(math.cos(a) * .272, .03 + math.sin(a) * .268, 2.125 + math.sin(a) * .02) for a in [i / 16 * math.tau for i in range(16)]], .032, None, close=True)], cloth('#7ff0e0'), .011, 3)]
+
+
+def toque(h):
+    puffs = [ball((math.cos(a) * .15, .03 + math.sin(a) * .15, 2.52), .15) for a in [i / 7 * math.tau for i in range(7)]] + [ball((0, .03, 2.58), .18)]
+    return [hair_cap('#2b2320'), moustache('#2b2320', .16, -.02, .036), lathe([(.24, 0), (.272, .0), (.262, .2), (.245, .3), (0, .3)], cloth('#ffffff'), (0, .03, 2.12), (-.06, 0, 0), sub=1), blob(puffs, cloth('#ffffff'), .016, 5)]
+
+
+def woodsman(h):
+    c = '#a3522a'
+    return [hair_cap(c), beard(h, c, .1), moustache(c, .16, .05, .046), blob([ball((0, .035, 2.18), (.28, .27, .19))], cloth('#2f4858'), .0145, 6), blob([tube([(math.cos(a) * .274, .03 + math.sin(a) * .266, 2.15 + math.sin(a) * .03) for a in [i / 16 * math.tau for i in range(16)]], .056, None, close=True)], cloth('#3d6076'), .013, 3)]
+
+
+def souwester(h):
+    flop = lambda v: V((v.x, v.y * (1.25 if v.y > 0 else 1), v.z - (.5 * v.xy.length ** 2 - .05) * (1 if v.y > 0 else .35) * (v.xy.length > .25)))
+    return [beard(h, '#e4e8e6', .06), moustache('#e4e8e6', .17, .05, .046), lathe([(0, .25), (.13, .24), (.225, .16), (.27, .02), (.36, -.03), (.46, -.05), (.465, -.03), (.36, .0), (.26, .05)], mat('#f2bd2c', rough=.35, coat=.4), (0, .04, 2.13), (-.1, 0, 0), flop)]
+
+
+def helmet(h):
+    o = [blob([ball((0, .04, 2.05), (.32, .32, .3)), ball((0, .1, 1.92), (.3, .26, .22))], mat('#e8f0ea', rough=.25, coat=.8), .0165, 6)]
+    cut = box((0, -.42, 1.86), (.44, .62, .42), bevel=.1)
+    b = o[0].modifiers.new('b', 'BOOLEAN')
+    b.object, b.operation, b.solver = cut, 'DIFFERENCE', 'EXACT'
+    o[0] = apply(o[0])
+    bpy.data.objects.remove(cut, do_unlink=True)
+    return o + [blob([tube([(s * .1, -.26, 2.12), (s * .0, -.285, 2.12), (-s * .1, -.26, 2.12)], .055) for s in (-1, 1)] + [ball((s * .1, -.255, 2.12), .06) for s in (-1, 1)], mat('#18303a', rough=.1, coat=1), .012, 3), tube([(0, .04 + .31 * math.sin(a), 2.05 + .31 * math.cos(a)) for a in (-.75, -.35, .1, .6, 1.1)], .04, mat('#e0432c', rough=.3))]
+
+
+# ------------------------------------------------------------------ clothes
+def bib(t, st):
+    c = st['pants']
+    o = [shell(t, .024, cloth(c), [box((0, -.3, 1.05), (.29, .55, .42), bevel=.04)]), shell(t, .034, cloth('#34578a'), [box((0, -.3, 1.12), (.15, .55, .12), bevel=.02)])]
+    for s in (-1, 1):
+        p = on(t, [(s * .125, 1.23), (s * .145, 1.36)], .02) + [(s * .15, .02, 1.53), (s * .13, .19, 1.4), (s * .06, .225, 1.0)]
+        o += [tube(p, .025, cloth(c)), ball((s * .125, front(t, s * .125, 1.235) - .04, 1.235), (.03, .014, .03), mat('#e8c24a', rough=.25, metal=.7), seg=16)]
+    return o
+
+
+def badge(t, st):
+    dark = cloth('#a9874c')
+    o = [star((.17, front(t, .17, 1.3) - .012, 1.3), .07, -.1), shell(t, .012, dark, [box((-.17, -.3, 1.27), (.15, .8, .12), bevel=.02)]), shell(t, .011, dark, [box((0, -.3, 1.17), (.05, .8, .5), bevel=.001)])]
+    o.append(blob([tube([(0, front(t, 0, 1.4) - .01, 1.43), (0, front(t, 0, 1.28) - .012, 1.28), (0, front(t, 0, 1.14) - .014, 1.12)], [.022, .034, .045])], cloth('#2a1a12'), .0105, 3))
+    o += [blob([tube([(s * .15, .03, 1.545), (s * .09, -.1, 1.52), (s * .02, front(t, 0, 1.42) - .01, 1.44)], [.04, .042, .024])], dark, .011, 4) for s in (-1, 1)]
+    return o + belt(t, st)
+
+
+def belt(t, st):
+    w, b = st.get('w', 1), st.get('b', 0)
+    rx, ry = .232 * w + .02, .205 + .05 * b + .018
+    o = lathe([(.93, -.035), (1.0, -.035), (1.012, 0), (1.0, .035), (.93, .035)], mat('#2a1a12', rough=.35, coat=.5), sub=1)
+    for v in o.data.vertices:
+        v.co = V((v.co.x * rx, v.co.y * ry + .02, v.co.z + .885))
+    return [o, box((0, .02 - ry - .012, .885), (.11, .035, .09), mat('#e8c24a', rough=.2, metal=.85), bevel=.015)]
+
+
+def frock(t, st):
+    o = []
+    for d in range(198, 343, 16):  # pearls rest on top of the cardigan
+        a = math.radians(d)
+        _, p, n, _ = t.closest_point_on_mesh(V((math.cos(a) * .15, .01 + math.sin(a) * .2, 1.5 - .075 * abs(math.sin(a)))))
+        o.append(ball(p + n * .042, .025, mat('#fff7ea', rough=.12, coat=1), seg=14))
+    return o
+
+
+def buttons(t, st):
+    return [ball((0, front(t, 0, z) - .006, z), (.022, .011, .022), mat('#4a78a8', rough=.4), seg=14) for z in (.75, .95, 1.12, 1.28)] + [blob([tube([(s * .11, .0, 1.53), (s * .08, -.1, 1.49), (0, front(t, 0, 1.42) - .004, 1.42)], [.032, .036, .022])], cloth('#f4f0e6'), .011, 3) for s in (-1, 1)]
+
+
+def pack(t, st):
+    o = [blob([box((0, .34, 1.2), (.4, .24, .52), bevel=.09), box((0, .47, 1.1), (.28, .12, .24), bevel=.05)], cloth('#3f8f8c'), .0165, 6), tube([(-.25, .35, 1.54), (.25, .35, 1.54)], .095, cloth('#ffd65c'))]
+    o += [tube([(x, .35 + math.cos(a) * .098, 1.54 + math.sin(a) * .098) for a in [i / 10 * math.tau for i in range(10)]], .012, mat('#7a3f22'), close=True) for x in (-.13, .13)]
+    return o + [tube(on(t, [(s * .15, 1.1), (s * .165, 1.3)], .012) + [(s * .16, .02, 1.535), (s * .15, .2, 1.42)], .026, cloth('#2f6f6c')) for s in (-1, 1)]
+
+
+def stripe(t, st):
+    return [shell(t, .01, cloth('#7ff0e0'), [box((0, 0, 1.17), (1, 1, .07), bevel=.001)])]
+
+
+def apron(t, st):
+    return [shell(t, .022, cloth('#ece6d6'), [box((0, -.3, .98), (.36, .62, .62), bevel=.05)]), blob([tube([(math.cos(a) * .125, .04 + math.sin(a) * .13, 1.5 - .03 * (math.sin(a) < 0)) for a in [i / 12 * math.tau for i in range(12)]], .04, None, close=True), ball((0, -.13, 1.45), .045), tube([(0, -.13, 1.45), (.05, front(t, .05, 1.34) - .02, 1.33)], [.035, .02])], cloth('#e0432c'), .0115, 4)]
+
+
+def braces(t, st):
+    return [tube(on(t, [(s * .13, .93), (s * .135, 1.15), (s * .145, 1.33)], .01) + [(s * .15, .02, 1.533), (s * .13, .19, 1.4), (s * .08, .215, 1.0)], .021, cloth('#3a2418')) for s in (-1, 1)] + [ball((0, front(t, 0, z) - .005, z), (.016, .009, .016), mat('#fff3d6'), seg=12) for z in (1.0, 1.13, 1.26)] + belt(t, st)
+
+
+def slicker(t, st):
+    return [tube(on(t, [(0, .5 + i * .09) for i in range(11)], .003), .011, mat('#c9901c'))] + [ball((.05, front(t, .05, z) - .006, z), (.024, .012, .024), mat('#5a3a1c', rough=.3), seg=14) for z in (.78, .98, 1.16, 1.32)] + [blob([tube([(s * .13, .02, 1.54), (s * .09, -.1, 1.5), (0, front(t, 0, 1.42) - .004, 1.42)], [.036, .04, .024])], mat('#e0a820', rough=.4), .011, 3) for s in (-1, 1)]
+
+
+def flightsuit(t, st):
+    o = [tube(on(t, [(s * .13, .93), (s * .13, 1.15), (s * .14, 1.33)], .01) + [(s * .14, .02, 1.533), (s * .1, .2, 1.36)], .024, cloth('#e8c24a')) for s in (-1, 1)]
+    return o + [tube(on(t, [(-.13, 1.18), (0, 1.17), (.13, 1.18)], .012), .024, cloth('#e8c24a'))] + belt(t, st)
+
+
+FOLK = dict(
+    farmer=dict(shirt='#c8402f', pants='#3f67a0', top=straw, wear=bib, hair='#d9d2c0', browr=.024, brow=(2.115, 2.105), nose=.092, mouth='gasp', look=(0, .5), pose='panic', tone='#e8a27a'),
+    sheriff=dict(shirt='#c9a566', pants='#5a3a26', shoe='#3a2418', top=stetson, wear=badge, w=1.28, b=1, fat=1, jaw=1.12, nose=.082, eye=.07, droop=.45, look=(0, 0), iris='#3a2416', hair='#2a1a12', brow=(2.045, 2.095), browr=.03, mouth='frown', pose='belt', tone='#a86f4c'),
+    grandma=dict(shirt='#e88aa0', dress='#7d5bb0', shoe='#6a4a86', top=granny, wear=frock, w=.98, nose=.052, eye=.072, hair='#d6d0dc', browr=.012, brow=(2.125, 2.11), iris='#5a8a5c', pose='bag', size=.86, big=1.16, tone='#f0b897'),
+    sleepwalker=dict(shirt='#cfe0f5', dress='#cfe0f5', shoe='#7fa8dd', top=nightcap, wear=buttons, droop=.62, look=(0, 0), hair='#b57a3c', pose='zombie', tone='#f0b897'),
+    camper=dict(shirt='#ee8a30', pants='#55704a', top=beanie, wear=pack, hair='#7a3f22', short=1, pose='wave', tone='#e8a27a'),
+    jogger=dict(shirt='#ff5c8a', pants='#3a3566', shoe='#f4f0e6', top=ponytail, wear=stripe, w=.88, nose=.052, eye=.08, hair='#6b3f26', browr=.013, short=1, pose='run', tone='#8a5638'),
+    cook=dict(shirt='#fbf7ee', pants='#5a6a80', shoe='#2b2320', top=toque, wear=apron, w=1.16, b=.7, fat=.7, nose=.088, hair='#2b2320', pose='relax', tone='#c98a62'),
+    lumberjack=dict(shirt='#b5322b', pants='#4a5668', top=woodsman, wear=braces, w=1.22, b=.3, nose=.086, hair='#a3522a', browr=.028, brow=(2.08, 2.1), mouth='frown', pose='belt', tone='#e8a27a'),
+    fisherman=dict(shirt='#f2bd2c', dress='#f2bd2c', shoe='#2f4a3c', boot=.1, short_hem=1, slick=1, top=souwester, wear=slicker, w=1.05, nose=.092, hair='#d9dedb', browr=.026, pose='relax', tone='#d98f68'),
+    pilot=dict(shirt='#5d7a45', pants='#5d7a45', shoe='#2b2320', top=helmet, wear=flightsuit, mouth='gasp', pose='panic', tone='#e8a27a'),
+)
+
+
+def purse(at, k=1.0):
+    """Handbag hanging from its handle; at is the middle of the handle's top bar."""
+    x, y, z = at
+    q = lambda dx, dy, dz: (x + dx * k, y + dy * k, z + dz * k)
+    return [blob([box(q(0, 0, -.27), (.42 * k, .13 * k, .2 * k), bevel=.055 * k), ball(q(0, 0, -.32), (.225 * k, .09 * k, .1 * k))], mat('#2f7f7a', rough=.35, coat=.5), .013, 6, 'bag'),
+            tube([q(-.17, 0, -.19), q(-.205, 0, -.07), q(-.17, 0, -.005), q(0, 0, 0), q(.17, 0, -.005), q(.205, 0, -.07), q(.17, 0, -.19)], .019 * k, mat('#1f5a57', rough=.3)),
+            tube([q(-.2, 0, -.175), q(0, 0, -.165), q(.2, 0, -.175)], .02 * k, mat('#e8c24a', rough=.2, metal=.8)), ball(q(0, -.03, -.165), .03 * k, mat('#e8c24a', rough=.2, metal=.8), seg=16)]
+
+
+def arms(st, s, game):
+    """Shoulder, elbow, wrist and the hand settings for each pose."""
+    w, r = st.get('w', 1), .083 * st.get('w', 1) ** .35
+    sh = (s * .27 * w, .04, 1.355)
+    X = s * .27 * w
+    down = dict(aim=(s * .04, -.08, -1), palm=(-s, .15, 0), thumb=(0, -1, 0), curl=.42)
+    p = 'relax' if game else st['pose']
+    if game and s > 0 and st['pose'] == 'bag':
+        down['curl'] = .95
+    if p == 'panic':
+        return sh, (X + s * .235, -.02, 1.24), (X + s * .27, -.11, 1.55), r, dict(aim=(s * .12, 0, 1), palm=(0, -1, .1), thumb=(-s, 0, 0), curl=.45, spread=.16)
+    if p == 'belt':  # knuckles on the hips, thumbs hooked over the belt
+        return sh, (X + s * .27, .1, 1.1), (X + s * .075, -.075, .955), r, dict(aim=(-s * .42, -.42, -.8), palm=(-s * .75, .65, .05), thumb=(-s * .5, -.1, .85), curl=.62, spread=.05, tuck=.1)
+    if p == 'bag':  # overhand grip on the handle, thumbs wrapped round on her side
+        return sh, (X + s * .13, -.0, 1.08), (s * .118, -.27, 1.04), r, dict(aim=(-s * .06, -1, -.12), palm=(0, -.12, -1), thumb=(-s, 0, 0), curl=1.0, spread=.0, tuck=.9)
+    if p == 'zombie':
+        return sh, (X + s * .02, -.26, 1.33), (X - s * .03, -.52, 1.36), r, dict(aim=(0, -1, -.35), palm=(0, .35, -1), thumb=(-s, 0, 0), curl=.35, spread=.12)
+    if p == 'wave' and s < 0:
+        return sh, (X + s * .22, -.02, 1.26), (X + s * .27, -.08, 1.56), r, dict(aim=(s * .15, 0, 1), palm=(0, -1, .1), thumb=(-s, 0, 0), curl=.15, spread=.2)
+    if p == 'run':
+        return sh, (X + s * .08, .14 if s > 0 else -.1, 1.12), (X + s * .02, -.13 if s > 0 else -.32, 1.12 if s > 0 else 1.25), r, dict(aim=(-s * .1, -1, .35 if s > 0 else .8), palm=(-s, 0, 0), thumb=(0, 0, 1) if s > 0 else (0, 1, .4), curl=.95, spread=.02, tuck=.8)
+    if game:
+        return sh, (X + s * .05, .035, 1.12), (X + s * .075, -.0, .915), r, down
+    return sh, (X + s * .075, .05, 1.11), (X + s * .1, -.02, .885), r, down
+
+
+def figure(name, game=False):
+    """Whole posed person, or {body, armL, armR, leg} with each limb's pivot at its joint."""
+    st = FOLK[name]
+    w, b, dress = st.get('w', 1), st.get('b', 0), st.get('dress')
+    vinyl = mat(st['shirt'], rough=.35, coat=.4) if st.get('slick') else None
+    h, o = head(st)
+    k = st.get('big', 1.0) * (1.3 if game else 1.06)
+    for q in o:  # oversized heads, more so in the game where people are seen from far off
+        q.data.transform(Matrix.Translation((0, .04, 1.52)) @ Matrix.Scale(k, 4) @ Matrix.Translation((0, -.04, -1.52)))
+    sl, limbs = [], {}
+    for s in (-1, 1):
+        sh, el, wr, r, hd = arms(st, s, game)
+        d = V(hd['aim']).normalized()
+        a, bare = arm_parts(sh, el, wr, r, st.get('short', 0), d)
+        hnd = hand(V(wr) + d * .03, SKIN, size=1.13 if name != 'grandma' else .94, **hd)
+        sk = blob(bare + [hnd], skin(SKIN), .0072 if not game else .0105, 13 if not game else 6, 'arm')
+        if game:
+            limbs['armL' if s < 0 else 'armR'] = ([fuse(a, st['shirt'], .014, 7, vinyl), sk], sh)
+            if name == 'grandma' and s > 0:
+                limbs['armR'][0].extend(purse((wr[0] + .03, wr[1] - .03, wr[2] - .19), .74))
+        else:
+            sl += a
+            o.append(sk)
+    if dress:
+        if dress == st['shirt']:
+            t = fuse(torso_parts(w, b, True) + sl, dress, m=vinyl)
+            o.append(t)
+        else:  # open cardigan over the dress
+            t = fuse(torso_parts(w, b, True), dress)
+            coat = shell(t, .024, cloth(st['shirt']), [join([box((s * .33, 0, 1.2), (.5, 1.2, .78), rot=(0, s * .1, 0), bevel=.03) for s in (-1, 1)])])
+            o += [t, blob([coat] + sl, cloth(st['shirt']), .0145, 9)]
+    else:
+        t = fuse(torso_parts(w, b) + sl, st['shirt'])
+        o.append(t)
+        hips = [loft([(.7, .2 * w, .17, .02), (.78, .23 * w, .2 + .03 * b, .02), (.87, .237 * w, .21 + .05 * b, .02), (.94, .225 * w, .198 + .05 * b, .015)])]
+        o.append(fuse(hips + ([] if game else leg_parts(-1, w) + leg_parts(1, w)), st['pants'], .0155, 9))
+    o += st['wear'](t, st)
+    if name == 'grandma' and not game:
+        o += purse((0, -.455, .965))
+    x = .115 * w ** .6
+    for s in (-1, 1):
+        sx = x + .022
+        if game and s > 0:
+            break
+        if dress:
+            low = [tube([(s * .115, .03, .5), (s * .12, .03, .14)], .064, skin(SKIN) if name != 'fisherman' else mat(st['shoe'], rough=.4))]
+            sx = .12
+        elif game:
+            low = [fuse(leg_parts(s, w), st['pants'], .0155, 5)]
+        else:
+            low = []
+        low += shoe(s * sx, .02, st.get('shoe', '#6b4128'), s=1.08 if not dress else .95, boot=st.get('boot', 0))
+        if game:
+            limbs['leg'] = (low, (s * sx, .03, .84 if not dress else .5))
+        else:
+            o += low
+    if game:
+        return dict(body=(o, (0, 0, 0)), **limbs)
+    return o
+
+
+# ------------------------------------------------------------------ cow
+def cow():
+    hide, pink, dark = '#fbf4e6', '#f2a5a0', '#2b2430'
+    body = blob([ball((0, .25, .98), (.4, .56, .39)), ball((0, -.2, 1.02), (.36, .36, .37)), ball((0, .62, 1.05), (.33, .27, .33)), tube([(0, -.4, 1.12), (0, -.62, 1.33)], [.25, .2])] + [tube([(x, y, .85), (x * 1.04, y, .45), (x * 1.04, y, .13)], [.16, .108, .115]) for x in (-.22, .22) for y in (-.27, .62)], skin(hide), .02, 9, 'body')
+    head = blob([ball((0, -.72, 1.52), (.25, .24, .25)), ball((0, -.86, 1.36), (.21, .22, .19))], skin(hide), .016, 7, 'cowhead')
+    muz = blob([ball((0, -1.0, 1.27), (.235, .17, .155)), ball((-.11, -1.08, 1.3), .095), ball((.11, -1.08, 1.3), .095)], skin(pink), .014, 6, 'muzzle')
+    o = [body, head, muz]
+    for c, r, src in (((.36, -.05, 1.15), .27, body), ((-.36, .32, 1.05), .31, body), ((.3, .66, 1.1), .24, body), ((-.12, .2, 1.4), .24, body), ((-.3, -.3, .92), .17, body), ((.17, -.88, 1.6), .185, head)):
+        o.append(shell(src, .006, skin(dark), [blob([ball(c, r), ball(V(c) + V((0, r * .6, r * .35)), r * .6), ball(V(c) + V((0, -r * .5, -r * .4)), r * .55)], skin(dark), .02, 4)]))
+    for s in (-1, 1):
+        o += eye(head, s * .125, 1.555, .078, dark if s > 0 else hide, (s * .3, .1), .28, '#3a2416', None)
+        o += [ball((s * .085, front(muz, s * .085, 1.32) + .008, 1.32), (.026, .016, .036), mat('#a85560', rough=.7), (0, s * .4, 0)), blob([ball((s * .36, -.66, 1.57), (.16, .045, .082), rot=(0, s * -.25, s * .3))], skin(dark), .012, 3), ball((s * .37, -.69, 1.565), (.11, .03, .05), skin(pink), (0, s * -.25, s * .3)), blob([tube([(s * .12, -.68, 1.74), (s * .2, -.69, 1.83), (s * .18, -.72, 1.93)], [.05, .042, .018])], mat('#e6d3a4', rough=.4), .01, 2)]
+        for y in (-.27, .62):
+            o.append(blob([tube([(s * .23, y, .16), (s * .23, y - .01, .07)], [.12, .135]), ball((s * .23, y - .06, .07), (.12, .1, .065))], mat('#453238', rough=.4), .013, 3, 'hoof'))
+    o += [tube(on(muz, [(-.12, 1.2), (0, 1.175), (.13, 1.215)], 0), .011, mat('#a85560')), blob([ball((0, -.66, 1.77), (.12, .1, .075)), ball((.05, -.76, 1.75), .06), ball((-.04, -.78, 1.735), .055)], mat(dark, rough=.9), .012, 3), blob([ball((0, .42, .62), (.2, .2, .15))] + [tube([(x, y, .54), (x, y, .43)], [.036, .028]) for x in (-.08, .08) for y in (.34, .5)], skin(pink), .013, 4, 'udder')]
+    o += [blob([tube([(0, .85, 1.2), (.05, 1.0, 1.05), (.1, 1.0, .75)], [.035, .026, .02])], skin(hide), .011, 2), blob([ball((.1, 1.0, .68), (.05, .05, .1))], mat(dark, rough=.9), .011, 2), tube([(math.cos(a) * .235, -.55 + math.sin(a) * .2, 1.215 + math.sin(a) * -.13) for a in [i / 12 * math.tau for i in range(12)]], .028, mat('#c8402f', rough=.5), close=True), blob([lathe([(0, .11), (.045, .1), (.065, .02), (.085, -.02), (.0, -.02)], None, (0, -.77, 1.0))], mat('#f2c84b', rough=.2, metal=.85), .009, 2)]
+    # chewing on a daisy
+    o += [tube([(.12, -1.13, 1.215), (.25, -1.2, 1.2), (.33, -1.22, 1.25)], .009, mat('#5f9a3f'))] + [ball((.34 + math.cos(a) * .035, -1.23, 1.27 + math.sin(a) * .035), (.022, .01, .022), mat('#ffffff'), seg=12) for a in [i / 7 * math.tau for i in range(7)]] + [ball((.34, -1.24, 1.27), .018, mat('#ffcb3d'), seg=12)]
+    return o
