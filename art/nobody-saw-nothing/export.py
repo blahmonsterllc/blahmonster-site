@@ -224,13 +224,13 @@ def parts():
 
 
 def air_force():
-    for n, tris in (('jet', 6200), ('scout', 5200), ('heli', 6200)):
+    for n, tris in (('jet', 6200), ('scout', 5200), ('heli', 8600)):
         fresh()
         o, glass, seat = getattr(planes, n)()
         pack(n, o, tris, 1, ao=.5)
-        OUT[n]['seat'] = [round(c, 3) for c in three(seat)]
+        OUT[n]['seat'] = [round(c, 3) for c in three(seat[:3])] + seat[3:]
         pack(n + '_glass', glass, 700, 1, ao=0)
-    for n, tris in (('missile', 900), ('spinner', 700), ('rotor', 500), ('tail_rotor', 260), ('aviator', 1500)):
+    for n, tris in (('missile', 900), ('spinner', 700), ('rotor', 500), ('tail_rotor', 260), ('aviator', 1500), ('heli_crew', 2200)):
         fresh()
         pack(n, getattr(planes, n)(), tris, 1, ao=.45)
 

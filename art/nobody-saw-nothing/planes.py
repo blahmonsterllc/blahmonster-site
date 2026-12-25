@@ -141,11 +141,11 @@ def jet():
     o.append(ball((0, 2.92, .24), (.36, .06, .36), mat('#ffb65a', glow=2), seg=20))
     # cockpit: dark tub, seat, sill, gun port, pitot, wing lights
     o += [ball((0, -1.42, .62), (.36, .84, .2), mat('#1d2529')), box((0, -.95, .92), (.4, .14, .56), mat('#7a3f2c'), (-.2, 0, 0), .05), box((0, -1.98, .82), (.4, .16, .2), d, (.5, 0, 0), .05)]
-    o.append(tube([(math.sin(a) * .42, -1.4 + math.cos(a) * .95, .68 + .06 * math.cos(a)) for a in [k / 20 * math.tau for k in range(20)]], .055, d, close=True))
+    o.append(tube([(math.sin(a) * .56, -1.4 + math.cos(a) * 1.09, .68 + .06 * math.cos(a)) for a in [k / 20 * math.tau for k in range(20)]], .055, d, close=True))
     o.append(tube([(0, -4.3, -.14), (0, -4.75, -.17)], .022, mat('#7b878b')))
     o += [ball((-3.0, .85, .24), .07, mat('#ff4a30', glow=2), seg=14), ball((3.0, .85, .24), .07, mat('#7dff8a', glow=2), seg=14)]
-    glass = [ball((0, -1.4, .66), (.47, 1.0, .86), mat('#9fdcec'), seg=36)]
-    return o, glass, [0, -1.3, .74]
+    glass = [ball((0, -1.4, .66), (.57, 1.12, .9), mat('#9fdcec'), seg=36)]
+    return o, glass, [0, -1.32, .78, .76]
 
 
 def scout():
@@ -174,7 +174,7 @@ def scout():
     o += [tube([(s * .5, -1.5, .55), (s * .44, -.95, 1.05)], .045, m) for s in (-1, 1)]
     o += [lathe([(0, 0), (.2, .02), (.3, .16), (.34, .36), (.3, .36), (0, .32)], d, (0, -.5, -.52), (math.pi, 0, 0), sub=1, seg=24), ball((0, -.5, -.86), (.28, .28, .06), mat('#fff3c4', glow=2), seg=20)]
     glass = [ball((0, -.85, .72), (.52, .82, .42), mat('#9fdcec'), seg=32)]
-    return o, glass, [0, -.74, .5]
+    return o, glass, [0, -.85, .5, .62]
 
 
 SUN_ = '#e9b23c'
@@ -191,7 +191,7 @@ def spinner():
 
 def heli():
     g, m, d = mat(OLIVE), mat(MOSS), mat(DARK)
-    o = [loft([(-2.12, -.6, .2, .1, 2), (-1.95, -.6, .62, .27, 2.2), (-1.4, -.58, .98, .4, 2.5), (-.5, -.52, 1.1, .5, 2.6)], g), slab([(math.cos(a) * 1.02, math.sin(a) * .88) for a in [k / 30 * math.tau for k in range(30)]], .06, mat('#1d2529'), (0, -.53, .05), (math.pi / 2, 0, 0), bevel=0), loft([(-.5, 0, 1.08, .95, 2.5), (-.35, 0, 1.14, 1.0, 2.6), (0, 0, 1.18, 1.05, 2.7), (.9, .08, 1.08, .98, 2.5), (1.7, .28, .72, .66, 2.2), (2.4, .45, .36, .36, 2), (4.0, .6, .24, .26, 2), (5.3, .72, .15, .18, 2)], g)]
+    o = [loft([(-2.62, -.6, .2, .1, 2), (-2.42, -.6, .64, .27, 2.2), (-1.7, -.58, 1.04, .4, 2.5), (-.5, -.52, 1.1, .5, 2.6)], g), slab([(math.cos(a) * 1.02, math.sin(a) * .88) for a in [k / 30 * math.tau for k in range(30)]], .06, mat('#1d2529'), (0, -.53, .05), (math.pi / 2, 0, 0), bevel=0), loft([(-.5, 0, 1.08, .95, 2.5), (-.35, 0, 1.14, 1.0, 2.6), (0, 0, 1.18, 1.05, 2.7), (.9, .08, 1.08, .98, 2.5), (1.7, .28, .72, .66, 2.2), (2.4, .45, .36, .36, 2), (4.0, .6, .24, .26, 2), (5.3, .72, .15, .18, 2)], g)]
     o.append(loft([(-.75, 1.05, .3, .15, 2.2), (-.35, 1.18, .55, .32, 2.4), (.5, 1.2, .58, .34, 2.4), (1.4, 1.0, .32, .26, 2)], m, 28))  # engine hump
     o += [ball((x, -.66, 1.15), (.17, .08, .15), mat('#14181a'), seg=16) for x in (-.27, .27)]
     o.append(tube([(.35, 1.35, 1.12), (.5, 1.7, 1.2)], [.15, .17], d))
@@ -201,17 +201,74 @@ def heli():
         o.append(slab([(.1, 3.75), (1.15, 3.9), (1.15, 4.3), (.1, 4.35)], .1, m, (0, 0, .58), bevel=.04, flip=s < 0))
         o += [tube([(s * 1.12, -1.75, -1.2), (s * 1.12, -1.45, -1.5), (s * 1.12, .2, -1.55), (s * 1.12, 1.25, -1.52)], .09, d)]
         o += [tube([(s * .7, y, -.75), (s * 1.0, y, -1.0), (s * 1.12, y, -1.5)], .065, d) for y in (-.75, .65)]
-        o.append(box((s * 1.13, .28, .04), (.09, 1.02, 1.1), mat('#1d2529'), (0, 0, 0), .04))  # open side door
-        o.append(tube([(s * 1.17, -.3, .66), (s * 1.17, .86, .66)], .045, m))
+        o.append(box((s * 1.16, .28, .04), (.1, 1.02, 1.1), mat('#1d2529'), (0, 0, 0), .04))  # open side door
+        o.append(tube([(s * 1.19, -.3, .66), (s * 1.19, .86, .66)], .045, m))
         o += [tube([(s * 1.2, .25, -.12), (s * 1.5, -.35, -.18)], .075, d), box((s * 1.2, .3, -.12), (.2, .4, .2), d, (0, 0, 0), .04)]  # door gun
-        o += badge(.23, (s * .56, 2.02, .4), (math.pi / 2, 0, s * (math.pi / 2 + .32)))
-        o.append(box((s * .47, -.72, .22), (.44, .16, .62), mat('#7a3f2c'), (-.1, 0, 0), .06))
+        o += badge(.19, (s * .575, 1.98, .36), (math.pi / 2, 0, s * (math.pi / 2 + .47)))
+        x = s * .5
+        o += [box((x, -.78, .2), (.56, .15, .84), mat('#7a3f2c'), (-.12, 0, 0), .07), box((x, -1.08, -.2), (.56, .56, .14), mat('#7a3f2c'), (0, 0, 0), .06), box((x, -.76, .7), (.34, .13, .2), mat('#94523a'), (-.12, 0, 0), .06)]
+        o += [tube([(x, -1.62, -.42), (x, -1.58, -.12), (x, -1.5, .1)], .035, d), ball((x, -1.49, .14), (.065, .065, .085), mat(RED), seg=14)]  # stick
+        o += [tube([(x + s * .3, -1.0, -.3), (x + s * .3, -1.3, -.08)], .035, d), tube([(x + s * .3, -1.24, -.12), (x + s * .3, -1.36, -.04)], .055, mat(SUN_))]  # collective
+        # dials facing each seat
+        for k, c in ((-.3, '#8dffb0'), (-.1, '#ffd27a'), (.08, '#9fe8ff')):
+            k *= s
+            o += [ball((x + k, -1.83, .16), (.085, .05, .085), mat(PALE), (-.35, 0, 0), seg=18), ball((x + k, -1.79, .165), (.062, .045, .062), mat(c, glow=1.1), (-.35, 0, 0), seg=16)]
     o += badge(.3, (0, .55, 1.545))
-    o += [box((0, -1.72, -.12), (1.0, .2, .24), d, (.4, 0, 0), .06), ball((0, -1.2, -.26), (.85, .7, .12), mat('#1d2529'))]
+    o.append(ball((0, -1.45, -.3), (.98, .95, .1), mat('#1d2529')))  # floor
+    # instrument panel with a hood, centre console with levers and lit buttons, switches overhead
+    o += [box((0, -1.94, .06), (1.24, .22, .46), d, (.2, 0, 0), .09), box((0, -1.91, .32), (1.3, .34, .07), mat('#1a2023'), (.16, 0, 0), .035), box((0, -1.42, -.1), (.26, .9, .3), d, (.12, 0, 0), .05)]
+    for k in range(4):
+        for q in (-1, 1):
+            o.append(ball((q * .06, -1.72 + k * .13, .09 - k * .016), (.034, .034, .022), mat(('#ff5a3c', '#8dffb0', '#ffd27a', '#9fe8ff')[(k + (q > 0)) % 4], glow=1.1), seg=10))
+    o += [t for q in (-1, 1) for t in (tube([(q * .06, -1.14, .02), (q * .06, -1.2, .2)], .02, mat(PALE)), ball((q * .06, -1.2, .22), .045, mat(RED if q < 0 else SUN_), seg=12))]
+    # window frames that follow the bubble
+    C, R = (0, -1.0, .02), (1.1, 1.58, 1.0)
+    on_glass = lambda lon, lat: (C[0] + R[0] * math.sin(lon) * math.cos(lat), C[1] - R[1] * math.cos(lon) * math.cos(lat), C[2] + R[2] * math.sin(lat))
+    # bars run from a ring at the nose back into the body, where a hoop closes the edge of the glass
+    bar = lambda phi, t: (C[0] + R[0] * math.sin(phi) * math.sin(t), C[1] - R[1] * math.cos(t), C[2] + R[2] * math.cos(phi) * math.sin(t))
+    BACK = 1.93
+    o += [tube([bar(phi, .4 + (BACK - .4) * k / 16) for k in range(17)], .042, m) for phi in (-1.571, -.8, 0, .8, 1.571)]
+    o += [tube([bar(k / 20 * math.tau, .4) for k in range(20)], .042, m, close=True), tube([bar(-1.571 + 3.142 * k / 20, 1.12) for k in range(21)], .042, m), tube([bar(-1.9 + 3.8 * k / 24, BACK - .06) for k in range(25)], .07, m)]
+    # solid cap on the nose, where the bars meet
+    vs = [(C[0] + (x - C[0]) * 1.03, C[1] + (y - C[1]) * 1.03, C[2] + (z - C[2]) * 1.03) for x, y, z in [bar(0, 0)] + [bar(k / 32 * math.tau, .41 * j / 5) for j in range(1, 6) for k in range(32)]]
+    fs = [(0, 1 + k, 1 + (k + 1) % 32) for k in range(32)] + [(1 + j * 32 + k, 33 + j * 32 + k, 33 + j * 32 + (k + 1) % 32, 1 + j * 32 + (k + 1) % 32) for j in range(4) for k in range(32)] + [tuple(129 + k for k in range(32))]
+    me = bpy.data.meshes.new('cap')
+    me.from_pydata(vs, [], fs)
+    o.append(_new(me, 'cap', g))
+    outward(o[-1])
+    # solid roof over the seats
+    F, W_, N = 1.45, 14, 8
+    vs = [V(bar(-.8 + 1.6 * i / W_, F + (BACK - F) * j / N)) for j in range(N + 1) for i in range(W_ + 1)]
+    n = len(vs)
+    vs = [V(C) + (v - V(C)) * k for k in (1.03, .985) for v in vs]
+    at = lambda i, j: j * (W_ + 1) + i
+    fs = [q for j in range(N) for i in range(W_) for q in ((at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)), tuple(n + c for c in (at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j))))]
+    rim = [at(i, 0) for i in range(W_)] + [at(W_, j) for j in range(N)] + [at(i, N) for i in range(W_, 0, -1)] + [at(0, j) for j in range(N, 0, -1)]
+    fs += [(rim[k], rim[(k + 1) % len(rim)], n + rim[(k + 1) % len(rim)], n + rim[k]) for k in range(len(rim))]
+    me = bpy.data.meshes.new('roof')
+    me.from_pydata(vs, [], fs)
+    o.append(_new(me, 'roof', g))
+    outward(o[-1])
+    o.append(tube([bar(-.8 + 1.6 * k / 12, F) for k in range(13)], .05, m))
+    o += [tube([on_glass(q * (.4 + k * .09), .08 + k * .075) for k in range(5)], .024, d) for q in (-1, 1)]  # wipers
     o += [tube([(0, 0, 1.4), (0, 0, 1.98)], .12, d), lathe([(0, 0), (.34, 0), (.3, .14), (0, .2)], d, (0, 0, 1.5), sub=1, seg=20)]
     o += [lathe([(0, 0), (.24, .02), (.36, .2), (.4, .42), (.35, .42), (0, .36)], d, (0, -1.35, -.72), (math.pi + .35, 0, 0), sub=1, seg=24), ball((0, -1.5, -1.09), (.33, .33, .07), mat('#fff3c4', glow=2), (.35, 0, 0), seg=20), ball((0, .3, -1.05), .08, mat('#ff4a30', glow=2), seg=14)]
-    glass = [ball((0, -.85, .02), (1.07, 1.27, .97), mat('#9fdcec'), seg=40)]
-    return o, glass, [.44, -1.02, .06]
+    glass = [ball(C, R, mat('#9fdcec'), seg=40)]
+    return o, glass, [.5, -1.1, .02, .82]
+
+
+def heli_crew():
+    """The two pilots from the neck down, strapped in with their hands on the sticks."""
+    suit, glove, web = mat('#5d7a45'), mat('#4a3a2c'), mat('#d9c98f')
+    o = []
+    for x in (-.5, .5):
+        o.append(ball((x, -1.0, -.1), (.28, .18, .28), suit))
+        for q in (-1, 1):
+            hand = (x + q * .055, -1.46, .06) if q * x < 0 else (x + q * .27, -1.31, -.04)
+            o += [tube([(x + q * .2, -1.0, .03), (x + q * .33, -1.12, -.13), ((x + q * .28 + hand[0]) / 2, -1.27, -.09), hand], [.1, .092, .08, .07], suit), ball(hand, (.08, .09, .08), glove, seg=16)]
+            o += [tube([(x + q * .12, -1.0, -.12), (x + q * .14, -1.42, -.08), (x + q * .13, -1.62, -.34)], [.12, .105, .08], suit), ball((x + q * .13, -1.68, -.36), (.075, .13, .07), glove, seg=16)]
+            o.append(tube([(x + q * .13, -1.12, .11), (x + q * .1, -1.185, -.06), (x + q * .04, -1.17, -.24)], .028, web))
+    return o
 
 
 def rotor():
