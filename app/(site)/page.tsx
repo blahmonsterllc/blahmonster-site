@@ -250,9 +250,9 @@ export default async function HomePage() {
 					<section className="room room-coloring">
 						<ColorBlah />
 						<div className="room-copy">
-							<h2 className="display-2">Color in Blah</h2>
+							<h2 className="display-2">Amazing Monster Coloring Book</h2>
 							<p className="lede">
-								Then do the rest: the Amazing Monster Coloring Book, Vol. 1, is a whole book of monsters.
+								Color in Blah right here, then get the whole book of monsters. Vol. 1 is on Amazon.
 							</p>
 							<a href={COLORING_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ink">
 								Buy it on Amazon
