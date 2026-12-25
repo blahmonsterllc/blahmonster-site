@@ -704,7 +704,21 @@ function person(look) {
   g.add(m); g.updateMatrixWorld(true); m.bind(new T.Skeleton([root, hd, aL, fL, aR, fR, lL, kL, lR, kR])); const set = handset.clone(); set.visible = false; fR.add(set);
   g.userData = { aL, aR, lL, lR, low: { aL: fL, aR: fR, lL: long && kL, lR: long && kR }, hd, set }; return g;
 }
-const cowProto = folkMesh('cow', '#ffffff');
+// The cow gets a skeleton too: neck, tail and four legs with knees, weighted by where each point sits on her.
+const COW = { hips: [[.37, .68], [-.37, .68], [.37, -.76], [-.37, -.76]], neck: [0, 1.75, .8], tail: [0, 1.95, -1.18], hip: 1.08, knee: .6 };
+const cowGeo = (() => {
+  const g = folkMesh('cow', '#ffffff').geometry, p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), head = ease((z - .85) / .4) * ease((y - 1.4) / .3), tail = ease((-z - 1.2) / .1), k = COW.hips.reduce((a, q, j) => Math.hypot(q[0] - x, q[1] - z) < Math.hypot(COW.hips[a][0] - x, COW.hips[a][1] - z) ? j : a, 0), d = Math.hypot(COW.hips[k][0] - x, COW.hips[k][1] - z);
+    let b = 0, c = 0, w = 0, v = 0; if (head > 0) { b = 1; w = head; } else if (tail > 0) { b = 2; w = tail; } else { const up = ease((1.04 - y) / .3) * ease((.46 - d) / .14), low = ease((.68 - y) / .18); b = 3 + k * 2; c = 4 + k * 2; w = up * (1 - low); v = up * low; }
+    si.set([0, b, c, 0], i * 4); sw.set([1 - w - v, w, v, 0], i * 4);
+  }
+  g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); g.boundingSphere = new T.Sphere(new T.Vector3(0, 1.2, 0), 3); return g;
+})();
+function cowPuppet() {
+  const g = new T.Group(), m = new T.SkinnedMesh(cowGeo, folkMat), bone = (up, x, y, z) => { const b = new T.Bone(); b.position.set(x, y, z); up.add(b); return b; }, root = bone(m, 0, 0, 0), hd = bone(root, ...COW.neck), tail = bone(root, ...COW.tail), legs = COW.hips.map(([x, z]) => { const a = bone(root, x, COW.hip, z); return [a, bone(a, 0, COW.knee - COW.hip, 0)]; });
+  m.castShadow = true; g.add(m); g.updateMatrixWorld(true); m.bind(new T.Skeleton([root, hd, tail, ...legs.flat()])); g.userData = { hd, tail, legs }; return g;
+}
 const hull = model('hull', hullMat, hullGlow, true);
 const rim = new T.Group(), rimU = { sweep: { value: 0 }, tint: { value: lin('#6fdcff') } };
 // the edge band and portholes glow in two bright pulses that sweep round the craft
@@ -1048,10 +1062,10 @@ function addPerson(spot, o = {}) {
   const look = o.look || pick(looks), m = person(look), h = { m, look, home: spot, x: spot[0] + rnd(-4, 4), z: spot[1] + rnd(-4, 4), y: 0, vy: 0, st: 'walk', alert: 0, face: rnd(TAU), wait: rnd(3), tx: spot[0], tz: spot[1], ph: rnd(9), ...o, look };
   if (!h.y && !NAV.free(h.x, h.z)) Object.assign(h, NAV.out(h.x, h.z)); scene.add(m); G.people.push(h); return h;
 }
-function addCow(p) { const m = cowProto.clone(); m.scale.setScalar(.8); scene.add(m); G.cows.push({ m, cow: true, home: [p[0], p[1]], x: p[0] + rnd(-p[2] / 2 + 3, p[2] / 2 - 3), z: p[1] + rnd(-p[3] / 2 + 3, p[3] / 2 - 3), y: 0, vy: 0, st: 'walk', face: rnd(TAU) }); }
+function addCow(p) { const m = cowPuppet(); m.scale.setScalar(.8); scene.add(m); G.cows.push({ m, cow: true, home: [p[0], p[1]], x: p[0] + rnd(-p[2] / 2 + 3, p[2] / 2 - 3), z: p[1] + rnd(-p[3] / 2 + 3, p[3] / 2 - 3), y: 0, vy: 0, st: 'walk', face: rnd(TAU) }); }
 function clearNight() {
   for (const a of [G.people, G.cows, G.cars, G.foes, G.shots]) { for (const o of a) { scene.remove(o.m); if (o.disc) scene.remove(o.disc); if (o.cone) scene.remove(o.cone); } a.length = 0; }
-  bits.forEach(b => b.life = 0);
+  for (const j of junk) scene.remove(j.m); junk.length = 0; bits.forEach(b => b.life = 0);
 }
 function setNight(n) {
   clearNight();
@@ -1078,7 +1092,26 @@ function checkOrders() {
   for (const o of G.orders) { const [t, f, need] = ORDER[o.k]; o.n = f(); if (!o.done && o.n >= need) { o.done = true; G.filled++; G.bonus += 400; G.score += 400; toast(`Order filled: ${t.toLowerCase()}. +400`, 3); sfx.done(); } }
 }
 /* traffic: follows the two roads, and the beam can take it */
-const wheels = {}, carMesh = c => { const g = merge(carParts(c, c === '#1f2b33')); g.add(merge(carGlow(true), glow, false)); return g; };
+const wheels = {}, carMesh = c => { const g = new T.Group(); g.add(merge(carParts(c, c === '#1f2b33')), merge(carGlow(true), glow, false)); g.userData.c = c; return g; };
+// A car in the beam swaps to a version that comes apart: hanging wheels, flapping doors, bonnet and boot, and a driver who objects.
+const apart = {};
+function carKit(c) {
+  if (apart[c]) return apart[c]; const cop = c === '#1f2b33', all = carParts(c, cop), body = all.filter((p, i) => !/Cylinder/.test(p.geo.type) && i !== 2 && i !== 3);
+  body.push(P(box(1.8, .08, 1.25), '#14181a', 0, 1.06, 1.5), P(box(.9, .22, .7), '#6d787c', 0, 1.14, 1.5), P(cyl(.24, .24, .14, 12), '#c8402c', 0, 1.3, 1.5), P(box(1.8, .08, .8), '#14181a', 0, 1.06, -1.75), P(box(.7, .3, .45), '#a8703c', -.35, 1.2, -1.75), P(box(.5, .22, .4), '#3f8f8c', .45, 1.17, -1.75), ...carGlow(false));
+  for (const i of [-1, 1]) body.push(P(box(.03, .52, 1.05), '#18303a', i * 1.05, .84, .08)); body.push(P(box(1.7, .04, 4.2), '#2a3338', 0, .43, 0), P(cyl(.07, .07, 2.6, 8), '#8f9a90', .4, .4, -1, Math.PI / 2), P(cyl(.16, .16, .8, 10), '#8f9a90', .4, .4, -1.4, Math.PI / 2));
+  const door = i => merge([P(box(.07, .56, 1.15), c, i * .035, 0, -.575), P(box(.03, .05, .22), '#dfe6e4', i * .085, .1, -.95), ...(cop ? [P(box(.03, .3, .9), '#f4eedd', i * .08, -.04, -.55)] : [])]);
+  return apart[c] = { body: merge(body), wheel: merge([P(cyl(.46, .46, .3, 14), '#14181a', 0, 0, 0, 0, 0, Math.PI / 2), P(cyl(.24, .24, .33, 6), '#dfe6e4', 0, 0, 0, 0, 0, Math.PI / 2), P(box(.34, .07, .4), '#8f9a90', 0, 0, 0)]), doors: [door(-1), door(1)], hood: merge([P(box(1.95, .1, 1.35), shade(c, 1.12), 0, 0, .675)]), boot: merge([P(box(1.95, .1, .9), shade(c, 1.12), 0, 0, -.45)]) };
+}
+function carRig(h) {
+  const K = carKit(h.m.userData.c), g = new T.Group(), put = (q, x, y, z) => { const m = q.clone(); m.position.set(x, y, z); g.add(m); return m; }, R = { g, shown: false }; put(K.body, 0, 0, 0);
+  R.wheels = [[-1, 1.45], [1, 1.45], [-1, -1.45], [1, -1.45]].map(([x, z]) => ({ m: put(K.wheel, x, .46, z), x, z, y: 0, wy: 0, turn: 0 })); R.flaps = [[K.doors[0], -1.06, .84, .66, 'y', -1, 1.25], [K.doors[1], 1.06, .84, .66, 'y', 1, 1.25], [K.hood, 0, 1.12, .82, 'x', -1, 1.1], [K.boot, 0, 1.12, -1.3, 'x', 1, 1.3]].map(([q, x, y, z, ax, s, max]) => ({ m: put(q, x, y, z), ax, s, max, a: 0, w: 0 }));
+  const look = h.cop ? looks.find(l => l.name === 'sheriff') : pick(looks.filter(l => !['sheriff', 'sleepwalker'].includes(l.name))), who = R.who = person(look), side = R.side = pick([-1, 1]), waist = who.userData.lL.position.y; who.position.set(side * .82, 1.02 - waist * .62, .25); who.scale.setScalar(.62); who.userData.lL.scale.setScalar(.01); who.userData.lR.scale.setScalar(.01); R.waist = waist * .62; g.add(who);
+  g.visible = false; h.m.add(g); return h.kit = R;
+}
+// things that fall out
+const junk = [], junkGeo = {}, junkMade = { cap: () => merge([P(cyl(.24, .24, .08, 10), '#dfe6e4', 0, 0, 0)]), bag: () => merge([P(box(.7, .5, .24), '#a8703c', 0, 0, 0), P(box(.72, .08, .26), '#6b4322', 0, .1, 0), P(box(.24, .1, .06), '#6b4322', 0, .3, 0)]), cup: () => merge([P(cyl(.12, .09, .28, 8), '#f4eedd', 0, 0, 0), P(cyl(.13, .13, .05, 8), '#8f5d38', 0, .15, 0)]), donut: () => merge([P(new T.TorusGeometry(.17, .09, 8, 14), '#f2a5c0', 0, 0, 0, Math.PI / 2)]), tyre: () => merge([P(new T.TorusGeometry(.33, .14, 8, 16), '#14181a', 0, 0, 0, Math.PI / 2)]) };
+function drop(kind, h, up = 2) { const m = (junkGeo[kind] = junkGeo[kind] || junkMade[kind]()).clone(); m.position.set(h.x + rnd(-1, 1), h.y + .8, h.z + rnd(-1, 1)); m.rotation.set(rnd(6), rnd(6), rnd(6)); scene.add(m); junk.push({ m, vx: rnd(-3, 3), vy: up, vz: rnd(-3, 3), sx: rnd(-8, 8), sz: rnd(-8, 8), t: 5 }); }
+function stepJunk(dt) { for (let i = junk.length - 1; i >= 0; i--) { const j = junk[i], p = j.m.position; j.t -= dt; j.vy -= GRAV * dt; p.x += j.vx * dt; p.y += j.vy * dt; p.z += j.vz * dt; j.m.rotation.x += j.sx * dt; j.m.rotation.z += j.sz * dt; if (p.y < .14) { p.y = .14; if (j.vy < -4) tone(500, 300, .05, 'triangle', .06); j.vy = j.vy < -3 ? j.vy * -.42 : 0; for (const k of ['vx', 'vz', 'sx', 'sz']) j[k] *= j.vy ? .6 : .8; } j.m.scale.setScalar(clamp(j.t * 2, .001, 1)); if (j.t <= 0) { scene.remove(j.m); junk.splice(i, 1); } } }
 const roadEnds = [[-96, 0], [96, 0], [10, -96], [10, 96]], sirenMats = ['#ff3b1f', '#4aa8ff'].map(c => new T.MeshBasicMaterial({ color: lin(c) })), lampGeo = new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
 function addCar(cop) {
   const c = cop ? '#1f2b33' : pick(['#3f8f8c', '#d9b33f', '#c8402c', '#7ea0c4', '#e8dcc0']), m = (wheels[c] = wheels[c] || carMesh(c)).clone(), e = pick(roadEnds), h = { m, car: true, cop, x: e[0], z: e[1], y: 0, vy: 0, st: 'walk', face: 0, sp: 0, wait: rnd(4) };
@@ -1203,8 +1236,27 @@ const vel = new T.Vector3(), acc = new T.Vector3(), pull = new T.Vector3(), up3 
 const spring = (o, p, v, want, k, c, dt) => { o[v] += ((want - o[p]) * k - o[v] * c) * dt; o[p] += o[v] * dt; };
 const stopAt = (o, p, v, lo, hi) => { if (o[p] < lo) { o[p] = lo; if (o[v] < 0) o[v] *= -.25; } else if (o[p] > hi) { o[p] = hi; if (o[v] > 0) o[v] *= -.25; } };
 const newRig = h => ({ t: G.t, was: new T.Vector3(h.x, h.y, h.z), v: new T.Vector3(), x: 0, wx: 0, z: 0, wz: 0, spin: 0, q: 0, wq: 0, st: h.st, size: h.m.scale.x, side: Math.random() < .5 ? -1 : 1, mid: h.car ? .8 : h.cow ? .95 : 1.2, limbs: h.cow || h.car ? [] : ['aL', 'aR', 'lL', 'lR'].map((n, i) => ({ m: h.m.userData[n], low: h.m.userData.low[n], arm: i < 2, s: i % 2 ? 1 : -1, x: 0, wx: 0, z: 0, wz: 0, j: 0, wj: 0 })), hx: 0, whx: 0, hy: 0, why: 0, hop: 0, vh: 0 });
+function cowPose(h, b, t, dt) {
+  const { hd, tail, legs } = h.m.userData, st = h.st, air = st === 'lift' || st === 'fall', early = st === 'lift' && h.up < .5, top = st === 'lift' ? ease((h.y - FLY + 5) / 2.4) : 0; if (!b.cow) b.cow = { l: legs.map(() => ({ x: 0, wx: 0, z: 0, wz: 0, j: 0, wj: 0 })), hx: 0, whx: 0, hy: 0, why: 0, tx: 0, wtx: 0, tz: 0, wtz: 0 }; const C = b.cow;
+  legs.forEach(([a, k], i) => { // scrambles on the spot, then gallops on nothing
+    const l = C.l[i], front = i < 2, s = i % 2 ? -1 : 1, ph = i * 1.7 + (front ? 0 : 2.6), w = early ? Math.sin(t * 26 + ph) * .55 : st === 'lift' ? lerp(Math.sin(t * 10 + ph) * .85, front ? -.9 : .9, top) : st === 'fall' ? (front ? -.9 : .9) : 0, fold = st === 'lift' ? .5 + Math.cos(t * 10 + ph) * .5 : 0;
+    spring(l, 'x', 'wx', w, air ? 160 : 90, air ? 12 : 9, dt); spring(l, 'z', 'wz', air && !early ? s * (st === 'fall' ? .7 : .28) : 0, 90, 9, dt); spring(l, 'j', 'wj', fold * (1 - top), 160, 14, dt); a.rotation.set(l.x, 0, l.z); k.rotation.x = Math.max(0, l.j);
+  });
+  const graze = !air && Math.sin(t * .35 + h.ph) > .25, see = u.beam && !air && Math.hypot(u.x - h.x, u.z - h.z) < 14; // chews, grazes, and looks up when the light comes close
+  spring(C, 'hx', 'whx', early ? -.6 : st === 'lift' ? -.25 + Math.sin(t * 7 + h.ph) * .3 : st === 'fall' ? -.5 : see ? -.5 : graze ? .75 + Math.sin(t * 5) * .05 : Math.sin(t * .9 + h.ph) * .06, 50, 8, dt); spring(C, 'hy', 'why', air ? Math.sin(t * 5.3 + h.ph) * .45 : Math.sin(t * .5 + h.ph * 2) * .35 * !graze, 40, 7, dt); hd.rotation.set(C.hx, C.hy, 0);
+  if (st === 'lift' && !early) { C.tx = lerp(C.tx, Math.PI / 2, Math.min(1, dt * 6)); C.tz += dt * 17; tail.rotation.set(C.tx * .95 + Math.sin(C.tz) * .5, Math.cos(C.tz) * .6, 0); } // round and round like a propeller
+  else { C.tz = wrap(C.tz); spring(C, 'tx', 'wtx', st === 'fall' ? 2.4 : .1, 40, 6, dt); spring(C, 'tz', 'wtz', Math.max(0, Math.sin(t * 1.3 + h.ph)) * Math.sin(t * 7) * .4, 60, 7, dt); tail.rotation.set(C.tx, 0, C.tz); }
+}
+function carPose(h, b, t, dt) {
+  const st = h.st, air = st === 'lift' || st === 'fall', K = h.kit || (air && carRig(h)); if (!K) return; if (air) K.rest = .45; else K.rest = (K.rest || 0) - dt; const on = K.rest > 0; if (on !== K.shown) { K.shown = on; K.g.visible = on; h.m.children[0].visible = !on; h.m.children[1].visible = true; } if (!on) return;
+  const rush = st === 'lift' && h.up < .85, v = air && h.y > .3 ? 1 : 0; h.m.children[1].visible = !air || Math.sin(t * 23) + Math.sin(t * 37) > -.4;
+  for (const w of K.wheels) { spring(w, 'y', 'wy', v * -.24, 120, 5, dt); w.spin = lerp(w.spin || 0, rush ? 34 : v ? 5 : 0, Math.min(1, dt * (rush ? 9 : 1.2))); w.turn += w.spin * dt; w.m.position.y = .46 + w.y; w.m.rotation.set(w.turn, 0, 0); w.m.rotation.z = -Math.sign(w.x) * w.y * .9; }
+  K.flaps.forEach((f, i) => { const open = !air ? 0 : i > 1 ? (h.up > (i === 2 ? .95 : .7) ? .75 + Math.sin(t * 6 + i) * .4 : 0) : h.up > .55 ? .6 + Math.sin(t * 7.5 + i * 2.4) * .5 : 0; spring(f, 'a', 'w', open * f.max, air ? 60 : 240, air ? 5 : 22, dt); if (f.a < 0) { f.a = 0; f.w *= -.3; } f.m.rotation[f.ax] = f.a * f.s; });
+  const W = K.who, D = W.userData, out = K.lean = lerp(K.lean || 0, air && h.up > .25 ? 1 : 0, Math.min(1, dt * 7)), way = K.side * Math.PI / 2; W.visible = out > .05; const tip = lerp(-.1, .75, out) + Math.sin(t * 8) * .1; W.rotation.set(tip, way + Math.sin(t * 3.4) * .25, 0, 'YXZ'); W.position.set(K.side * (lerp(.25, .98, out) - Math.sin(tip) * K.waist), 1.02 - Math.cos(tip) * K.waist, .1);
+  for (const [k, s] of [['aL', 1], ['aR', -1]]) { D[k].rotation.set(-2.5 + Math.sin(t * 13 + s * 1.3) * .6, 0, s * (.35 + Math.sin(t * 11 + s) * .25)); D.low[k].rotation.x = -.5 + Math.sin(t * 15 + s) * .4; } D.hd.rotation.set(-.55, Math.sin(t * 6) * .4, 0);
+}
 function pose(h, t) {
-  const m = h.m, b = h.rig || (h.rig = newRig(h)), dt = clamp(t - b.t, 0, .05), beast = h.cow || h.car, st = h.st; b.t = t; m.rotation.order = 'YXZ';
+  const m = h.m, b = h.rig || (h.rig = newRig(h)), dt = clamp(t - b.t, 0, .05), beast = h.cow || h.car, st = h.st; b.t = t; m.rotation.order = 'YXZ'; if (h.ph === undefined) h.ph = rnd(9);
   if (dt > 0) {
     vel.set(h.x, h.y, h.z).sub(b.was).divideScalar(dt); b.was.set(h.x, h.y, h.z); if (vel.lengthSq() > 900) { vel.set(0, 0, 0); b.v.set(0, 0, 0); }
     acc.copy(vel).sub(b.v).divideScalar(dt).clampLength(0, 45); b.v.lerp(vel, .5);
@@ -1215,8 +1267,10 @@ function pose(h, t) {
     }
     // torso
     if (st === 'lift') {
-      const wild = h.car ? .35 : 1; b.spin += b.side * dt * (h.car ? .35 : 1.1); b.wx += (Math.sin(t * 3.1 + h.ph) * 5 * wild - az * .14) * dt; b.wz += (Math.cos(t * 2.3 + h.ph) * 4 * wild + ax * .14) * dt;
-      spring(b, 'x', 'wx', 0, 5, 1.3, dt); spring(b, 'z', 'wz', 0, 5, 1.3, dt);
+      const wild = beast ? 0 : 1; b.spin += b.side * dt * (beast ? ease((h.up - .7) / .8) * (h.car ? .8 : 1.2) : 1.1); b.wx += (Math.sin(t * 3.1 + h.ph) * 5 * wild - az * .14) * dt; b.wz += (Math.cos(t * 2.3 + h.ph) * 4 * wild + ax * .14) * dt;
+      if (beast) { // first one end comes up, then it floats, then it goes in nose first
+        const top = ease((h.y - FLY + 5) / 2.4), start = 1 - ease((h.up - (h.car ? .7 : .45)) / .3), shake = start * Math.sin(t * 34) * .05; spring(b, 'x', 'wx', lerp(lerp(Math.sin(t * 1.5 + h.ph) * .3, h.car ? .2 : -.22, start) + shake, h.car ? -1.2 : -.95, top), 16, 5, dt); spring(b, 'z', 'wz', Math.sin(t * 1.1 + h.ph) * .38 * (1 - start) * (1 - top) + shake, 14, 4.5, dt);
+      } else { spring(b, 'x', 'wx', 0, 5, 1.3, dt); spring(b, 'z', 'wz', 0, 5, 1.3, dt); }
     } else if (st === 'fall') { b.wx *= 1 - .3 * dt; b.wz *= 1 - .3 * dt; b.x += b.wx * dt; b.z += b.wz * dt; }
     else if (down) { spring(b, 'x', 'wx', rise ? 0 : (b.x < 0 ? -1 : 1) * 1.5, rise ? 34 : 60, rise ? 9 : 6, dt); spring(b, 'z', 'wz', 0, 30, 6, dt); if (Math.abs(b.x) > 1.57) { b.x = Math.sign(b.x) * 1.57; b.wx *= -.35; } }
     else if (beast) { spring(b, 'x', 'wx', h.car ? -az * .003 : 0, 70, 6, dt); spring(b, 'z', 'wz', h.car ? clamp(ax, -20, 20) * .004 : 0, 70, 6, dt); }
@@ -1246,6 +1300,7 @@ function pose(h, t) {
         const way = l.arm ? -1 : 1, a = l.x + l.j; l.wj += (pull.y * Math.sin(a) - pull.z * Math.cos(a)) * .8 * dt; spring(l, 'j', 'wj', bend * way, stiff, Math.sqrt(stiff) * 1.3, dt); way < 0 ? stopAt(l, 'j', 'wj', -2.3, -.02) : stopAt(l, 'j', 'wj', .02, 2); l.low.rotation.x = l.j;
       }
     }
+    if (h.cow) cowPose(h, b, t, dt); else if (h.car) carPose(h, b, t, dt);
     if (!beast) { // the head trails the body, and looks up at the saucer once it has been noticed
       const see = st === 'walk' && h.alert > .3, turn = see ? clamp(wrap(Math.atan2(u.x - h.x, u.z - h.z) - h.face), -.7, .7) : st === 'run' ? Math.sin(t * 2.2 + h.ph * .1) * .35 : h.moving ? 0 : Math.sin(t * .6 + b.mid * h.home[0]) * .4;
       b.whx -= az * .1 * dt; spring(b, 'hx', 'whx', see ? -.42 : st === 'lift' ? Math.sin(t * 6 + h.ph) * .22 : 0, 60, 7, dt); spring(b, 'hy', 'why', turn, 40, 8, dt); stopAt(b, 'hx', 'whx', -.5, .35); m.userData.hd.rotation.set(b.hx, b.hy, 0); m.userData.set.visible = st === 'call';
@@ -1255,24 +1310,36 @@ function pose(h, t) {
   // turn about the middle of the body; lying down brings the middle close to the ground
   m.rotation.set(b.x, h.face + b.spin, b.z); const lie = beast ? b.mid * .7 : .42, hop = h.moving && !beast ? Math.abs(Math.cos(h.ph)) * (st === 'run' ? .16 : .05) : 0;
   up3.set(0, b.mid, 0).applyQuaternion(m.quaternion); m.position.set(h.x - up3.x, h.y + b.hop + hop + lie + (b.mid - lie) * Math.abs(up3.y / b.mid) - up3.y, h.z - up3.z);
-  m.scale.set(b.size * (1 - b.q * .5), b.size * (1 + b.q), b.size * (1 - b.q * .5));
+  const gulp = st === 'lift' ? ease((h.y - FLY + 4.2) / 2.8) : 0, thin = b.size * (1 - b.q * .5) * (1 - gulp * (h.car ? .62 : .5)), tall = 1 + gulp * (1 - gulp) * 1.3 - gulp * .4; m.scale.set(thin, b.size * (1 + b.q) * (beast ? 1 - gulp * .6 : tall), beast ? b.size * (1 - b.q * .5) * tall : thin); // stretched thin on the way through the hatch
 }
 // momentum after the beam lets go; fences stop anyone low enough to hit them
 function coast(h, dt, drag) {
   const x = h.x + (h.hx || 0) * dt, z = h.z + (h.hz || 0) * dt, k = Math.max(0, 1 - drag * dt); if (h.y < 1.4 && (fences.some(f => crosses(f, h.x, h.z, x, z)) || !h.car && !h.cow && !h.roof && NAV.free(h.x, h.z) && !NAV.free(x, z))) { h.hx *= -.4; h.hz *= -.4; return; }
   h.x = clamp(x, -HALF, HALF); h.z = clamp(z, -HALF, HALF); h.hx *= k; h.hz *= k;
 }
+const moo = k => { tone(150 * k, 172 * k, .28, 'sawtooth', .1); tone(172 * k, 112 * k, .75, 'sawtooth', .1, .26); tone(302 * k, 226 * k, .7, 'triangle', .05, .26); }, shout = (s, h) => pops.push({ s, x: h.x, z: h.z, y: h.y + 3.2, t: 1.1, c: '#fff6e0' });
+// the noise and mess that goes with taking something big
+function liftShow(h, dt) {
+  const was = h.beep; h.beep += dt; const at = t => was < t && h.beep >= t, spot = () => [h.x + rnd(-1.5, 1.5), Math.max(.2, h.y * rnd(.1, .9)), h.z + rnd(-1.5, 1.5)];
+  if (Math.random() < dt * 14) { const [x, y, z] = spot(); puff(x, y, z, h.cow ? pick(['#6fae4a', '#8cc85a', '#ffffff', '#ffd75e']) : pick(['#a89668', '#c9c2a8']), 1, 1, .22, 1, 5); }
+  if (h.cow) { if (at(.55)) puff(h.x, .3, h.z, '#6b4a30', 8, 3, .3, .6, 2); if (at(.8)) { moo(1.3); shout('MOOOO!', h); } }
+  else { // wheels spin, the horn will not stop, bits fall off
+    if (h.up < .85 && Math.random() < dt * 40) puff(h.x - Math.sin(h.face) * 1.8 + rnd(-1, 1), .3, h.z - Math.cos(h.face) * 1.8 + rnd(-1, 1), '#d8d4c4', 1, 2, .55, .7, .6);
+    if (Math.floor(was / .42) !== Math.floor(h.beep / .42)) { if (h.cop) tone(620, 980, .36, 'triangle', .1); else { tone(392, 392, .2, 'square', .04); tone(494, 494, .2, 'square', .04); } }
+    if (at(.7)) drop('cap', h); if (at(1)) { drop(h.cop ? 'donut' : 'bag', h, 4); puff(h.x, h.y + 1, h.z, '#ffd75e', 6, 4, .16, .4); } if (at(1.3)) drop('cup', h, 3); if (at(1.6)) drop(h.cop ? 'cup' : 'tyre', h, 3);
+  }
+}
 function stepBody(h, dt, i, list) {
   const d = Math.hypot(h.x - u.x, h.z - u.z), R = beamR();
   if (u.beam && h.st !== 'chute' && d < R * (h.y > 1 ? 1.25 : 1)) {
-    if (h.st !== 'lift') { h.st = 'lift'; h.m.visible = true; h.vy = 0; if (h.car) tone(90, 60, .8, 'sawtooth', .14); else if (!h.cow) { hint('lift', 'Hold steady until they are on board.', 2.5); if (Math.random() < .5) sfx.scream(); } else tone(170, 120, .7, 'sawtooth', .12); }
-    h.vy = lerp(h.vy, (h.car ? 4.2 : 7) * (1 + .4 * lvl('pull')), dt * 4); h.y += h.vy * dt;
+    if (h.st !== 'lift') { h.st = 'lift'; h.m.visible = true; h.vy = 0; h.up = 0; h.beep = 0; if (h.car) { tone(90, 60, .8, 'sawtooth', .14); shout(h.cop ? 'Hey! Police!' : pick(['Hey!', 'My car!', 'What the...']), h); } else if (!h.cow) { hint('lift', 'Hold steady until they are on board.', 2.5); if (Math.random() < .5) sfx.scream(); } else { moo(1); shout('Moo?', h); } }
+    h.up += dt; h.vy = lerp(h.vy, (h.car ? 4.2 : h.cow ? 5.6 : 7) * (1 + .4 * lvl('pull')) * (h.car ? .1 + .9 * ease((h.up - .35) / .5) : h.cow ? .08 + .92 * ease((h.up - .3) / .4) : 1), dt * 5); if (h.car || h.cow) liftShow(h, dt); h.y += h.vy * dt;
     const tug = Math.min(1, dt * (2 + h.y * .5)); h.x += (u.x - h.x) * tug; h.z += (u.z - h.z) * tug;
     if (h.y > FLY - 1.4) {
       scene.remove(h.m); if (h.chute) scene.remove(h.chute); list.splice(i, 1); sfx.gulp(); puff(u.x, FLY - 1, u.z, '#dcff7a', 10, 6, .4, .5);
       u.hull = Math.min(maxHull(), u.hull + (h.cow ? 25 : 6));
       if (h.disc) scene.remove(h.disc); G.charge = Math.min(CHARGE, G.charge + 1);
-      if (h.cow) { G.moo++; G.score += 50; pop('Hull patched. +50', h); }
+      if (h.cow) { tone(95, 58, .32, 'sawtooth', .13, .35); G.shake = Math.max(G.shake, .25); G.moo++; G.score += 50; pop('Hull patched. +50', h); }
       else if (h.car) { const pts = h.cop ? 500 : 250; G.score += pts; G.got++; if (h.cop) G.cops++; G.shake = .5; pop((h.cop ? 'Sheriff and all! +' : 'Driver included! +') + pts, h); quotaCheck(); }
       else {
         // quick catches build a streak that multiplies the points, up to x5
@@ -1563,7 +1630,7 @@ function drawOver(dt) {
   }
   for (const f of G.foes) if (!f.dead) { const p = proj(f.x, FLY, f.z); if (dist(f, u) < 75) edge(p.x, p.y, '#ffc873', 15); }
   if (G.exit) { const p = proj(G.exit.x, 5, G.exit.z); edge(p.x, p.y, '#8fe6ff', 20); }
-  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.t -= dt; if (p.t <= 0) { pops.splice(i, 1); continue; } const q = proj(p.x, FLY + 3 + (1.3 - p.t) * 4, p.z); c.globalAlpha = Math.min(1, p.t * 2); c.font = "18px 'Bowlby One','Arial Black',sans-serif"; c.lineWidth = 5; c.strokeStyle = '#04141b'; c.strokeText(p.s, q.x, q.y); c.fillStyle = '#dcff7a'; c.fillText(p.s, q.x, q.y); c.globalAlpha = 1; }
+  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.t -= dt; if (p.t <= 0) { pops.splice(i, 1); continue; } const q = proj(p.x, (p.y === undefined ? FLY + 3 : p.y) + (1.3 - p.t) * (p.y === undefined ? 4 : 1.5), p.z); c.globalAlpha = Math.min(1, p.t * 2); c.font = "18px 'Bowlby One','Arial Black',sans-serif"; c.lineWidth = 5; c.strokeStyle = '#04141b'; c.strokeText(p.s, q.x, q.y); c.fillStyle = p.c || '#dcff7a'; c.fillText(p.s, q.x, q.y); c.globalAlpha = 1; }
   if (isTouch()) { // no radar on a phone: if nobody is in view, an arrow points at the closest person
     let near = null, seen = false; for (const h of G.people) { if (!h.m.visible) continue; const p = proj(h.x, h.y + 1, h.z); if (p.x > 0 && p.x < W && p.y > 50 && p.y < H) { seen = true; break; } if (!near || dist(h, u) < dist(near, u)) near = h; } if (!seen && near && !G.exit) { const p = proj(near.x, 1, near.z); edge(p.x, p.y, '#dcff7a', 14); } return;
   }
@@ -1681,7 +1748,7 @@ function step(dt) {
     for (const h of G.people) { h.moving = false; pose(h, G.t); } for (const c of G.cows) pose(c, G.t); u.x += 0; const keep = u.beam; u.beam = false; stepCars(dt); u.beam = keep; G.expo = G.peak = 0;
   } else if (G.over) { G.over += dt; u.vx *= .96; u.vz *= .96; for (const h of G.people) pose(h, G.t); if (G.why === 'shot') puff(u.x, ship.position.y, u.z, pick(['#ffb060', '#4a5458']), 1, 2, 1.3, .8, 2); if (G.over > 1.7) G.snap = true; }
   else { G.time += dt; G.streakT = Math.max(0, G.streakT - dt); stepShip(dt); G.dark = Math.max(0, G.dark - dt); stepPeople(dt); stepCars(dt); stepFoes(dt); checkOrders(); stepShots(dt); if (G.expo >= 100) lose('seen'); if (G.time > 7) hint('beam', isTouch() ? 'Hover over someone and hold Beam.' : 'Hover over someone and hold Space.', 5); if (G.time > NIGHT_LEN - 40) hint('dawn' + G.night, 'Sunrise is close. Wrap it up.', 4); if (G.exit) lift.rotation.y += dt; }
-  stepPuffs(dt); drawShip(dt); blobs(); stepCam(dt); sky(); dimTown(dt); scenery(); if (Math.random() < dt * 9) puff(u.x + rnd(-26, 26), rnd(1, 3), u.z + rnd(-22, 22), '#ffe98a', 1, .7, .16, 2.4); aimMark.visible = false;
+  stepPuffs(dt); stepJunk(dt); drawShip(dt); blobs(); stepCam(dt); sky(); dimTown(dt); scenery(); if (Math.random() < dt * 9) puff(u.x + rnd(-26, 26), rnd(1, 3), u.z + rnd(-22, 22), '#ffe98a', 1, .7, .16, 2.4); aimMark.visible = false;
   if (G.mode === 'play' && input.mouse && !isTouch()) { ndc.set(input.mouse.x / innerWidth * 2 - 1, 1 - input.mouse.y / innerHeight * 2); ray.setFromCamera(ndc, cam); if (ray.ray.intersectPlane(plane, aimV)) { aimMark.visible = true; aimMark.position.set(aimV.x, FLY, aimV.z); } }
 }
 function frame(now) {
