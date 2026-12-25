@@ -581,6 +581,26 @@ const waterMat = new T.ShaderMaterial({ uniforms: { t: { value: 0 } }, vertexSha
 const ducks = [0, 1, 2, 3].map(i => { const k = i ? .62 : 1, m = merge([P(ball(.7, 10, 7), i ? '#ffd65c' : '#f4eedd', 0, .35, 0, 0, 0, 0, .8, .7, 1.2), P(ball(.38, 9, 7), i ? '#ffd65c' : '#3f8f4a', 0, 1, .6), P(box(.3, .1, .35), '#f08a2c', 0, .95, 1), P(cone(.3, .5, 6), i ? '#e8bb3f' : '#dfe6e4', 0, .55, -.85, -.9)], solid); m.scale.setScalar(k); scene.add(m); return m; });
 function scenery() { waterMat.uniforms.t.value = G.t; ducks.forEach((d, i) => { const a = -G.t * .13 + i * .2; d.position.set(pond.x - 2 + Math.cos(a) * 8, .08 + Math.sin(G.t * 2 + i) * .06, pond.z + Math.sin(a) * 5.5); d.rotation.y = Math.atan2(Math.sin(a) * 8, -Math.cos(a) * 5.5); }); if (Math.random() < .14) { const s = pick(smokes); if (Math.hypot(s[0] - u.x, s[1] - u.z) < 42) puff(s[0] + 2, 9.4, s[1] - 1, '#b9cbd8', 1, .5, .9, 2.4, 1.3); } }
 // light pools live on their own additive layer
+// Soft ground shadows that stay on even when a slow device turns the moon shadows off.
+// Everything that stands on the ground is stamped into one painted sheet; people, animals, cars and the ship carry a blob.
+{
+  const N = 2048, S = N / 220, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), v = new T.Vector3(), far = N * 2; g.fillStyle = '#000'; g.shadowColor = '#000'; g.shadowBlur = 9; g.shadowOffsetX = far;
+  for (const p of Object.values(chunks).flat()) {
+    if (!p.geo.boundingBox) p.geo.computeBoundingBox(); const b = p.geo.boundingBox, q = []; let lo = 1e9, hi = -1e9;
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(p.m); q.push([v.x, v.z]); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
+    if (lo > .8 || hi < .4) continue; const len = Math.min(hi, 3) * .22; // leans a little away from the moon
+    for (const d of [0, 1]) for (const f of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]) { g.beginPath(); for (const i of f) g.lineTo((q[i][0] + d * len * .94 + 110) * S - far, (q[i][1] - d * len * .35 + 110) * S); g.fill(); }
+  }
+  const m = new T.Mesh(new T.PlaneGeometry(220, 220).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), color: 0, transparent: true, opacity: .42, depthWrite: false })); m.position.y = .045; m.renderOrder = -2; scene.add(m);
+}
+const blobM = new T.InstancedMesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 p; varying float a; void main() { p = uv * 2. - 1.; a = length(instanceMatrix[1].xyz); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 p; varying float a; void main() { float k = smoothstep(1., .25, length(p)); gl_FragColor = vec4(.01, .03, .06, k * a); }' }), 90);
+blobM.frustumCulled = false; blobM.renderOrder = -1; scene.add(blobM);
+function blobs() { // the higher they are, the wider and fainter the blob
+  let n = 0; const o = blobs.o || (blobs.o = new T.Object3D()), put = (x, y, z, turn, w, l, a) => { if (n >= 90) return; const k = 1 + y * .07; o.position.set(x + (.12 + y * .1), .16, z - (.05 + y * .04)); o.rotation.y = turn; o.scale.set(w * k, a * Math.max(.18, 1 - y / 11), l * k); o.updateMatrix(); blobM.setMatrixAt(n++, o.matrix); };
+  for (const h of G.people) if (h.m.visible) { const lie = h.rig ? Math.abs(Math.sin(h.rig.x)) : 0; put(h.x, h.y, h.z, h.face, 1.05, 1.05 + lie * .7, .9); }
+  for (const h of G.cows) put(h.x, h.y, h.z, h.face, .95, 1.7, .68); for (const h of G.cars) put(h.x, h.y, h.z, h.face, 1.75, 3.3, .7); if (!u.cloak) put(u.x, 0, u.z, 0, 4.4, 4.4, .34);
+  blobM.count = n; blobM.instanceMatrix.needsUpdate = true;
+}
 const poolMat = new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false });
 {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'), k = 1024 / 220; g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.scale(k, k); g.translate(110, 110); g.globalCompositeOperation = 'lighter';
@@ -1553,7 +1573,7 @@ function step(dt) {
     for (const h of G.people) { h.moving = false; pose(h, G.t); } for (const c of G.cows) pose(c, G.t); u.x += 0; const keep = u.beam; u.beam = false; stepCars(dt); u.beam = keep; G.expo = G.peak = 0;
   } else if (G.over) { G.over += dt; u.vx *= .96; u.vz *= .96; for (const h of G.people) pose(h, G.t); if (G.why === 'shot') puff(u.x, ship.position.y, u.z, pick(['#ffb060', '#4a5458']), 1, 2, 1.3, .8, 2); if (G.over > 1.7) G.snap = true; }
   else { G.time += dt; G.streakT = Math.max(0, G.streakT - dt); stepShip(dt); G.dark = Math.max(0, G.dark - dt); stepPeople(dt); stepCars(dt); stepFoes(dt); checkOrders(); stepShots(dt); if (G.expo >= 100) lose('seen'); if (G.time > 7) hint('beam', isTouch() ? 'Hover over someone and hold Beam.' : 'Hover over someone and hold Space.', 5); if (G.time > NIGHT_LEN - 40) hint('dawn' + G.night, 'Sunrise is close. Wrap it up.', 4); if (G.exit) lift.rotation.y += dt; }
-  stepPuffs(dt); drawShip(dt); stepCam(dt); sky(); dimTown(dt); scenery(); if (Math.random() < dt * 9) puff(u.x + rnd(-26, 26), rnd(1, 3), u.z + rnd(-22, 22), '#ffe98a', 1, .7, .16, 2.4); aimMark.visible = false;
+  stepPuffs(dt); drawShip(dt); blobs(); stepCam(dt); sky(); dimTown(dt); scenery(); if (Math.random() < dt * 9) puff(u.x + rnd(-26, 26), rnd(1, 3), u.z + rnd(-22, 22), '#ffe98a', 1, .7, .16, 2.4); aimMark.visible = false;
   if (G.mode === 'play' && input.mouse && !isTouch()) { ndc.set(input.mouse.x / innerWidth * 2 - 1, 1 - input.mouse.y / innerHeight * 2); ray.setFromCamera(ndc, cam); if (ray.ray.intersectPlane(plane, aimV)) { aimMark.visible = true; aimMark.position.set(aimV.x, FLY, aimV.z); } }
 }
 function frame(now) {
