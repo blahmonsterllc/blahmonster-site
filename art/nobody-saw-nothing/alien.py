@@ -52,18 +52,18 @@ def line(src, pts, r, lift=.0):
 
 
 def long_hand(at, aim, up, side, s=1.0, curl=.35):
-    """Slender palm with four long fingers and a thumb."""
+    """Slender palm with three long fingers and a thumb."""
     a, u = V(aim).normalized(), V(up).normalized()
     across = a.cross(u).normalized()
     at = V(at)
     p = [ball(at + a * .055 * s, (.05 * s, .034 * s, .062 * s), None, a.to_track_quat('Z', 'Y').to_euler(), 20)]
-    for i, ln in enumerate((.88, 1, .97, .8)):
-        o = (i - 1.5) * .029 * s
+    for i, ln in enumerate((.9, 1, .86)):
+        o = (i - 1) * .037 * s
         b = at + a * .085 * s + across * o
-        f = (a + across * (i - 1.5) * .13).normalized()
+        f = (a + across * (i - 1) * .17).normalized()
         k1, k2 = b + f * .085 * ln * s, b + f * .16 * ln * s - u * curl * .075 * s
         tip = b + f * .215 * ln * s - u * curl * .17 * s
-        p.append(tube([b, k1, k2, tip], [.0165 * s, .0155 * s, .0145 * s, .012 * s]))
+        p.append(tube([b, k1, k2, tip], [.02 * s, .0185 * s, .0175 * s, .0155 * s]))
     b = at + a * .03 * s - across * side * .035 * s
     p.append(tube([b, b + a * .05 * s - across * side * .05 * s, b + a * .115 * s - across * side * .062 * s - u * .03 * s], [.02 * s, .0165 * s, .013 * s]))
     return blob(p, skin(SKIN), .0085, 3, 'hand')
@@ -74,27 +74,27 @@ def pilot_head(mood='grin'):
     S = skin(SKIN)
     head = blob([
         ball((0, .05, 2.13), (.345, .37, .33)), ball((0, .0, 1.96), (.305, .31, .27)),       # cranium
-        ball((0, -.09, 1.76), (.185, .19, .2)), ball((0, -.135, 1.6), (.105, .11, .15)),      # tapering muzzle
-        ball((0, -.165, 1.49), (.058, .062, .07)),                                           # pointed chin
-        ball((-.165, -.17, 1.77), (.06, .06, .05)), ball((.165, -.17, 1.77), (.06, .06, .05)),  # cheekbones
-        tube([(-.2, -.235, 2.035), (-.06, -.3, 1.955)], [.045, .036]), tube([(.2, -.235, 2.035), (.06, -.3, 1.955)], [.045, .036]),  # frowning brow
+        ball((0, -.085, 1.76), (.205, .195, .2)), ball((0, -.12, 1.62), (.14, .13, .145)),      # tapering muzzle
+        ball((0, -.145, 1.525), (.088, .08, .07)),                                           # pointed chin
+        ball((-.13, -.15, 1.72), (.1, .09, .1)), ball((.13, -.15, 1.72), (.1, .09, .1)), ball((0, -.04, 1.83), (.255, .24, .17)),  # cheekbones
+        tube([(-.24, -.2, 2.04), (-.16, -.255, 2.085), (-.07, -.28, 2.075)], [.02, .03, .022]), tube([(.24, -.2, 2.04), (.16, -.255, 2.085), (.07, -.28, 2.075)], [.02, .03, .022]),  # raised, open brow
         tube([(0, -.29, 1.9), (0, -.292, 1.78)], [.022, .03])], S, .014, 7, 'head')
     o, eyes, mouth = [head], [], []
     for s in (-1, 1):
-        x, z = s * .168, 1.885
+        x, z = s * .166, 1.9
         y = front(head, x, z)
-        rot = (.18, s * -.56, s * .5)
-        o.append(ball((x, y + .04, z), (.176, .075, .108), mat('#4a4d4c', rough=.7), rot))
-        eyes += [ball((x, y + .012, z), (.156, .078, .086), mat(EYE, rough=.05, coat=1), rot)]
-        eyes += [ball((x - .05, y - .068, z + .036), (.03, .01, .016), mat('#ffffff', glow=1.6), (0, s * -.56, 0), 16), ball((x + .045, y - .058, z - .03), (.012, .006, .008), mat('#dfeaf0', glow=.8), seg=12)]
-        o.append(line(head, [(s * .035, 1.83), (s * .1, 1.785), (s * .19, 1.795)], .0065))          # bag under the eye
+        rot = (.12, s * -.42, s * .46)
+        o.append(ball((x, y + .04, z), (.164, .075, .137), mat('#6d7168', rough=.7), rot))
+        eyes += [ball((x, y + .012, z), (.148, .08, .121), mat(EYE, rough=.05, coat=1), rot)]
+        eyes += [ball((x - .04, y - .07, z + .05), (.036, .012, .03), mat('#ffffff', glow=1.6), (0, -.3, 0), 16), ball((x + .045, y - .062, z - .045), (.016, .008, .013), mat('#dfeaf0', glow=.8), seg=12)]
+        o.append(line(head, [(s * .1, 1.755), (s * .16, 1.75), (s * .215, 1.775)], .005))          # bag under the eye
         o.append(ball((s * .0265, front(head, s * .0265, 1.765) - .001, 1.765), (.0085, .008, .013), mat(INK, rough=.9), (0, s * .4, 0), 14))
         o.append(ball((s * .318, .045, 1.9), (.012, .02, .026), mat(INK, rough=.9), seg=14))           # ear hole
-    for i, (x, h) in enumerate(((-.075, .045), (-.038, .062), (0, .07), (.038, .062), (.075, .045))):
-        o.append(line(head, [(x * .72, 2.045), (x * .9, 2.045 + h * .55), (x * 1.18, 2.045 + h)], .0062))  # worry lines
+    for i, (x, h) in enumerate(((-.05, .04), (0, .052), (.05, .04))):
+        o.append(line(head, [(x * .8, 2.15), (x * .95, 2.15 + h * .55), (x * 1.15, 2.15 + h)], .0062))  # worry lines
     if mood == 'grin':
-        shape = [(-.105, 1.70), (-.05, 1.672), (0, 1.665), (.055, 1.675), (.115, 1.712), (.085, 1.625), (.02, 1.575), (-.045, 1.595)]
-        cx, cz = .004, 1.655
+        shape = [(-.122, 1.692), (-.06, 1.668), (0, 1.661), (.06, 1.668), (.122, 1.692), (.09, 1.62), (0, 1.578), (-.09, 1.62)]
+        cx, cz = 0, 1.64
         y = front(head, cx, cz)
         ring = [(a, front(head, a, b) - .004, b) for a, b in shape]
         vs = [(a, d + .004, b) for a, d, b in ring] + [(cx, y + .006, cz)]
@@ -112,25 +112,26 @@ def pilot_head(mood='grin'):
         bpy.context.collection.objects.link(m)
         me.materials.append(mat('#3a1219', rough=.6))
         mouth += [m, tube([tuple(p) for p in dense[::3]], .0085, mat(INK, rough=.8), close=True)]
-        mouth.append(ball((.015, front(head, .015, 1.612) - .006, 1.612), (.042, .012, .022), mat('#c4606a', rough=.4)))
-        mouth.append(blob([box((x, front(head, x, 1.664) - .008, 1.659 + abs(x) * .16), (.026, .016, .018), bevel=.004) for x in (-.04, -.014, .012, .038)], mat('#fbf7ea', rough=.25), .005, 1, 'teeth'))
-        mouth += [line(head, [(-.13, 1.735), (-.125, 1.705), (-.105, 1.69)], .006), line(head, [(.14, 1.745), (.136, 1.715), (.115, 1.7)], .006)]
+        mouth.append(ball((0, front(head, 0, 1.605) - .006, 1.605), (.05, .012, .02), mat('#c4606a', rough=.4)))
+        teeth = [(x, 1.652 + x * x * 1.9) for x in (-.07, -.035, 0, .035, .07)]
+        mouth.append(tube(on(head, teeth, .004), [.009, .0125, .013, .0125, .009], mat('#fbf7ea', rough=.25)))  # one soft row, no fangs
+        mouth += [line(head, [(-.142, 1.712), (-.134, 1.692), (-.118, 1.688)], .006), line(head, [(.142, 1.712), (.134, 1.692), (.118, 1.688)], .006)]
     else:
-        mouth.append(line(head, [(-.062, 1.63), (-.03, 1.652), (0, 1.658), (.03, 1.652), (.062, 1.63)], .009))
-        mouth.append(line(head, [(-.025, 1.605), (0, 1.6), (.025, 1.605)], .006))
+        mouth.append(line(head, [(-.075, 1.662), (-.035, 1.642), (0, 1.638), (.035, 1.642), (.075, 1.662)], .009))
+        mouth.append(line(head, [(-.022, 1.602), (0, 1.597), (.022, 1.602)], .005))
     return o, eyes, mouth
 
 
 def pilot_torso():
     S, o = skin(SKIN), []
     parts = [tube([(0, .04, 1.72), (0, .055, 1.5), (0, .04, 1.36)], [.07, .052, .066]),
-             ball((0, .035, 1.22), (.15, .078, .15)), ball((0, .02, 1.12), (.125, .078, .11)), ball((0, .04, 1.01), (.1, .07, .15)), ball((0, .04, .86), (.13, .085, .085))]
+             ball((0, .035, 1.22), (.15, .078, .15)), ball((0, .02, 1.12), (.125, .078, .11)), ball((0, .03, 1.0), (.118, .085, .15)), ball((0, .04, .86), (.13, .085, .085))]
     for s in (-1, 1):
         parts += [tube([(s * .035, .0, 1.62), (s * .022, -.03, 1.37)], .013), tube([(s * .02, -.045, 1.345), (s * .1, -.045, 1.362), (s * .19, .01, 1.35)], [.013, .015, .018]),
                   ball((s * .185, .03, 1.33), (.048, .046, .046))]
     torso = blob(parts, S, .0105, 5, 'torso')
     o.append(torso)
-    for z, w in ((1.135, .1), (1.09, .092), (1.047, .08)):
+    for z, w in ((1.12, .09), (1.07, .08)):
         for s in (-1, 1):
             o.append(line(torso, [(s * .03, z + .012), (s * w * .65, z + .004), (s * w, z - .016)], .0045))
     o.append(ball((0, front(torso, 0, .95) - .001, .95), (.007, .005, .012), mat(INK, rough=.9), seg=12))

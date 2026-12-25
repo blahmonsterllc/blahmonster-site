@@ -92,7 +92,7 @@ def farmer():
     for s, el, wr in ((-1, (-.5, -.02, 1.28), (-.55, -.1, 1.6)), (1, (.5, -.02, 1.26), (.53, -.12, 1.57))):
         o += sleeve((s * .27, .04, 1.37), el, V(el).lerp(V(wr), .35), .083, shirt, '#a8342a')
         o.append(blob([tube([V(el).lerp(V(wr), .3), wr], [.062, .055])], skin(sk), .012, 3))
-        o.append(hand(wr, s, sk, V(wr) - V(el), 1.3, 4))
+        o.append(hand(wr, s, sk, V(wr) - V(el), 1.3))
     o.append(tube([(-.09, -.1, 1.48), (0, -.15, 1.445), (.09, -.1, 1.48)], .032, cloth('#a8342a')))
     return o
 
@@ -157,7 +157,7 @@ def sheriff():
         o += shoe(s * .2, .02, '#3a2418', s=1.2, boot=.06)
         el, wr = (s * .62, .08, 1.1), (s * .39, -.13, .92)  # thumbs hooked in the belt
         o += sleeve((s * .35, .05, 1.41), el, V(el).lerp(V(wr), .45), .105, tan, '#a9874c')
-        o += [blob([tube([V(el).lerp(V(wr), .35), wr], [.072, .062])], skin(sk), .012, 3), hand(wr, s, sk, (-s * .75, -.35, -.5), 1.3, 4)]
+        o += [blob([tube([V(el).lerp(V(wr), .35), wr], [.072, .062])], skin(sk), .012, 3), hand(wr, s, sk, (-s * .75, -.35, -.5), 1.3)]
         o.append(tube([(s * .25, .02, 1.56), (s * .4, .05, 1.5)], .03, cloth('#a9874c')))
     o += [blob([box((-.36, -.02, .78), (.1, .15, .2), bevel=.03)], mat('#2a1a12', rough=.35, coat=.5), .013, 4), box((.35, -.04, .86), (.07, .1, .13), mat('#22262c', rough=.4), bevel=.015), tube([(.35, -.04, .92), (.35, -.02, 1.0)], .01, mat('#22262c'))]
     return o
