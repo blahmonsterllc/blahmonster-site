@@ -211,8 +211,8 @@ def grip_hand(s):
     for z, w in ((.092, 1.0), (.0, 1.04), (-.09, .96)):
         path = [(s * .125, .02, z), (s * .115, -.075, z), (s * .03, -.128 * w, z), (-s * .075, -.1 * w, z), (-s * .108, -.02, z), (-s * .07, .045, z)]
         p.append(tube(path, [.043, .044, .043, .041, .039, .034]))
-    p.append(tube([(s * .0, .13, .05), (-s * .07, .105, .15), (-s * .06, .045, .235), (-s * .012, -.02, .258), (s * .022, -.06, .25)], [.052, .047, .043, .041, .036])  # thumb up the inner side, tip on the button
-)
+    # a short thumb: out of the web of the hand, one knuckle, pad resting on the button
+    p += [ball((s * .065, .085, .07), (.062, .062, .07), seg=24), tube([(s * .065, .09, .07), (s * .05, .095, .165), (s * .025, .055, .235), (0, -.015, .238)], [.058, .052, .05, .043])]
     return blob(p, skin(SKIN), .011, 3, 'grip')
 
 

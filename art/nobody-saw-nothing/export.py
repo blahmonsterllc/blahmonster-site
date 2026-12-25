@@ -52,8 +52,8 @@ def fib(n):
 RAYS = fib(48)
 
 
-def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=False):
-    """budget is a triangle count shared between the objects by surface detail."""
+def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=False, shade=(), deep=1):
+    """budget is a triangle count shared between the objects by surface detail; shade objects only cast soft shadow."""
     pivot = V(pivot)
     for o in objs:
         o.data.calc_loop_triangles()
@@ -61,6 +61,10 @@ def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=
     objs = [slim(o, max(60, budget * len(o.data.loop_triangles) ** .5 / tot)) for o in objs]
     allv, allf = [], []
     for o in objs:
+        b = len(allv)
+        allv += [v.co.copy() for v in o.data.vertices]
+        allf += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
+    for o in shade:
         b = len(allv)
         allv += [v.co.copy() for v in o.data.vertices]
         allf += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
@@ -80,7 +84,7 @@ def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=
             if ao and not g:
                 rays = [r if r.dot(n) > 0 else -r for r in RAYS]
                 hits = sum(1 for r in rays if tree.ray_cast(v.co + n * .006, r, .45)[0] is not None)
-                k = 1 - ao * hits / len(rays)
+                k = (1 - ao * hits / len(rays)) ** deep
             P_.append(three((v.co - pivot) * scale))
             N.append(three(n))
             col = tint(v.co) if tint and g else rgb
@@ -132,17 +136,17 @@ def crew():
     pack('grin', grin, 1800, sc, piv, ao=.3)
     pack('flat', flat, 300, sc, piv, ao=0)
     fresh()
-    pack('torso', alien.pilot_torso() + alien.pilot_legs(), 3000, sc, piv, ao=.22)
+    SHADE = mat('#808080')
+    cushion = [box((0, -.03, .75), (.74, .62, .1), SHADE, (0, 0, 0), .01), box((0, .24, 1.3), (.74, .08, 1.1), SHADE, (-.16, 0, 0), .01)]
+    pack('torso', alien.pilot_torso() + alien.pilot_legs(), 3000, sc, piv, ao=.42, shade=cushion)
     fresh()
     for s, n in ((-1, 'handL'), (1, 'handR')):
         pack(n, [alien.long_hand((0, 0, 0), (0, -1, -.1), (0, 0, 1), -s, 1.6, .55)], 1400, 1, ao=.55)
     for s, n in ((-1, 'gripL'), (1, 'gripR')):
         pack(n, [alien.grip_hand(s)], 1700, 1, ao=.5)
     pack('stick', alien.stick(), 1400, 1, ao=.4)
-    bone = tube([(0, 0, 0), (0, -.3, 0), (0, -.72, 0), (0, -1, 0)], [.062, .07, .056, .048], skin(SKIN))
-    pack('bone', [bone], 260, 1, ao=0)
     fresh()
-    pale, rib = mat('#b9b39c'), mat('#8a4a30')
+    pale, rib = mat('#33424c', rough=.35), mat('#8a4a30')  # dark frame, so arms and armrests never blend
     # the whole chair: ribbed back, padded seat, armrests and a pedestal
     fr = [(-.37, .3, .72), (-.41, .34, .95), (-.45, .42, 1.3), (-.38, .5, 1.72), (0, .53, 1.88), (.38, .5, 1.72), (.45, .42, 1.3), (.41, .34, .95), (.37, .3, .72)]
     o = [tube(fr, .052, pale)]
@@ -150,14 +154,17 @@ def crew():
         z = .8 + k * .1
         w = .385 if z < 1.6 else .385 - (z - 1.6) * .62
         yy = .32 + (z - .95) * .18
-        o.append(tube([(-w, yy, z), (0, yy + .04, z), (w, yy, z)], .054, rib))
+        o.append(tube([(w * q / 6, yy + .04 * (1 - (q / 6) ** 2), z) for q in range(-6, 7)], .054, rib))
     for k in range(5):
-        o.append(tube([(-.36, .24 - k * .125, .765), (0, .24 - k * .125, .75), (.36, .24 - k * .125, .765)], [.05, .062, .05], rib))
+        o.append(tube([(.06 * q, .24 - k * .125, .75 + .015 * (q / 6) ** 2) for q in range(-6, 7)], [.05] + [.062] * 11 + [.05], rib))
     o.append(tube([(-.38, .3, .72), (-.4, -.28, .72), (-.3, -.37, .72), (.3, -.37, .72), (.4, -.28, .72), (.38, .3, .72)], .052, pale))
     for s in (-1, 1):
         o += [tube([(s * .42, .36, 1.06), (s * .45, .1, 1.08), (s * .45, -.2, 1.07)], [.045, .062, .055], pale), tube([(s * .45, -.14, 1.05), (s * .41, -.2, .74)], .032, pale)]
     o += [tube([(0, 0, .74), (0, 0, .5)], .1, pale)]
-    pack('seat', o, 5200, sc, piv, ao=.5)
+    for q in o:  # snug: the back of the chair meets the pilot's back
+        q.data.transform(Matrix(((.88, 0, 0, 0), (0, .72, 0, -.039), (0, 0, 1, 0), (0, 0, 0, 1))))
+    sitter = alien.pilot_torso()[:1] + alien.pilot_legs() + [ball((0, .02, 1.98), (.33, .33, .36), pale)]
+    pack('seat', o, 9000, sc, piv, ao=.95, shade=sitter, deep=2.4)
 
 
 def desk():
@@ -189,9 +196,9 @@ def desk():
     for s in (-1, 1):
         put(s * .36, 1.2, [ball((0, 0, 0), (.22, .22, .03), dark, seg=24), ring(.225, .022, chrome)])  # stick wells
         put(s * .98, 1.36, [plate(.3, .5, dark)] + [box((q * .125, y, .026), (.03, .012, .01), pale, (0, 0, 0), .002) for q in (-1, 1) for y in (-.18, -.09, 0, .09, .18)])  # throttle quadrants
-        put(s * .7, 1.46, [ring(.245, .026, chrome)])
+        put(s * .7, 1.44, [ring(.158, .02, chrome)])
         if s > 0:
-            put(1.26, 1.6, [ring(.19, .02, chrome)])
+            put(1.26, 1.58, [ring(.122, .016, chrome)])
         for a, k in ((.66, 1.12), (.82, 1.13)):  # gauges
             put(s * a, k, [ball((0, 0, .01), (.088, .088, .022), pale, seg=22), ring(.09, .016, dark), box((.012, .02, .034), (.012, .075, .01), mat('#e0432c'), (0, 0, -.6 * s), .002)])
         put(s * .45, 1.7, [plate(.34, .13, dark)] + [q for x in (-.12, -.04, .04, .12) for q in (tube([(x, 0, .02), (x, .025 * (1 if round(x * 100) % 8 else -1), .085)], [.012, .017], chrome),)])  # toggles
@@ -203,9 +210,9 @@ def desk():
             for r in (1.09, 1.82):
                 put(k * .23, r, [ball((0, 0, .004), .016, chrome, seg=8)])
     arc = lambda r, z, w, c: tube([(math.sin(a) * r, -math.cos(a) * r, z) for a in [k / 16 * 2.96 - 1.48 for k in range(17)]], w, c)
-    o.append(arc(1.02, top(1.02) + .0, .05, mat('#a39d88')))
+    o.append(arc(1.02, top(1.02) + .0, .05, mat('#7a3f2c', rough=.45)))
     cowl = [(math.sin(a) * 1.93, -math.cos(a) * 1.93, .3 + .1 * math.cos(a)) for a in [k / 12 * 2.9 - 1.45 for k in range(13)]]
-    o.append(tube(cowl, [.07] + [.12] * 11 + [.07], mat('#a39d88')))
+    o.append(tube(cowl, [.07] + [.12] * 11 + [.07], mat('#7a3f2c', rough=.45)))
     pack('desk', o, 9500, 1, ao=.45)
 
 
