@@ -186,6 +186,25 @@ i.two::after{content:"";position:absolute;inset:0;background:var(--b) 50% 40%/co
 @media(max-height:500px){.touch #toast{top:calc(8px + env(safe-area-inset-top));max-width:min(300px,38vw)}.touch #banner{top:58%}}
 @media(max-height:620px){#title p{display:none}h1{font-size:44px;margin-bottom:12px}.list{gap:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#heads i.on{animation:none}}
+
+/* the start menu is the saucer's own console: hull edge, running lights, a monitor and one big button */
+#title .console{--ry:46px;display:block;position:relative;padding:27px 8px 8px;border:0;border-radius:50% 50% 30px 30px/var(--ry) var(--ry) 30px 30px;background:linear-gradient(#dfe6ea,#aab6bf 34px,#7d8b96 90px,#5d6b77);box-shadow:inset 0 3px 1px #ffffffb0,inset 0 -5px 0 #46535e,0 14px 34px #02080dc0,0 -10px 50px #57c8ff38}
+.console .well{display:grid;gap:14px;padding:34px 14px 14px;border-radius:50% 50% 23px 23px/var(--ry) var(--ry) 23px 23px;background:linear-gradient(#0a2530,#123c49 60%,#0c2c37);box-shadow:inset 0 7px 12px #020c12d0,0 2px 0 #e6edf080}
+#rimlights{position:absolute;inset:8px 0 auto}#rimlights i{position:absolute;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#2c4650;box-shadow:0 0 0 2px #46535e}#rimlights i::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,var(--g) 55%);box-shadow:0 0 12px 5px var(--g)}
+#cont{position:relative;display:block;width:100%;height:136px;margin-bottom:8px;overflow:hidden;border-radius:18px;color:#fffaf0;text-align:left;box-shadow:0 0 0 3px #06161d,0 0 0 6px #7d8b96,0 8px 0 5px #06161d80}
+#tonight,.glass{position:absolute;inset:0;background-size:cover;background-position:50% 42%}#tonight.two::after{content:"";position:absolute;inset:0;background:var(--b) 50% 42%/cover;clip-path:polygon(56% 0,100% 0,100% 100%,44% 100%)}
+.glass{background:linear-gradient(115deg,#ffffff38 0 17%,#fff0 17.5% 23%,#ffffff1c 23.5% 28%,#fff0 28.5%),linear-gradient(#04141b80,#04141b00 34%,#04141b00 44%,#04141be8 88%)}
+#cont .what{position:absolute;left:14px;right:14px;bottom:10px;display:grid;gap:2px;font:400 21px/1.05 'Bowlby One','Arial Black',sans-serif;text-shadow:0 2px 6px #000}#nightNo{font:800 15px/1.2 'Baloo 2','Trebuchet MS',sans-serif;color:var(--beam)}
+#cont.long .what{font-size:18px}
+#title #best{position:absolute;left:12px;top:12px;display:block;padding:0;font:800 15px/1.3 'Baloo 2','Trebuchet MS',sans-serif;color:#fffaf0;text-shadow:0 1px 4px #000,0 0 8px #000}#title #best[hidden]{display:none}#best b{font-size:16px}
+#title .go{justify-content:center;min-height:66px;padding:4px 20px;font-size:27px;text-align:center;border-radius:22px;box-shadow:0 7px 0 #6f8a28,0 0 0 3px #06161d,0 7px 0 3px #06161d,0 0 30px #dcff7a40}#title .go:active{box-shadow:0 2px 0 #6f8a28,0 0 0 3px #06161d}
+#title .tiles{margin-top:6px;gap:4px}#title .tile{gap:11px;padding:6px 2px 4px;background:none;box-shadow:none}#title .tile .knob{flex:none;width:62px;height:56px;font-size:30px;border-radius:17px;background:linear-gradient(#ffffff80,#fff0 46%),linear-gradient(var(--c) 40%,var(--d));box-shadow:0 0 0 3px #06161d,0 6px 0 2px color-mix(in srgb,var(--d) 62%,#06161d)}#title .tile:active .knob{box-shadow:0 0 0 3px #06161d,0 1px 0 2px #06161d}#title .tile:hover{background:#ffffff12}
+#title :is(.go,.tile):focus-visible{outline:3px solid #fff;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){#rimlights i::after{animation:chase 2.4s var(--d) linear infinite}@keyframes chase{0%{opacity:1}60%,100%{opacity:.12}}}
+@media(max-width:560px) and (min-height:501px){#title{padding-bottom:0}#title .console{--ry:52px;margin-inline:calc(-1*max(5vw,20px));padding:28px 0 0;border-radius:50% 50% 0 0/var(--ry) var(--ry) 0 0}.console .well{padding:38px max(5vw,20px) max(14px,env(safe-area-inset-bottom));border-radius:50% 50% 0 0/var(--ry) var(--ry) 0 0}}
+@media(max-height:620px) and (min-height:501px){#cont{height:104px}#title .go{min-height:56px;font-size:23px}.console .well{gap:11px}#title .tile .knob{width:50px;height:42px;font-size:23px;border-radius:14px}}
+@media(min-width:561px) and (min-height:501px){#title h1{font-size:min(7.4vw,10.6vh,92px);margin-bottom:16px}#title p{margin-bottom:14px;font-size:17px}#cont{height:clamp(96px,16vh,150px)}}@media(min-width:561px) and (min-height:501px) and (max-height:700px){#title p{display:none}#title .go{min-height:56px}}
+@media(max-height:500px){#title #best{display:none}#title .tile{white-space:nowrap;gap:7px}#title .console{--ry:26px;padding-top:21px}#rimlights{inset:5px 0 auto}#rimlights i{width:8px;height:8px}#title .console .well{grid-template-columns:1.25fr 1fr;gap:4px 14px;padding:20px 12px 8px}#cont{height:auto;min-height:92px}#title #cont,#title .go{grid-column:auto}#title .go{min-height:60px;font-size:19px;padding:4px 10px;align-self:center}#cont .what,#cont.long .what{font-size:15px}#title .tile{display:flex;align-items:center;justify-content:center;gap:9px}#title .tile .knob{width:32px;height:30px;font-size:17px;border-radius:9px}}
 </style>
 </head>
 <body>
@@ -245,23 +264,22 @@ i.two::after{content:"";position:absolute;inset:0;background:var(--b) 50% 40%/co
 
 <div class="screen" id="title"><div id="menu">
   <div><h1><i>Nobody</i> <br><i>saw</i> <br><i>nothing</i></h1><p>Fill the ship with people before sunrise. If a witness gets to a phone, the Air Force comes looking.</p></div>
-  <div class="dash list">
-    <button class="go" id="start"><span class="knob"><img data-face="alien" alt=""></span><span><span id="startText">Start the night</span><small id="startSub"></small></span></button>
-    <button class="alt" id="cont" hidden><span class="knob k-cloak"><svg class="i"><use href="#i-moon"/></svg></span>Pick a night</button>
+  <div class="console dash"><div id="rimlights" aria-hidden="true"></div><div class="well">
+    <div id="cont"><span id="tonight"></span><span class="glass"></span><span id="best" hidden>Best <b></b></span><span class="what"><b id="nightNo"></b><span id="startSub"></span></span></div>
+    <button class="go" id="start"><span id="startText">Start the night</span></button>
     <div class="tiles"><button class="tile" data-open="haul"><span class="knob"><svg class="i"><use href="#i-people"/></svg></span>The haul</button><button class="tile helpBtn"><span class="knob k-zap"><svg class="i"><use href="#i-help"/></svg></span>How to play</button><button class="tile" data-open="settings"><span class="knob k-laser"><svg class="i"><use href="#i-gear"/></svg></span>Settings</button></div>
-    <div id="best" hidden>Best score <b></b></div>
-  </div>
+  </div></div>
 </div></div>
 
 <div class="screen" id="pause" hidden><div class="dash list"><h2>Paused</h2><div class="where" id="pWhere"><i></i><div><b></b><span></span></div></div><div class="panel" id="pOrders"><b>Orders from the mothership</b><ul></ul></div>
   <button class="go" id="resume"><span class="knob"><img data-face="alien" alt=""></span>Keep flying</button>
   <div class="tiles"><button class="tile" id="redo"><span class="knob"><svg class="i"><use href="#i-redo"/></svg></span>Restart</button><button class="tile helpBtn"><span class="knob k-zap"><svg class="i"><use href="#i-help"/></svg></span>How to play</button><button class="tile" data-open="settings"><span class="knob k-laser"><svg class="i"><use href="#i-gear"/></svg></span>Settings</button><button class="tile" id="quit"><span class="knob k-cloak"><svg class="i"><use href="#i-home"/></svg></span>Quit</button></div></div></div>
 
-<div class="screen pop" id="nights" hidden><div class="dash list"><h2>Pick a night</h2><div id="nightList"></div><button class="alt done"><span class="knob k-cloak"><svg class="i"><use href="#i-back"/></svg></span>Back</button></div></div>
+<div class="screen pop" id="nights" hidden><div class="dash list"><h2>Replay a night</h2><div id="nightList"></div><button class="alt done"><span class="knob k-cloak"><svg class="i"><use href="#i-back"/></svg></span>Back</button></div></div>
 
 <div class="screen pop" id="haul" hidden><div class="dash list"><h2>The haul</h2><div id="rank"><div><b></b><span></span></div><div class="bar"><i></i></div></div><div id="shelf"></div><button class="alt done"><span class="knob k-cloak"><svg class="i"><use href="#i-back"/></svg></span>Back</button></div></div>
 
-<div class="screen pop" id="settings" hidden><div class="dash list"><h2>Settings</h2><div id="opts"></div><button class="alt" id="wipeAll"><span class="knob k-laser"><svg class="i"><use href="#i-redo"/></svg></span><span id="wipeText">Erase my progress</span></button><button class="alt done"><span class="knob k-cloak"><svg class="i"><use href="#i-back"/></svg></span>Back</button></div></div>
+<div class="screen pop" id="settings" hidden><div class="dash list"><h2>Settings</h2><div id="opts"></div><button class="alt" id="replay"><span class="knob k-cloak"><svg class="i"><use href="#i-moon"/></svg></span>Replay a night</button><button class="alt" id="wipeAll"><span class="knob k-laser"><svg class="i"><use href="#i-redo"/></svg></span><span id="wipeText">Erase my progress</span></button><button class="alt done"><span class="knob k-cloak"><svg class="i"><use href="#i-back"/></svg></span>Back</button></div></div>
 
 <div class="screen" id="help" hidden><div class="dash list"><h2>How to play</h2><ul id="keys"></ul><h3>Who is out tonight</h3><div id="cast"></div><button class="go" id="helpDone"><span class="knob"><img data-face="alien" alt=""></span>Got it</button></div></div>
 
@@ -2244,12 +2262,13 @@ $('again').onclick = () => { if (G.why === 'win') startNight(G.night + 1); else 
 /* ---------- screens and input ---------- */
 function title() {
   G.mode = 'title'; G.dive = null; $('title').classList.remove('go'); for (const id of ['hud', 'touch', 'paper', 'pause']) $(id).hidden = true; $('title').hidden = false; clearNight(); setNight(1); G.eyes = 0;
-const run = store.get('run'), best = store.get('best'), n = run ? run.night : 1; $('cont').hidden = false; soon(n); $('startText').textContent = n > 1 ? 'Keep going' : 'Start the night'; $('startSub').textContent = `Night ${n}${plan(n)[0] !== 'creek' ? ', ' + townOf(n).name : ''}: ${onTonight(n).map(k => EVENTS[k].tag).join(', plus ')}`; $('best').hidden = !best; $('best').lastElementChild.textContent = best || '';
+const run = store.get('run'), best = store.get('best'), n = run ? run.night : 1; soon(n); $('startText').textContent = run ? 'Resume' : 'Start the night'; $('nightNo').textContent = `Night ${n}${plan(n)[0] !== 'creek' ? ', ' + townOf(n).name : ''}`; $('startSub').textContent = titleOf(n); { const [a, b] = onTonight(n), url = k => `url(data:image/webp;base64,${SHOTS[k]})`, m = $('tonight'); m.className = b ? 'two' : ''; $('cont').classList.toggle('long', !!b); m.style.backgroundImage = url(a); m.style.setProperty('--b', b ? url(b) : 'none'); } $('best').hidden = !best; $('best').lastElementChild.textContent = best || '';
   const t = isTouch(); $('keys').innerHTML = [['fly', 'zap', 'Fly', t ? '' : 'W A S D', t ? `Drag on the ${opt.lefty ? 'right' : 'left'} side of the screen.` : 'Arrow keys work too.'], ['beam', 'beam', 'Beam', t ? '' : 'Space', 'Hover over someone and hold. 100 points each, more for quick catches.'], ['laser', 'laser', 'Laser', t ? '' : 'Click', t ? 'Hold to fire. It aims itself.' : 'Aim with the mouse to shoot down planes.'], ['cloak', 'cloak', 'Cloak', t ? '' : 'Shift', 'Go invisible while the power lasts.'], ['zap', 'zap', 'Lights out', t ? '' : 'Q', 'Kills the phones and blinds the planes. Needs charging.'], ['phone', 'laser', 'Witnesses', '', 'They run for a phone. Catch them before the call goes through.']].map(([i, k, a, b, c]) => `<li><span class="knob k-${k}">${icon(i)}</span><span><b>${a}${b ? `<kbd>${b}</kbd>` : ''}</b>${c}</span></li>`).join('');
 }
 const topNight = () => Math.max(1, (store.get('run') || {}).night || 1, ...Object.keys(store.get('nights') || {}).map(Number));
 addEventListener('pointerdown', () => { if (G.dive && performance.now() - G.dive.at > 700) G.dive.at = -1e9; }); // tap to skip the trip
 const playFrom = n => { const r = store.get('run'), l = store.get('nights') || {}, q = r && r.night === n ? r : l[n] || (firstIn(n) ? { up: { pull: 1, cell: 1, beam: 1, hull: 2, guns: 1, jets: 1 } } : {}); readyTown(plan(n)[0]); G.up = { ...(q.up || {}) }; G.score = q.score || 0; if (G.mode !== 'title' || matchMedia('(prefers-reduced-motion:reduce)').matches) return startNight(n); if (G.dive) return; audioOn(); tone(90, 700, 2.1, 'sawtooth', .06); tone(300, 50, 2.3, 'triangle', .11); G.dive = { n, at: performance.now() }; $('nights').hidden = true; $('title').classList.add('go'); };
+$('rimlights').innerHTML = Array.from({ length: 15 }, (_, i) => { const x = .05 + .9 * i / 14, y = 1 - Math.sqrt(1 - (2 * x - 1) ** 2); return `<i style="left:${(x * 100).toFixed(2)}%;top:calc(var(--ry) * ${y.toFixed(3)});--d:${(-i * .16).toFixed(2)}s;--g:${['#6fdcff', '#dcff7a', '#ffc873'][Math.floor(i / 5)]}"></i>`; }).join('');
 $('start').onclick = () => playFrom((store.get('run') || {}).night || 1);
 $('redo').onclick = () => { if (snd.ctx) snd.ctx.resume(); G.score = G.start; startNight(G.night); };
 // little screens that sit on top of the title or the pause menu
@@ -2264,13 +2283,13 @@ const FILL = {
   nights() { const top = topNight(), cur = (store.get('run') || {}).night || 1, l = store.get('nights') || {}; $('nightList').innerHTML = Array.from({ length: Math.max(9, Math.ceil((top + 1) / 3) * 3) }, (_, i) => { const n = i + 1, ok = n <= top || firstIn(n); return `<button class="night${n === cur ? ' now' : ''}" data-n="${n}" ${ok ? '' : 'disabled'}><i ${shotOf(n)}></i>${ok ? '' : `<em>${icon('lock')}</em>`}<b>Night ${n}</b>${plan(n)[0] !== 'creek' ? `<span class="city">${townOf(n).name}</span>` : ''}<span>${ok ? titleOf(n) : 'Locked'}</span></button>`; }).join(''); },
   haul() { const h = store.get('haul') || {}, all = Object.keys(CAST).reduce((a, k) => a + (h[k] || 0), 0), i = RANKS.filter(q => all >= q[0]).length - 1, next = RANKS[i + 1]; $('rank').querySelector('b').textContent = RANKS[i][1]; $('rank').querySelector('span').textContent = next ? `${all} of ${next[0]} people` : `${all} people`; $('rank').querySelector('.bar i').style.width = (next ? (all - RANKS[i][0]) / (next[0] - RANKS[i][0]) * 100 : 100) + '%';
     const cell = (k, name, pic) => `<figure class="${h[k] ? '' : 'none'}"><div>${pic}${h[k] ? `<u>${h[k]}</u>` : ''}</div>${h[k] ? name : 'Not yet'}</figure>`; $('shelf').innerHTML = Object.keys(CAST).map(k => cell(k, CAST[k], face(k))).join('') + HAUL.map(([k, name, ic]) => cell(k, name, icon(ic))).join(''); },
-  settings() { $('opts').innerHTML = OPTS.filter(o => o[0] !== 'lefty' || isTouch()).map(([k, name, ic, c]) => `<button class="opt" role="switch" data-k="${k}" aria-checked="${opt[k]}"><span class="knob ${c}">${icon(ic)}</span>${name}<i></i></button>`).join(''); $('wipeAll').hidden = G.mode !== 'title'; sure = 0; $('wipeText').textContent = 'Erase my progress'; }
+  settings() { $('opts').innerHTML = OPTS.filter(o => o[0] !== 'lefty' || isTouch()).map(([k, name, ic, c]) => `<button class="opt" role="switch" data-k="${k}" aria-checked="${opt[k]}"><span class="knob ${c}">${icon(ic)}</span>${name}<i></i></button>`).join(''); $('wipeAll').hidden = $('replay').hidden = G.mode !== 'title'; sure = 0; $('wipeText').textContent = 'Erase my progress'; }
 };
 let sure = 0;
 $('opts').onclick = e => { const b = e.target.closest('.opt'); if (!b) return; opt[b.dataset.k] = !opt[b.dataset.k]; b.setAttribute('aria-checked', opt[b.dataset.k]); useOpts(); };
 $('wipeAll').onclick = () => { if (!sure++) { $('wipeText').textContent = 'Tap again to erase everything'; return; } for (const k of ['run', 'nights', 'haul', 'best']) store.set(k, null); show('settings', false); title(); };
 $('nightList').onclick = e => { const b = e.target.closest('.night'); if (b && !b.disabled) playFrom(+b.dataset.n); };
-$('cont').onclick = () => show('nights', true);
+$('replay').onclick = () => { show('settings', false); show('nights', true); };
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => show(b.dataset.open, true); for (const b of document.querySelectorAll('.done')) b.onclick = () => show(b.closest('.screen').id, false);
 addEventListener('click', e => { if (G.mode === 'play' || !e.target.closest('button')) return; audioOn(); if (G.mode !== 'pause') tone(520, 760, .07, 'triangle', .1); });
 const release = () => { input.keys = {}; input.beam = input.fire = input.cloak = false; input.x = input.z = 0; $('stick').style.display = 'none'; stickId = null; for (const b of $('touch').querySelectorAll('button')) b.classList.remove('on'); };
