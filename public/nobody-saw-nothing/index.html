@@ -671,20 +671,20 @@ function person(look) {
 }
 const cowProto = folkMesh('cow', '#ffffff');
 const hull = model('hull', hullMat, hullGlow, true);
-const rim = new T.Group(), rimU = { sweep: { value: 0 }, tint: { value: lin('#6fdcff') }, dim: { value: .3 } };
+const rim = new T.Group(), rimU = { sweep: { value: 0 }, tint: { value: lin('#6fdcff') } };
 // the edge band and portholes glow in two bright pulses that sweep round the craft
-const rimMat = (color, vc) => { const m = new T.MeshBasicMaterial({ color: lin(color), vertexColors: vc, transparent: true, fog: false }); m.onBeforeCompile = q => {
+const rimMat = (color, vc, port) => { const m = new T.MeshBasicMaterial({ color: lin(color), vertexColors: vc, transparent: true, fog: false }); m.onBeforeCompile = q => {
   Object.assign(q.uniforms, rimU); q.vertexShader = 'varying vec3 vRim;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = position;');
-  q.fragmentShader = 'varying vec3 vRim; uniform float sweep, dim; uniform vec3 tint;\n' + q.fragmentShader.replace('#include <output_fragment>', `float w = fract(atan(vRim.x, vRim.z) / 6.2831853 * 2. - sweep), pulse = pow(w, 3.) * smoothstep(1., .93, w);
-    outgoingLight = outgoingLight * (dim + .75 * pulse) + tint * pulse * 1.1;\n#include <output_fragment>`); }; return m; };
-const rimMats = [rimMat('#fff6d8', true), rimMat('#fff1c4', false)], band = new T.Mesh(modelGeo('band', 'glow'), rimMats[0]); rim.add(band, model('portrim')); for (let i = 0; i < 3; i++) rim.add(new T.Mesh(modelGeo('port' + i, 'glow'), rimMats[1]));
+  q.fragmentShader = 'varying vec3 vRim; uniform float sweep; uniform vec3 tint;\n' + q.fragmentShader.replace('#include <output_fragment>', `float w = fract(atan(vRim.x, vRim.z) / 6.2831853 * 2. - sweep), pulse = .25 + .75 * pow(w, 2.) * smoothstep(1., .93, w), lamp = ${port ? '1.' : `pow(.5 + .5 * cos(atan(-vRim.z, vRim.x) * 15.), 5.)`};
+    outgoingLight = ${port ? 'mix(tint, vec3(1.), .45) * (.35 + 1.1 * pulse)' : 'vec3(.17, .2, .23) + tint * lamp * pulse * 1.25'};\n#include <output_fragment>`); }; return m; };
+const rimMats = [rimMat('#fff6d8', true), rimMat('#fff1c4', false, true)], band = new T.Mesh(modelGeo('band', 'glow'), rimMats[0]); rim.add(band, model('portrim')); for (let i = 0; i < 3; i++) rim.add(new T.Mesh(modelGeo('port' + i, 'glow'), rimMats[1]));
 // running lights round the edge of the saucer: the pattern says what the ship is doing
-const BULBS = 40, bulbs = new T.InstancedMesh(new T.SphereGeometry(.085, 10, 6), new T.MeshBasicMaterial({ transparent: true, fog: false }), BULBS), halo = (() => {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(255,255,255,1)'); f.addColorStop(.25, 'rgba(255,255,255,.45)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64);
-  const geo = new T.BufferGeometry(), at = new Float32Array(BULBS * 3), m = new T.Matrix4(); for (let i = 0; i < BULBS; i++) { const a = i / BULBS * TAU, x = Math.sin(a) * 3.3, z = Math.cos(a) * 3.3; at.set([x, .47, z], i * 3); bulbs.setMatrixAt(i, m.makeTranslation(x, .4, z)); bulbs.setColorAt(i, new T.Color(1, 1, 1)); }
-  geo.setAttribute('position', new T.BufferAttribute(at, 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(BULBS * 3), 3)); return new T.Points(geo, new T.PointsMaterial({ map: new T.CanvasTexture(c), size: 1.15, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
-})(), GLOW = ['#6fdcff', '#dcff7a', '#ffc873', '#ff7ab8', '#ff4a22', '#ffffff'].map(c => lin(c)), bulbC = new T.Color();
-bulbs.frustumCulled = halo.frustumCulled = false;
+const BULBS = 40, bulbs = new T.InstancedMesh(new T.SphereGeometry(.085, 10, 6), new T.MeshBasicMaterial({ transparent: true, fog: false }), BULBS), glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(255,255,255,1)'); f.addColorStop(.2, 'rgba(255,255,255,.5)'); f.addColorStop(.5, 'rgba(255,255,255,.14)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+const halos = (spots, size) => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(spots.flat()), 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(spots.length * 3), 3)); const p = new T.Points(geo, new T.PointsMaterial({ map: glowTex, size, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })); p.frustumCulled = false; return p; };
+const ring = Array.from({ length: BULBS }, (_, i) => [Math.sin(i / BULBS * TAU) * 3.3, .4, Math.cos(i / BULBS * TAU) * 3.3]); ring.forEach((p, i) => { bulbs.setMatrixAt(i, new T.Matrix4().makeTranslation(...p)); bulbs.setColorAt(i, new T.Color(1, 1, 1)); });
+const PORTS = 15, halo = halos(ring.map(([x, y, z]) => [x, y + .07, z]), 2), portHalo = halos(Array.from({ length: PORTS }, (_, i) => [Math.cos(i / PORTS * TAU) * 3.68, 0, -Math.sin(i / PORTS * TAU) * 3.68]), 2.6); portHalo.material.depthTest = false; rim.add(portHalo);
+const GLOW = ['#6fdcff', '#dcff7a', '#ffc873', '#ff7ab8', '#ff4a22', '#ffffff'].map(c => lin(c)), bulbC = new T.Color();
+bulbs.frustumCulled = false;
 function runLights(op) {
   const t = G.t, hc = halo.geometry.attributes.color, broke = G.over && G.why === 'shot', alarm = !broke && G.mode === 'play' && (G.watched || G.expo > 60 || u.flash > .1), party = G.streak > 1 && G.streakT > 0 || G.over && G.why === 'win';
   for (let i = 0; i < BULBS; i++) {
@@ -693,10 +693,11 @@ function runLights(op) {
     else if (alarm) { const k = (a * 2 + t * 1.6) % 1; c = GLOW[k < .5 ? 4 : 5]; b = k % .5 < .34 ? 1 : .08; } // red and white, spinning
     else if (u.beam) { c = GLOW[1]; b = Math.pow(.5 + .5 * Math.cos(side * 12 + t * 13), 2); } // green rings racing to the front
     else if (party) { c = GLOW[(i + Math.floor(t * 9)) % 4]; b = .45 + .55 * Math.sin(t * 9 + i * 2.4) ** 2; } // every colour
-    else { const k = (a * 4 - t * .55 + 40) % 1; c = GLOW[Math.floor((a * 4 - t * .55 + 40) % 4) % 3]; b = Math.pow(k, 2.6); } // four comets, each with a fading tail
+    else { const run = (((a * 4 - t * .55) % 4) + 4) % 4, k = run % 1; c = GLOW[Math.floor(run) % 3]; b = Math.pow(k, 2.6); } // four comets, each with a fading tail
     b = .1 + .9 * b; bulbs.setColorAt(i, bulbC.copy(c).multiplyScalar(.3 + b * 1.1)); b *= op * op * .85; hc.setXYZ(i, c.r * b, c.g * b, c.b * b);
   }
-  rimU.tint.value.lerp(broke ? GLOW[2] : alarm ? GLOW[4] : u.beam ? GLOW[1] : party ? GLOW[Math.floor(t * 3) % 4] : GLOW[0], .15); bulbs.instanceColor.needsUpdate = hc.needsUpdate = true; bulbs.material.opacity = op;
+  rimU.tint.value.lerp(broke ? GLOW[2] : alarm ? GLOW[4] : u.beam ? GLOW[1] : party ? GLOW[Math.floor(t * 3) % 4] : GLOW[0], .15); const pc = portHalo.geometry.attributes.color, pp = portHalo.geometry.attributes.position, tc = rimU.tint.value; for (let i = 0; i < PORTS; i++) { const w = (((Math.atan2(pp.getX(i), pp.getZ(i)) / TAU * 2 - rimU.sweep.value) % 1) + 1) % 1, b = (.12 + .8 * w * w * clamp((1 - w) / .07, 0, 1)) * op * op * ease(.35 + 1.1 * Math.cos(Math.atan2(pp.getX(i), pp.getZ(i)) + rim.rotation.y - YAW)); pc.setXYZ(i, tc.r * b, tc.g * b, tc.b * b); } pc.needsUpdate = true;
+  bulbs.instanceColor.needsUpdate = hc.needsUpdate = true; bulbs.material.opacity = op;
 }
 // the cabin always faces the camera, so the crew and the panel stay readable
 const cabin = new T.Group(); cabin.position.y = .72; cabin.rotation.y = YAW; const DROP = .34, SIT = { y: 1.04, z: .34 }, deskM = model('desk', crewMat); deskM.position.y = -DROP; cabin.add(deskM);
