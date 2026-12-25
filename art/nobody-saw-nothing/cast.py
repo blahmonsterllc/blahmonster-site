@@ -5,20 +5,33 @@ from kit import *
 BLACK = '#0c0b10'
 
 
-def hand(at, side, sk, aim=(0, 0, -1), size=1.0, fingers=3):
-    """Chunky cartoon mitt: palm, a few fat fingers and a thumb."""
+def hand(at, sk, aim, palm, thumb, size=1.0, curl=.5, spread=.12, tuck=.0):
+    """Clay hand: thick slab of a palm, four fat blunt fingers and a proper thumb.
+
+    aim is wrist to knuckles, palm is the way the palm faces, thumb is the side the thumb is on.
+    curl runs from 0 (flat) to 1 (gripping); tuck pulls the thumb across the palm.
+    """
     a = V(aim).normalized()
-    across = a.cross(V((0, 1, 0)))
-    across = (V((1, 0, 0)) if across.length < .1 else across.normalized())
-    at = V(at)
-    p = [ball(at + a * .06 * size, .085 * size, seg=20)]
-    for i in range(fingers):
-        o = (i - (fingers - 1) / 2) * .062 * size
-        b = at + a * .1 * size + across * o
-        p.append(tube([b, b + a * .075 * size + across * o * .25, b + a * .13 * size + across * o * .2 + V((0, -.03, 0)) * size], [.037 * size, .036 * size, .031 * size]))
-    t = at + a * .03 * size + V((0, -.05, 0)) * size
-    p.append(tube([t, t + a * .05 * size + V((0, -.065, 0)) * size, t + a * .1 * size + V((0, -.075, 0)) * size], [.04 * size, .038 * size, .031 * size]))
-    return blob(p, skin(sk), .011, 5, 'hand')
+    n = V(palm)
+    n = (n - a * n.dot(a)).normalized()
+    x = a.cross(n)
+    x = x if x.dot(V(thumb)) > 0 else -x
+    at, k = V(at), size
+    turn = Matrix((x, n, a)).transposed().to_euler()
+    p = [box(at + a * .085 * k, (.185 * k, .082 * k, .15 * k), None, turn, .04 * k), tube([at - a * .05 * k, at + a * .04 * k], .058 * k),
+         ball(at + a * .055 * k + x * .06 * k + n * .025 * k, (.045 * k, .036 * k, .06 * k), None, turn, 20)]
+    for i, (ln, r) in enumerate(((.92, .0275), (1.04, .0285), (.98, .0275), (.78, .0245))):
+        o = 1.5 - i
+        d = (a + x * o * spread).normalized()
+        c = at + a * (.15 - .006 * o * o) * k + x * o * .0525 * k
+        pts, ang = [c], .12 + curl * .35
+        for seg in (.062, .05, .042):  # each joint bends a little further toward the palm
+            pts.append(pts[-1] + (d * math.cos(ang) + n * math.sin(ang)) * seg * ln * k)
+            ang += curl * 1.15
+        p.append(tube(pts, [r * k, r * 1.04 * k, r * k, r * .97 * k]))
+    b = at + a * .045 * k + x * .07 * k + n * .012 * k
+    p.append(tube([b, b + (x * (.055 - tuck * .05) + a * .045 + n * (.018 + tuck * .045)) * k, b + (x * (.075 - tuck * .12) + a * .115 + n * (.03 + tuck * .06)) * k], [.036 * k, .031 * k, .029 * k]))
+    return blob(p, skin(sk), .0068, 3, 'hand')
 
 
 def shoe(x, y, c, sole='#2a1c16', s=1.0, boot=0):
@@ -92,7 +105,7 @@ def farmer():
     for s, el, wr in ((-1, (-.5, -.02, 1.28), (-.55, -.1, 1.6)), (1, (.5, -.02, 1.26), (.53, -.12, 1.57))):
         o += sleeve((s * .27, .04, 1.37), el, V(el).lerp(V(wr), .35), .083, shirt, '#a8342a')
         o.append(blob([tube([V(el).lerp(V(wr), .3), wr], [.062, .055])], skin(sk), .012, 3))
-        o.append(hand(wr, s, sk, V(wr) - V(el), 1.3))
+        o.append(hand(wr, sk, (s * .12, 0, 1), (0, -1, .1), (-s, 0, 0), 1.2, .5, .16))
     o.append(tube([(-.09, -.1, 1.48), (0, -.15, 1.445), (.09, -.1, 1.48)], .032, cloth('#a8342a')))
     return o
 
@@ -127,7 +140,7 @@ def grandma():
     # clutching her handbag
     for s, el, wr in ((-1, (-.37, -.06, .74), (-.17, -.3, .68)), (1, (.37, -.06, .74), (.15, -.31, .7))):
         o += sleeve((s * .23, .03, .95), el, wr, .075, card, '#d5748c')
-        o.append(hand(V(wr) + (V(wr) - V(el)).normalized() * .02, s, sk, (-s * .5, -.35, -.55), 1.0))
+        o.append(hand(V(wr) + V((s * .035, -.09, .075)), sk, (-s * .62, -.22, -.6), (-s * .1, 1, -.2), (-s, 0, .7), .92, .45, .05, .1))
     o += [blob([box((0, -.42, .52), (.32, .13, .2), bevel=.05), ball((0, -.42, .46), (.17, .085, .09))], mat('#2f7f7a', rough=.35, coat=.5), .013, 5, 'bag'), tube([(-.12, -.42, .6), (-.09, -.41, .74), (.09, -.41, .74), (.12, -.42, .6)], .014, mat('#1f5a57', rough=.3)), ball((0, -.495, .6), .026, mat('#e8c24a', rough=.2, metal=.8))]
     return o
 
@@ -157,7 +170,7 @@ def sheriff():
         o += shoe(s * .2, .02, '#3a2418', s=1.2, boot=.06)
         el, wr = (s * .62, .08, 1.1), (s * .39, -.13, .92)  # thumbs hooked in the belt
         o += sleeve((s * .35, .05, 1.41), el, V(el).lerp(V(wr), .45), .105, tan, '#a9874c')
-        o += [blob([tube([V(el).lerp(V(wr), .35), wr], [.072, .062])], skin(sk), .012, 3), hand(wr, s, sk, (-s * .75, -.35, -.5), 1.3)]
+        o += [blob([tube([V(el).lerp(V(wr), .35), wr], [.072, .062])], skin(sk), .012, 3), hand(V(wr) + V((0, -.03, .02)), sk, (-s * .5, -.3, -.75), (-s * .15, 1, -.25), (-s, 0, .6), 1.15, .3, .08)]
         o.append(tube([(s * .25, .02, 1.56), (s * .4, .05, 1.5)], .03, cloth('#a9874c')))
     o += [blob([box((-.36, -.02, .78), (.1, .15, .2), bevel=.03)], mat('#2a1a12', rough=.35, coat=.5), .013, 4), box((.35, -.04, .86), (.07, .1, .13), mat('#22262c', rough=.4), bevel=.015), tube([(.35, -.04, .92), (.35, -.02, 1.0)], .01, mat('#22262c'))]
     return o
