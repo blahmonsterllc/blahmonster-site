@@ -25,7 +25,7 @@ export const games: Game[] = [
 		kind: 'Word search',
 		blurb:
 			'A word search you play like a highlighter on a notebook page. Drag across any straight line and every real word counts.',
-		facts: ['190k-word dictionary', '5 themes', 'Hints'],
+		facts: ['50k-word dictionary', 'New page daily', 'Hints'],
 		url: MARKWORD_URL,
 		cta: 'Play Markword'
 	},

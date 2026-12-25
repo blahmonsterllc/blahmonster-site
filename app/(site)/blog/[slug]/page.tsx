@@ -28,11 +28,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 		<div className="wrap">
 			<article className="article">
 				<header className="page-head">
-					<div className="kicker">
-						<span>{post.tag ?? 'Post'}</span>
-						<span>{formatDate(post.date)}</span>
-					</div>
 					<h1 className="display-2">{post.title}</h1>
+					<p className="page-date">{formatDate(post.date)}</p>
 				</header>
 
 				<div className="prose">
@@ -40,7 +37,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 				</div>
 
 				<a href="/blog" className="text-link back-link">
-					← All writing
+					All writing
 				</a>
 			</article>
 		</div>

@@ -36,7 +36,7 @@
 		"num": "004",
 		"title": "Markword",
 		"slug": "markword",
-		"description": "A word search you play like a highlighter on a notebook page. Drag your finger across the letters in any straight line, and the game checks what you marked against a 190,000-word dictionary. The hidden theme words score big, but any real word you find counts too.\n\nFive themes, hints, and a running best score. Plays in the browser on any phone.",
+		"description": "A word search you play like a highlighter on a notebook page. Drag your finger across the letters in any straight line, and the game checks what you marked against a dictionary of about 50,000 words. The hidden theme words score big, but any real word you find counts too.\n\nA new page every day, timed and the same for everyone. Plays in the browser on any phone.",
 		"category": "Web Game",
 		"year": 2026,
 		"url": "https://markword.blahmonster.com"
@@ -68,7 +68,7 @@
 		"num": "007",
 		"title": "Chain Crew",
 		"slug": "chaincrew",
-		"description": "A daily word-chain game you play with your people. Each word joins the next to make a compound word or phrase: sun, flower, pot, hole, punch. Play on your own each day, compare with your crew, and solve bonus chains together live, each link turning the colour of whoever cracked it.\n\nBuilt for iPhone and Android, with a web version anyone in a group chat can join without installing a thing, and an iMessage app.",
+		"description": "A daily word-chain game you play with your people. Each word joins the next to make a compound word or phrase: sun, flower, pot, hole, punch. Play on your own each day, compare with your crew, and solve bonus chains together live, each link turning the color of whoever cracked it.\n\nBuilt for iPhone and Android, with a web version anyone in a group chat can join without installing a thing, and an iMessage app.",
 		"category": "Game",
 		"year": 2026,
 		"image": "/portfolio/chaincrew-icon.png",

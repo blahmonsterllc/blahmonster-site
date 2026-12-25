@@ -23,10 +23,10 @@ export async function generateStaticParams() {
 }
 
 function linkLabel(url: string): string {
-	if (url.includes('apps.apple.com')) return 'Get it on the App Store ↗';
-	if (url.includes('amazon.com')) return 'Buy on Amazon ↗';
-	if (url.includes('blahmonster.com')) return 'Open it ↗';
-	return 'Visit the site ↗';
+	if (url.includes('apps.apple.com')) return 'Get it on the App Store';
+	if (url.includes('amazon.com')) return 'Buy on Amazon';
+	if (url.includes('blahmonster.com')) return 'Open it';
+	return 'Visit the site';
 }
 
 export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -37,17 +37,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 		return (
 			<div className="wrap">
 				<header className="page-head">
-					<div className="kicker">
-						<span>404</span>
-						<span>Not found</span>
-					</div>
 					<h1 className="display-1">
-						No such <em>project</em>
+						No such project
 					</h1>
 					<p className="lede">That project doesn&apos;t exist, or hasn&apos;t been published yet.</p>
 				</header>
 				<a href="/portfolio" className="text-link back-link">
-					← All projects
+					All projects
 				</a>
 			</div>
 		);
@@ -61,25 +57,19 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 	return (
 		<div className="wrap">
 			<header className="page-head">
-				<div className="kicker">
-					<span>{project.num ?? 'Project'}</span>
-					<span>
-						{project.category} · {project.year}
-					</span>
-				</div>
 				<h1 className="display-1">{project.title}</h1>
 				{lede ? <p className="lede">{lede}</p> : null}
 			</header>
 
-			<div className={`project-hero pv-host tone-${tone}`} data-reveal>
+			<div className={`project-hero tone-${tone}`}>
 				{media}
 			</div>
 
 			<div className="project-body">
-				<div className="prose-lg" data-reveal>
+				<div className="prose-lg">
 					{rest.length ? rest.map((para, i) => <p key={i}>{para}</p>) : <p>{lede}</p>}
 				</div>
-				<aside data-reveal>
+				<aside>
 					<dl className="facts">
 						<div>
 							<dt>Category</dt>
@@ -102,7 +92,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 					</dl>
 					{project.url ? (
 						<div className="btn-row">
-							<a href={project.url} target="_blank" rel="noopener noreferrer" className="pill pill-ink">
+							<a href={project.url} target="_blank" rel="noopener noreferrer" className="btn btn-ink">
 								{linkLabel(project.url)}
 							</a>
 						</div>
@@ -110,15 +100,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 				</aside>
 			</div>
 
-			<div className="next-project" data-reveal>
-				<span className="kicker">Next project</span>
+			<div className="next-project">
+				<span>Next project</span>
 				<a href={`/portfolio/${next.slug}`} className="display-2 next-link">
-					{next.title} <span aria-hidden="true">→</span>
+					{next.title}
 				</a>
 			</div>
 
 			<a href="/portfolio" className="text-link back-link">
-				← All projects
+				All projects
 			</a>
 		</div>
 	);

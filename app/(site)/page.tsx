@@ -1,97 +1,33 @@
 import { getBlogBindings } from '@/lib/blog/cf';
 import { getAllPosts } from '@/lib/blog/store';
-import type { CSSProperties } from 'react';
-import { CephyRadar } from '@/components/site/GamePreviews';
-import { SectionHead, WorkTile } from '@/components/site/Editorial';
-import { projectMedia } from '@/components/site/projectMedia';
+import BlahTriptych, { Blah } from '@/components/site/BlahTriptych';
+import ColorBlah from '@/components/site/ColorBlah';
+import { WordcrossingSign } from '@/components/site/GamePreviews';
+import MarkwordDemo from '@/components/site/MarkwordDemo';
+import TempoDemo from '@/components/site/TempoDemo';
 import { CEPHY_URL, CHAINCREW_URL, MARKWORD_URL, WORDCROSSING_URL } from '@/lib/showcase';
 
-const cssVars = (vars: Record<string, string | number>) => vars as CSSProperties;
+const TAPCLICK_URL = 'https://apps.apple.com/us/app/tapclick-metronome-watch/id6767588626';
+const COLORING_URL = 'https://www.amazon.com/Amazing-Monster-Coloring-Book-1/dp/B0BZFD19CK';
 
-type Selected = {
-	slug: string;
-	title: string;
-	kind: string;
-	year: number;
-	blurb: string;
-	href: string;
-	span?: 4 | 5 | 7;
-	tall?: boolean;
-	cta?: string;
-};
-
-// The homepage's showcase, in order. Pictures and colours come from projectMedia.
-const selected: Selected[] = [
+const alsoMade = [
 	{
-		slug: 'cephy',
-		title: 'Cephy',
-		kind: 'Mac app',
-		year: 2026,
-		blurb: 'A network monitor for the Mac. See every connection each app makes, and block the trackers.',
-		href: CEPHY_URL,
-		span: 7,
-		tall: true
-	},
-	{
-		slug: 'chaincrew',
-		title: 'Chain Crew',
-		kind: 'Word game · iOS, Android & web',
-		year: 2026,
-		blurb: 'A daily word chain you solve together, live. Sun → flower → pot → hole.',
-		href: CHAINCREW_URL,
-		span: 5,
-		tall: true,
-		cta: 'Play today’s chain'
-	},
-	{
-		slug: 'markword',
-		title: 'Markword',
-		kind: 'Word search · Web',
-		year: 2026,
-		blurb: 'Play it like a highlighter on a notebook page. Every real word counts.',
-		href: MARKWORD_URL,
-		cta: 'Play Markword'
-	},
-	{
-		slug: 'wordcrossing',
-		title: 'Wordcrossing',
-		kind: 'Daily crossword · Web',
-		year: 2026,
-		blurb: 'A daily crossword dressed as road signs, timed and ranked.',
-		href: WORDCROSSING_URL,
-		cta: 'Play Wordcrossing'
-	},
-	{
-		slug: 'tapclick',
-		title: 'TapClick',
-		kind: 'iOS & Apple Watch',
-		year: 2026,
-		blurb: 'A metronome built by a drummer, that taps on your wrist.',
-		href: '/portfolio/tapclick'
-	},
-	{
-		slug: 'hank',
 		title: 'Hank',
 		kind: 'Mac app',
-		year: 2026,
 		blurb: 'An AI agent for the Mac that helps you get things done.',
 		href: '/portfolio/hank'
 	},
 	{
-		slug: 'keepset',
 		title: 'Keepset',
 		kind: 'Web app',
-		year: 2026,
 		blurb: 'Connecting people with mental-health professionals. Simple, secure, accessible.',
-		href: 'https://keepset.io'
+		href: '/portfolio/keepset'
 	},
 	{
-		slug: 'lepizzapie',
-		title: 'Le Pizza Pie',
-		kind: 'Brand identity',
-		year: 2024,
-		blurb: 'A hand-drawn Buddha mascot for a friend’s pizza catering business.',
-		href: '/portfolio/lepizzapie'
+		title: 'Editorial spots',
+		kind: 'Illustration',
+		blurb: 'Commissions in pen, ink and iPad. Mostly black and white.',
+		href: '/portfolio/editorial-spots'
 	}
 ];
 
@@ -106,7 +42,7 @@ const disciplines = [
 	},
 	{
 		name: 'Web apps',
-		desc: 'Marketing sites, landing pages and full-stack tools. React, Next.js, Swift, FastAPI — whatever the job needs.'
+		desc: 'Marketing sites, landing pages and full-stack tools. React, Next.js, Swift, FastAPI, whatever the job needs.'
 	},
 	{
 		name: 'Illustration',
@@ -130,7 +66,7 @@ const faqs = [
 	},
 	{ q: 'What do you charge?', a: "It depends on the project. Tell me what you're building." },
 	{ q: 'Why solo?', a: 'By choice. Small means close to the work, less overhead and fewer meetings.' },
-	{ q: 'Are you available?', a: 'Booking late 2026. Earlier slots open up sometimes, so ask.' },
+	{ q: 'Are you available?', a: 'Ask. Tell me what you have in mind and when you need it.' },
 	{
 		q: 'Can you do just illustration, or just code?',
 		a: 'Yes. Either one on its own, or both for the same project.'
@@ -158,297 +94,276 @@ export default async function HomePage() {
 			timeZone: 'UTC'
 		}),
 		name: p.title,
-		tag: p.tag ?? 'post',
 		href: `/blog/${p.slug}`
 	}));
 
 	return (
 		<>
-			{/* ---------- Hero ---------- */}
-			<section className="hero wrap">
-				<div className="hero-grid">
-					<div className="hero-copy">
-						<div className="kicker hero-in" style={cssVars({ '--d': '0s' })}>
-							<span className="status-dot" /> Booking late 2026 · Long Island, NY
-						</div>
-						<h1 className="display-1">
-							<span className="line">
-								<span className="hero-in" style={cssVars({ '--d': '0.05s' })}>
-									Apps, art
-								</span>
-							</span>
-							<span className="line">
-								<span className="hero-in" style={cssVars({ '--d': '0.15s' })}>
-									&amp; everything
-								</span>
-							</span>
-							<span className="line">
-								<span className="hero-in" style={cssVars({ '--d': '0.25s' })}>
-									<em>in between.</em>
-								</span>
-							</span>
-						</h1>
-					</div>
-					<div className="hero-side hero-in" style={cssVars({ '--d': '0.45s' })}>
-						<p className="lede">
-							I design and build applications, and make art, illustration and CAD
-							drawings for projects and commissions.
-						</p>
-						<div className="btn-row">
-							<a href="#work" className="pill pill-ink">
-								See the work
-							</a>
-							<a href="#contact" className="pill pill-line">
-								Start a project
-							</a>
-						</div>
-					</div>
-				</div>
-				<div className="hero-strip hero-in" style={cssVars({ '--d': '0.6s' })}>
-					<span>Word games</span>
-					<span>Mac &amp; iOS apps</span>
-					<span>Web apps</span>
-					<span>Illustration</span>
-					<span>Brand identity</span>
-					<span>CAD design</span>
-					<span>Hardware</span>
-				</div>
-			</section>
-
-			{/* ---------- Selected work ---------- */}
-			<section id="work" className="section wrap">
-				<SectionHead
-					index="01"
-					label="Selected work"
-					title={
-						<>
-							Things I&apos;ve shipped <em>lately</em>
-						</>
-					}
-					aside={
-						<a href="/portfolio" className="text-link">
-							All projects →
+			{/* ---------- Hero: one monster, three ways ---------- */}
+			<section className="hero">
+				<div className="hero-copy">
+					<h1 className="display-1">
+						Apps, art <br />
+						&amp; everything <br />
+						in between.
+					</h1>
+					<p className="lede">
+						I design and build applications, and make art, illustration and CAD drawings for
+						projects and commissions.
+					</p>
+					<div className="btn-row">
+						<a href="#contact" className="btn btn-ink">
+							Start a project
 						</a>
-					}
-				/>
-				<div className="bento">
-					{selected.map((w, i) => {
-						const { media, tone } = projectMedia(w.slug, w.title);
-						return (
-							<WorkTile
-								key={w.slug}
-								href={w.href}
-								title={w.title}
-								kind={w.kind}
-								year={w.year}
-								blurb={w.blurb}
-								cta={w.cta}
-								span={w.span}
-								tall={w.tall}
-								tone={tone}
-								media={media}
-								stagger={w.span === 4 ? (i % 3) * 80 : i * 80}
-							/>
-						);
-					})}
+						<a href="#work" className="text-link">
+							See the work
+						</a>
+					</div>
 				</div>
+				<BlahTriptych />
 			</section>
 
-			{/* ---------- Cephy ---------- */}
-			<section id="cephy" className="feature wrap">
-				<div className="feature-panel" data-reveal>
-					<div className="feature-grid">
-						<div className="feature-copy">
-							<div className="kicker kicker-light">
-								{/* eslint-disable-next-line @next/next/no-img-element */}
-								<img src="/portfolio/cephy-icon.png" alt="" width={36} height={36} />
-								<span>02</span>
-								<span>Featured · Mac app</span>
-							</div>
-							<h2 className="display-2">
-								See who your Mac is <em>talking to.</em>
-							</h2>
-							<p className="lede">
-								Cephy is a network monitor for the Mac. It shows every connection each app makes,
-								explains it in plain English, and quietly blocks the trackers.
-							</p>
-							<div className="btn-row">
-								<a href={CEPHY_URL} target="_blank" rel="noopener noreferrer" className="pill pill-mint">
-									Get Cephy ↗
-								</a>
-								<a
-									href={`${CEPHY_URL}/network-monitor-for-mac`}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="pill pill-ghost"
-								>
-									How it works
-								</a>
+			<div id="work">
+				{/* ---------- Cephy ---------- */}
+				<section id="cephy" className="room room-cephy">
+					<div className="wrap">
+						<div className="cephy-top">
+							<h2 className="display-1">See who your Mac is talking to.</h2>
+							<div>
+								<p className="lede">
+									Cephy is a network monitor for the Mac. It shows every connection each app makes,
+									explains it in plain English, and quietly blocks the trackers.
+								</p>
+								<div className="btn-row">
+									<a href={CEPHY_URL} target="_blank" rel="noopener noreferrer" className="btn btn-mint">
+										Get Cephy
+									</a>
+									<a
+										href={`${CEPHY_URL}/network-monitor-for-mac`}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="text-link"
+									>
+										How it works
+									</a>
+								</div>
 							</div>
 						</div>
-						<div className="feature-visual">
-							<CephyRadar />
-							<div className="cephy-legend">
-								<span>
-									<i className="ok" /> allowed
-								</span>
-								<span>
-									<i className="no" /> tracker blocked
-								</span>
-							</div>
+						{/* eslint-disable-next-line @next/next/no-img-element */}
+						<img
+							className="cephy-shot"
+							src="/portfolio/cephy-privacy-report.webp"
+							alt="Cephy's Privacy Report for one week on a real Mac"
+							width={1400}
+							height={848}
+							loading="lazy"
+							decoding="async"
+						/>
+						<ul className="cephy-points">
+							{cephyPoints.map((p) => (
+								<li key={p.title}>
+									<h3>{p.title}</h3>
+									<p>{p.desc}</p>
+								</li>
+							))}
+						</ul>
+					</div>
+				</section>
+
+				{/* ---------- Games ---------- */}
+				<section id="games" className="room room-markword">
+					<div className="wrap split">
+						<div className="room-copy">
+							<h2 className="display-2">Markword</h2>
+							<p className="lede">
+								A word search you play like a highlighter on a notebook page. Go on, this one works.
+							</p>
+							<a href={MARKWORD_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ink">
+								Play today’s page
+							</a>
+						</div>
+						<MarkwordDemo />
+					</div>
+				</section>
+
+				<div className="pair">
+					<section className="room room-chaincrew">
+						<div className="room-copy">
+							<h2 className="display-2">Chain Crew</h2>
+							<p className="lede">
+								A daily word chain you solve together, live. Sun, flower, pot, hole. On iPhone,
+								Android and the web.
+							</p>
+							<a href={CHAINCREW_URL} target="_blank" rel="noopener noreferrer" className="btn btn-coral">
+								Play today’s chain
+							</a>
+						</div>
+						{/* eslint-disable-next-line @next/next/no-img-element */}
+						<img
+							className="phone"
+							src="/portfolio/chaincrew-app.webp"
+							alt="Today's Chain Crew puzzle on an iPhone, from FINGER down to CABINET"
+							width={780}
+							height={1328}
+							loading="lazy"
+							decoding="async"
+						/>
+					</section>
+					<section className="room room-wordcrossing">
+						<div className="room-copy">
+							<h2 className="display-2">Word&shy;crossing</h2>
+							<p className="lede">
+								A daily crossword dressed as road signs. Same puzzle for everyone, timed and ranked.
+							</p>
+							<a
+								href={WORDCROSSING_URL}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="btn btn-ink"
+							>
+								Play today’s crossword
+							</a>
+						</div>
+						<WordcrossingSign />
+					</section>
+				</div>
+
+				{/* ---------- TapClick ---------- */}
+				<section className="room room-tapclick">
+					<div className="wrap split">
+						<TempoDemo />
+						<div className="room-copy">
+							<h2 className="display-2">TapClick</h2>
+							<p className="lede">
+								A metronome for iPhone and Apple Watch, built by a drummer. It taps the beat on your
+								wrist.
+							</p>
+							<a href={TAPCLICK_URL} target="_blank" rel="noopener noreferrer" className="btn btn-paper">
+								Get it on the App Store
+							</a>
 						</div>
 					</div>
-					<ul className="feature-points">
-						{cephyPoints.map((p, i) => (
-							<li key={p.title} data-reveal style={cssVars({ '--stagger': `${i * 70}ms` })}>
-								<h3>{p.title}</h3>
-								<p>{p.desc}</p>
+				</section>
+
+				{/* ---------- Drawing ---------- */}
+				<div className="pair">
+					<section className="room room-coloring">
+						<ColorBlah />
+						<div className="room-copy">
+							<h2 className="display-2">Color in Blah</h2>
+							<p className="lede">
+								Then do the rest: the Amazing Monster Coloring Book, Vol. 1, is a whole book of monsters.
+							</p>
+							<a href={COLORING_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ink">
+								Buy it on Amazon
+							</a>
+						</div>
+					</section>
+					<section className="room room-pizza">
+						{/* eslint-disable-next-line @next/next/no-img-element */}
+						<img
+							src="/portfolio/le-pizza-pie-brand.png"
+							alt="Le Pizza Pie's mark: a laughing Buddha holding up a pizza"
+							width={560}
+							height={690}
+							loading="lazy"
+							decoding="async"
+						/>
+						<div className="room-copy">
+							<h2 className="display-2">Le Pizza Pie</h2>
+							<p className="lede">
+								A hand-drawn mascot for a friend’s pizza catering business in Huntington, New York.
+							</p>
+							<a href="/portfolio/lepizzapie" className="btn btn-ink">
+								See the project
+							</a>
+						</div>
+					</section>
+				</div>
+
+				<section className="wrap also">
+					<ul className="rows">
+						{alsoMade.map((w) => (
+							<li key={w.title}>
+								<a href={w.href}>
+									<span className="row-title">{w.title}</span>
+									<span className="row-text">{w.blurb}</span>
+									<span className="row-side">{w.kind}</span>
+								</a>
 							</li>
 						))}
 					</ul>
-				</div>
-			</section>
+					<a href="/portfolio" className="text-link">
+						See all projects
+					</a>
+				</section>
+			</div>
 
 			{/* ---------- Studio ---------- */}
-			<section id="studio" className="section wrap">
-				<SectionHead
-					index="03"
-					label="The studio"
-					title={
-						<>
-							One person, <em>every</em> part of the job
-						</>
-					}
-				/>
-				<div className="studio-grid">
-					{disciplines.map((d, i) => (
-						<div key={d.name} className="discipline" data-reveal style={cssVars({ '--stagger': `${(i % 3) * 70}ms` })}>
-							<span className="discipline-num">{String(i + 1).padStart(2, '0')}</span>
-							<h3>{d.name}</h3>
-							<p>{d.desc}</p>
+			<section id="studio" className="wrap section studio">
+				<h2 className="display-2">One person, every part of the job</h2>
+				<dl className="skills">
+					{disciplines.map((d) => (
+						<div key={d.name}>
+							<dt>{d.name}</dt>
+							<dd>{d.desc}</dd>
 						</div>
 					))}
-				</div>
-				<dl className="numbers" data-reveal aria-label="By the numbers">
-					<div>
-						<dt>
-							<span data-count="10">10</span>
-						</dt>
-						<dd>things shipped since 2023</dd>
-					</div>
-					<div>
-						<dt>
-							<span data-count="190000">190,000</span>
-						</dt>
-						<dd>words Markword knows</dd>
-					</div>
-					<div>
-						<dt>
-							<span data-count="24000">24,000</span>
-						</dt>
-						<dd>clued words behind Wordcrossing</dd>
-					</div>
-					<div>
-						<dt>
-							<span data-count="1">1</span>
-						</dt>
-						<dd>person doing all of it</dd>
-					</div>
 				</dl>
 			</section>
 
 			{/* ---------- About ---------- */}
-			<section id="about" className="section wrap about">
-				<figure className="about-art" data-reveal>
-					{/* eslint-disable-next-line @next/next/no-img-element */}
-					<img
-						src="/brand/blahmonster-animated.gif"
-						alt="Blah, the studio mascot"
-						width={443}
-						height={480}
-						decoding="async"
-						loading="lazy"
-					/>
-					<figcaption>Blah, studio mascot. Grumpy on purpose.</figcaption>
-				</figure>
-				<div className="about-copy">
-					<div className="kicker" data-reveal>
-						<span>04</span>
-						<span>About</span>
-					</div>
-					<blockquote className="pull" data-reveal>
-						“I&apos;ve been drawing monsters on walls, garbage cans and sticker paper since the
-						early 2000s. These days they <em>ship as software</em> too.”
-					</blockquote>
-					<div className="faq" data-reveal>
-						{faqs.map((f) => (
-							<details key={f.q}>
-								<summary>{f.q}</summary>
-								<p>{f.a}</p>
-							</details>
-						))}
+			<section id="about" className="room room-about">
+				<div className="wrap about">
+					<Blah className="about-blah" />
+					<div>
+						<blockquote className="display-3">
+							I’ve been drawing monsters on walls, garbage cans and sticker paper since the early
+							2000s. These days they ship as software too.
+						</blockquote>
+						<div className="faq">
+							{faqs.map((f) => (
+								<details key={f.q}>
+									<summary>{f.q}</summary>
+									<p>{f.a}</p>
+								</details>
+							))}
+						</div>
 					</div>
 				</div>
 			</section>
 
 			{/* ---------- Writing ---------- */}
-			<section id="writing" className="section wrap">
-				<SectionHead
-					index="05"
-					label="Writing"
-					title={
-						<>
-							Notes from the <em>workbench</em>
-						</>
-					}
-					aside={
-						<a href="/blog" className="text-link">
-							All writing →
-						</a>
-					}
-				/>
-				<ol className="posts">
-					{posts.map((p, i) => (
-						<li key={p.href} data-reveal style={cssVars({ '--stagger': `${i * 60}ms` })}>
+			<section id="writing" className="wrap section">
+				<div className="sec-head">
+					<h2 className="display-2">Notes from the workbench</h2>
+					<a href="/blog" className="text-link">
+						All writing
+					</a>
+				</div>
+				<ul className="rows rows-posts">
+					{posts.map((p) => (
+						<li key={p.href}>
 							<a href={p.href}>
-								<span className="post-date">{p.date}</span>
-								<span className="post-title">{p.name}</span>
-								<span className="post-tag">{p.tag}</span>
-								<span className="post-arrow" aria-hidden="true">
-									→
-								</span>
+								<span className="row-title">{p.name}</span>
+								<span className="row-side">{p.date}</span>
 							</a>
 						</li>
 					))}
-				</ol>
+				</ul>
 			</section>
 
 			{/* ---------- Contact ---------- */}
-			<section id="contact" className="contact wrap">
-				<div className="contact-panel" data-reveal>
-					<div className="kicker">
-						<span>06</span>
-						<span>Contact</span>
-					</div>
-					<h2 className="display-1 contact-title">
-						Have something <em>in mind?</em>
-					</h2>
+			<section id="contact" className="room room-contact">
+				<div className="wrap">
+					<h2 className="display-1">Have something in mind?</h2>
 					<p className="lede">
 						Tell me what you&apos;re building: rough scope, timeline, and budget if you have one. I
 						reply within two business days.
 					</p>
 					<a href="mailto:hello@blahmonster.com" className="contact-email">
-						hello@blahmonster.com <span aria-hidden="true">→</span>
+						hello@blahmonster.com
 					</a>
-					<div className="contact-links">
-						<a href="https://instagram.com/blahmonster" target="_blank" rel="noopener noreferrer">
-							Instagram ↗
-						</a>
-						<a href="https://github.com/blahmonster" target="_blank" rel="noopener noreferrer">
-							GitHub ↗
-						</a>
-						<span>Long Island, NY</span>
-					</div>
 				</div>
 			</section>
 		</>

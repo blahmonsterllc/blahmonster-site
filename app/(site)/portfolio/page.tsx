@@ -33,20 +33,15 @@ export default function PortfolioPage() {
 	return (
 		<div className="wrap">
 			<header className="page-head">
-				<div className="kicker">
-					<span>Archive</span>
-					<span>{projects.length} projects · 2023–2026</span>
-				</div>
 				<h1 className="display-1">
-					All the <em>work</em>
+					All the work
 				</h1>
 				<p className="lede">
-					Games, apps, illustration and identity, newest first. Each one designed, built and drawn
-					in-house.
+					{projects.length} projects since 2023: games, apps, illustration and identity.
 				</p>
 			</header>
-			<div className="bento">
-				{projects.map((p, i) => {
+			<div className="tiles">
+				{projects.map((p) => {
 					const { media, tone } = projectMedia(p.slug, p.title);
 					return (
 						<WorkTile
@@ -58,13 +53,12 @@ export default function PortfolioPage() {
 							blurb={firstSentence(p.description)}
 							tone={tone}
 							media={media}
-							stagger={(i % 3) * 80}
 						/>
 					);
 				})}
 			</div>
 			<a href="/" className="text-link back-link">
-				← Back to home
+				Back to home
 			</a>
 		</div>
 	);
