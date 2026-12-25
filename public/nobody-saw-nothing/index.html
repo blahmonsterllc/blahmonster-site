@@ -151,6 +151,8 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 let seed = 7; // the town is the same every night, so the layout is learnable
 const srnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + seed / 2147483647 * (b - a); };
 
+const pick2 = a => a[srnd() * a.length | 0];
+
 /* ---------- renderer ---------- */
 const FLY = 10, HALF = 100, YAW = 0.6;
 const renderer = new T.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
@@ -215,14 +217,67 @@ const place = (parts, x, z, ry = 0, bucket) => {
 };
 const at = (x, z, ry, lx, lz) => ({ x: x + Math.cos(ry) * lx + Math.sin(ry) * lz, z: z - Math.sin(ry) * lx + Math.cos(ry) * lz });
 const pools = []; // warm light painted on the ground
+const shade = (hex, k) => '#' + new T.Color(hex).multiplyScalar(k).getHexString();
+const sub = (parts, ...m) => { const q = mat4(...m); return parts.map(p => ({ geo: p.geo, color: p.color, m: q.clone().multiply(p.m) })); };
+const TRIM = '#f4eedd';
+// gable roof built from overlapping shingle courses, ridge along z
+function gable(w, h, d, color, wall, n = 6) {
+  const a = Math.atan2(h, w / 2), L = Math.hypot(h, w / 2), out = [P(prism(w - .5, h - .16, d - .7), wall)];
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < n; i++) { const t = (i + .45) / n; out.push(P(box(L / n * 1.3, .15, d), shade(color, i % 2 ? .88 : 1.06), s * w / 2 * (1 - t), h * t + .08, 0, 0, 0, -s * (a - .07))); }
+    for (const e of [-1, 1]) out.push(P(box(L + .2, .3, .14), TRIM, s * w / 4, h / 2 - .02, e * (d / 2 + .02), 0, 0, -s * a)); // bargeboards
+    out.push(P(box(.16, .2, d), TRIM, s * (w / 2 + .02), -.05, 0));
+  }
+  out.push(P(box(.42, .2, d + .1), shade(color, .7), 0, h + .1, 0)); return out;
+}
+// clapboard walls on a stone footing with corner boards
+function walls(w, h, d, color) {
+  const out = [P(box(w, h, d), color, 0, h / 2, 0), P(box(w + .24, .5, d + .24), '#87908c', 0, .25, 0)];
+  for (let y = .95; y < h - .1; y += .46) out.push(P(box(w + .07, .07, d + .07), shade(color, .74), 0, y, 0));
+  for (const i of [-1, 1]) for (const j of [-1, 1]) out.push(P(box(.26, h, .26), TRIM, i * w / 2, h / 2, j * d / 2));
+  return out;
+}
+function windowAt(solidOut, glowOut, lit, shut, x, y, z, ry, w = 1.15, h = 1.4) {
+  const f = [P(box(w + .34, h + .34, .12), TRIM), P(box(w + .6, .14, .34), TRIM, 0, -h / 2 - .2, .08), P(box(w + .5, .16, .24), TRIM, 0, h / 2 + .22, .05), P(box(.08, h, .08), TRIM, 0, 0, .1), P(box(w, .08, .08), TRIM, 0, .05, .1)];
+  if (shut) for (const s of [-1, 1]) { f.push(P(box(.42, h + .2, .1), shut, s * (w / 2 + .42), 0, .03)); for (let i = -2; i <= 2; i++) f.push(P(box(.3, .06, .04), shade(shut, .65), s * (w / 2 + .42), i * h / 5.4, .09)); }
+  solidOut.push(...sub(f, x, y, z, 0, ry)); glowOut.push(...sub([P(box(w, h, .06), lit ? '#ffcf7d' : '#1d3a45', 0, 0, .05), P(box(w * .24, h, .02), lit ? '#ffe9bd' : '#2a4d59', -w * .36, 0, .085), P(box(w * .24, h, .02), lit ? '#ffe9bd' : '#2a4d59', w * .36, 0, .085)], x, y, z, 0, ry));
+}
+function porch(w, z, roof, y = 2.95) { // deck, steps, posts, railing and a shingled lean-to
+  const o = [P(box(w, .4, 2.2), '#a98f6c', 0, .2, z + 1.1), P(box(1.9, .26, .6), '#8f7859', 0, .13, z + 2.45), P(box(w + .3, .2, .16), TRIM, 0, y - .1, z + 2.15)];
+  for (let i = -1; i <= 1; i += .25) o.push(P(box(.04, .03, 2.2), '#87704f', i * w / 2 * .98, .41, z + 1.1));
+  for (const s of [-1, 1]) { for (const k of [1, .34]) o.push(P(box(.18, y - .4, .18), TRIM, s * (w / 2 - .15) * k, y / 2 + .2, z + 2.05)); const L = (w / 2 - .15) * .66; o.push(P(box(L, .1, .1), TRIM, s * (w / 2 - .15) * .67, 1.25, z + 2.05)); for (let i = 1; i < 6; i++) o.push(P(box(.07, .8, .07), TRIM, s * (w / 2 - .15) * (.34 + .66 * i / 6), .85, z + 2.05)); }
+  for (let i = 0; i < 3; i++) o.push(P(box(w + .5, .13, 1), shade(roof, i % 2 ? .85 : 1.04), 0, y + .12 + (2 - i) * .26, z + 2.05 - (2 - i) * .82, .24));
+  return o;
+}
+function door(color, x, y, z) { return [P(box(1.7, 2.75, .12), TRIM, x, y + 1.32, z), P(box(1.25, 2.4, .12), color, x, y + 1.2, z + .06), P(box(.42, .8, .05), shade(color, .7), x - .28, y + .75, z + .13), P(box(.42, .8, .05), shade(color, .7), x + .28, y + .75, z + .13), P(box(.95, .55, .06), '#ffcf7d', x, y + 1.95, z + .12), P(ball(.08, 6, 4), '#e0b84f', x + .46, y + 1.15, z + .17)]; }
+const chimney = (x, y, z, h = 2.6) => [P(box(1.05, h, .95), '#8f5444', x, y + h / 2, z), P(box(1.3, .24, 1.2), '#c9bfa6', x, y + h, z), P(cyl(.2, .24, .5, 7), '#b5654c', x, y + h + .3, z), ...[.5, 1, 1.5, 2].filter(i => i < h).map(i => P(box(1.09, .06, .99), '#6d3d32', x, y + i, z))];
+let houseN = 0;
 function house(x, z, ry, wall, roof, lit = true) {
-  place([P(box(8, 4.4, 7), wall, 0, 2.2, 0), P(prism(9.2, 3.2, 8), roof, 0, 4.4, 0), P(box(1.1, 3, 1.1), '#7b4a3e', 2.4, 6.6, -1.8),
-    P(box(3.4, .3, 2), '#c9bfa6', 0, .15, 4.3), P(box(3.8, .25, 2.4), roof, 0, 3, 4.5), P(cyl(.12, .12, 2.9, 5), '#eee6d2', -1.6, 1.5, 5.4), P(cyl(.12, .12, 2.9, 5), '#eee6d2', 1.6, 1.5, 5.4),
-    P(box(1.3, 2.4, .15), '#5c2f27', 0, 1.4, 3.55)], x, z, ry);
-  const w = lit ? '#ffcf7d' : '#1d3a45';
-  place([P(box(1.4, 1.3, .1), w, -2.6, 2.6, 3.53), P(box(1.4, 1.3, .1), w, 2.6, 2.6, 3.53), P(box(.1, 1.3, 1.4), w, 4.03, 2.6, 1.4), P(box(.1, 1.3, 1.4), w, -4.03, 2.6, -1)], x, z, ry, glows);
+  const S = [], L = [], kind = houseN++ % 3, shut = ['#2f5d62', '#8a3d2f', '#3d4f6b', '#51683f'][houseN % 4], dc = ['#b8402c', '#2f6d73', '#d29a35'][houseN * 2 % 3];
+  const win = (...a) => windowAt(S, L, lit || a[6], ...a);
+  if (kind === 0) { // cottage with two dormers, ridge running side to side
+    S.push(...walls(9.4, 3.6, 6.8, wall), ...sub(gable(8.4, 3.7, 10.4, roof, wall, 7), 0, 3.6, 0, 0, Math.PI / 2), ...porch(8.6, 3.4, roof), ...door(dc, 0, .4, 3.42), ...chimney(3.3, 4.6, -1.4, 3.6));
+    win(shut, -2.7, 1.95, 3.42, 0); win(shut, 2.7, 1.95, 3.42, 0); win(shut, 4.72, 1.95, 0, Math.PI / 2); win(shut, -4.72, 1.95, 0, -Math.PI / 2); win(null, 4.76, 4.9, 0, Math.PI / 2, .8, .9); win(null, -4.76, 4.9, 0, -Math.PI / 2, .8, .9);
+    for (const s of [-1, 1]) { S.push(P(box(1.9, 1.7, 2.2), wall, s * 2.4, 5, 1.7), ...sub(gable(2.5, 1.05, 2.9, roof, wall, 3), s * 2.4, 5.85, 1.7)); win(null, s * 2.4, 5.1, 2.82, 0, .85, .95); }
+  } else if (kind === 1) { // farmhouse: tall front gable with a side wing
+    S.push(...sub(walls(5.8, 5.6, 8, wall), -1.7, 0, 0), ...sub(gable(6.9, 3, 9, roof, wall), -1.7, 5.6, 0), ...sub(walls(4.6, 3.3, 5.6, wall), 3.4, 0, -.9), ...sub(gable(6.6, 2.3, 5.4, roof, wall, 5), 3.7, 3.3, -.9, 0, Math.PI / 2), ...sub(porch(5.6, 4, roof), -1.7, 0, 0), ...door(dc, -1.7, .4, 4.02), ...chimney(4.5, 4, -1.6, 2.7));
+    win(null, -3.6, 1.95, 4.02, 0, .8); win(null, .2, 1.95, 4.02, 0, .8); win(shut, -3, 4.6, 4.02, 0, .9, 1.2); win(shut, -.4, 4.6, 4.02, 0, .9, 1.2); win(shut, 3.6, 1.95, 1.92, 0); win(null, 5.72, 1.95, -.9, Math.PI / 2); win(shut, -4.62, 1.95, 1.4, -Math.PI / 2); win(shut, -4.62, 4.4, -1.6, -Math.PI / 2, .9, 1.2); win(null, 1.22, 4.75, 2.6, Math.PI / 2, .9, 1);
+    L.push(P(cyl(.42, .42, .06, 12), lit ? '#ffcf7d' : '#1d3a45', -1.7, 6.9, 4.18, Math.PI / 2)); S.push(P(new T.TorusGeometry(.46, .1, 5, 14), TRIM, -1.7, 6.9, 4.2));
+  } else { // two-storey box with bay window and garage
+    S.push(...sub(walls(6.4, 5.4, 6.6, wall), -1.8, 0, 0), ...sub(gable(7.8, 2.7, 7.5, roof, wall), -1.8, 5.4, 0, 0, Math.PI / 2), ...sub(walls(4, 2.9, 5.6, wall), 3.4, 0, .2), ...sub(gable(4.9, 1.7, 6.4, roof, wall, 4), 3.4, 2.9, .2), ...chimney(-4, 6, -1.2, 3), ...door(dc, -.4, .3, 3.32));
+    S.push(P(box(1.9, .3, 1.5), '#a9a591', -.4, .15, 4), P(box(2.3, .16, 1.5), shade(roof, .95), -.4, 3.25, 4, .22), P(box(.14, 2.9, .14), TRIM, -1.3, 1.7, 4.55), P(box(.14, 2.9, .14), TRIM, .5, 1.7, 4.55));
+    S.push(P(box(3, 2.3, .12), TRIM, 3.4, 1.35, 3.02)); for (let i = 0; i < 4; i++) S.push(P(box(2.7, .46, .1), i % 2 ? '#d9d2be' : '#cbc3ad', 3.4, .55 + i * .52, 3.08)); for (let i = -1; i <= 1; i++) L.push(P(box(.6, .28, .05), lit ? '#ffcf7d' : '#1d3a45', 3.4 + i * .85, 2.11, 3.15));
+    S.push(P(box(2.3, 2.1, .9), TRIM, -3.4, 1.7, 3.55), P(box(2.6, .2, 1.2), shade(roof, .9), -3.4, 2.85, 3.6, .15)); for (const i of [-.68, 0, .68]) L.push(P(box(.52, 1.35, .05), lit ? '#ffcf7d' : '#1d3a45', -3.4 + i, 1.85, 4.02));
+    win(shut, -3.4, 4.2, 3.32, 0); win(shut, -.4, 4.35, 3.32, 0, 1, 1.15); win(shut, 1.42, 4.3, -.6, Math.PI / 2, 1, 1); win(shut, -5.02, 1.95, 0, -Math.PI / 2); win(shut, -5.02, 4.2, 0, -Math.PI / 2);
+  }
+  // front yard: stepping path, shrubs, flowers, mailbox
+  const px = kind === 1 ? -1.7 : kind === 2 ? -.4 : 0;
+  for (let i = 0; i < 3; i++) S.push(P(cyl(.6, .62, .1, 7), '#a9a591', px + (i % 2 ? .15 : -.15), .06, 6.6 + i * .95, 0, i));
+  for (const q of [-5, -3.6, 5.1]) { S.push(P(new T.IcosahedronGeometry(.75, 1), pick2(['#3d7a4c', '#4a8450', '#2f6a4c']), q, .55, 4.7 + srnd(0, .5), 0, srnd(0, 3), 0, 1.1, .85, 1)); for (let i = 0; i < 4; i++) S.push(P(ball(.13, 5, 4), pick2(['#f0a6b8', '#ffd77a', '#f4eedd', '#e4664a']), q + srnd(-.7, .7), .85 + srnd(0, .35), 5.1 + srnd(-.1, .4))); }
+  S.push(P(box(.14, 1.2, .14), '#7a6248', px + 1.8, .6, 8.2), P(box(.4, .4, .7), shut, px + 1.8, 1.35, 8.2), P(box(.05, .35, .2), '#e4664a', px + 2.03, 1.6, 8.3));
+  place(S, x, z, ry); place(L, x, z, ry, glows);
   if (lit) pools.push([...Object.values(at(x, z, ry, 0, 6)), 7]);
-  solids.push({ x, z, r: 6 }); doors.push(at(x, z, ry, 0, 6.6));
+  solids.push({ x, z, r: 6.4 }); doors.push(at(x, z, ry, 0, 7));
 }
 function barn(x, z, ry) {
   place([P(box(10, 6, 14), '#a63d2f', 0, 3, 0), P(prism(11.4, 4.2, 15), '#53606a', 0, 6, 0), P(box(4.4, 4.4, .2), '#efe6d3', 0, 2.2, 7.05), P(box(3.8, 3.8, .3), '#8b2f24', 0, 2, 7.08), P(box(.4, 5, .34), '#efe6d3', 0, 2.1, 7.1, 0, 0, .8),
@@ -239,7 +294,6 @@ function tree(x, z, s = 1, pine = srnd() < .6) {
   for (const p of mine) p.m.premultiply(move);
   (chunks[k] = chunks[k] || []).push(...mine);
 }
-const pick2 = a => a[srnd() * a.length | 0];
 function lamp(x, z, ry) {
   place([P(cyl(.1, .16, 5.6, 5), '#3d4d53', 0, 2.8, 0), P(box(1.7, .14, .14), '#3d4d53', .8, 5.5, 0)], x, z, ry);
   place([P(box(.7, .16, .4), '#ffe2a6', 1.5, 5.38, 0)], x, z, ry, glows);
@@ -370,18 +424,77 @@ const cowProto = merge([P(box(1.3, 1.2, 2.4), '#f2ede0', 0, 1.5, 0), P(box(1.34,
 const chuteProto = merge([P(new T.SphereGeometry(2.6, 10, 5, 0, TAU, 0, 1.2), '#e8dcc0', 0, 3.4, 0), P(cyl(.03, .03, 3, 3), '#e8dcc0', -.9, 4, 0, 0, 0, .55), P(cyl(.03, .03, 3, 3), '#e8dcc0', .9, 4, 0, 0, 0, -.55)]);
 chuteProto.material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
 
-/* ---------- saucer, piloted by Blah ---------- */
+/* ---------- saucer, with a grey at the controls ---------- */
 const ship = new T.Group(), hullMat = new T.MeshLambertMaterial({ vertexColors: true, transparent: true });
-const lathe = pts => new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), 28);
-const hull = merge([P(lathe([[0, -.75], [1.1, -.7], [1.5, -.35], [3.5, .05], [3.55, .2], [1.8, .75], [1.6, .8], [0, .85]]), '#c3d0d1'), P(cyl(1.75, 1.95, .22, 28), '#5f7278', 0, .74, 0), P(cyl(1.05, 1.2, .3, 20), '#5f7278', 0, -.75, 0)], hullMat);
-const blah = merge([P(ball(.82, 12, 9), '#17161a', 0, 1.15, 0, 0, 0, 0, 1, 1.35, 1), P(cone(.2, .7, 7), '#f5f1e4', -.6, 2.15, 0, 0, 0, .5), P(cone(.2, .7, 7), '#f5f1e4', .6, 2.15, 0, 0, 0, -.5),
-  P(ball(.25, 8, 6), '#fff', -.3, 1.6, .62, 0, 0, 0, 1, 1.2, .6), P(ball(.21, 8, 6), '#fff', .28, 1.6, .64, 0, 0, 0, 1, 1.2, .6), P(box(.7, .1, .1), '#f5f1e4', 0, 1.12, .84), P(box(.16, .16, .12), '#fff', -.12, 1.05, .87), P(box(.16, .16, .12), '#fff', .12, 1.05, .87)], hullMat);
-const dome = new T.Mesh(new T.SphereGeometry(1.62, 22, 10, 0, TAU, 0, Math.PI / 2).scale(1, 1.2, 1), new T.MeshPhongMaterial({ color: lin('#bfe9f2'), transparent: true, opacity: .26, shininess: 120, specular: 0xffffff, depthWrite: false }));
-dome.position.y = .8;
+const cabinMat = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, emissive: lin('#3c5a58'), emissiveIntensity: .55 });
+const lathe = pts => new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), 36);
+const hull = merge([P(lathe([[0, -.75], [1.1, -.7], [1.5, -.35], [3.5, .05]]), '#7f9298'), P(lathe([[3.5, .05], [3.62, .14], [3.5, .24]]), '#dfe8e6'), P(lathe([[3.5, .24], [2.9, .46]]), '#a9babd'), P(lathe([[2.9, .46], [2.3, .7]]), '#c6d2d1'),
+  P(lathe([[2.3, .7], [2.34, .92], [2.12, .95], [2.08, .72]]), '#eef2ea'), P(cyl(2.1, 2.1, .06, 36), '#15272d', 0, .7, 0), P(cyl(1.05, 1.2, .3, 20), '#54666c', 0, -.75, 0),
+  ...Array.from({ length: 12 }, (_, i) => P(box(.05, .03, 1), '#6d8086', Math.sin((i + .5) * TAU / 12) * 2.9, .49, Math.cos((i + .5) * TAU / 12) * 2.9, .38, (i + .5) * TAU / 12, 0))], hullMat);
+// the cabin always faces the camera, so the pilot and the panel stay readable
+const cabin = new T.Group(), grey = new T.Group(), head = new T.Group(); cabin.position.y = .72; cabin.rotation.y = YAW;
+const skin = '#b4c0b6', skin2 = '#93a298';
+const skull = ball(1, 20, 16); { // narrow chin, wide crown
+  const a = skull.attributes.position;
+  for (let i = 0; i < a.count; i++) { const y = a.getY(i), k = y < .1 ? 1 - .62 * Math.pow((.1 - y) / 1.1, 1.15) : 1; a.setXYZ(i, a.getX(i) * k * 1.02, y * (y < 0 ? 1.12 : .98), a.getZ(i) * k * .92); }
+}
+head.add(merge([P(skull, skin), P(ball(.05, 6, 4), '#2b3532', -.07, -.55, .56), P(ball(.05, 6, 4), '#2b3532', .07, -.55, .56), P(box(.24, .035, .06), '#2b3532', 0, -.78, .46)], cabinMat, false));
+const eyes = [-1, 1].map(q => {
+  const e = new T.Group(); e.position.set(q * .43, -.03, .7); e.rotation.set(-.12, q * .42, q * .5);
+  e.add(merge([P(ball(.4, 16, 12), '#08090c', 0, 0, 0, 0, 0, 0, 1.12, .72, .42)], glow, false), merge([P(ball(.09, 8, 6), '#ffffff', -.13, .1, .15), P(ball(.045, 6, 5), '#9fe8ee', .12, -.1, .14)], glow, false));
+  head.add(e); return e;
+});
+head.position.set(0, 1.62, -.42); head.rotation.x = -.42; // chin up, toward the camera
+grey.add(merge([P(cyl(.13, .13, .4, 8), skin2, 0, .82, -.5), P(cyl(.24, .36, .75, 10), skin2, 0, .4, -.55), P(box(1.1, 1.05, .22), '#33464d', 0, .45, -1.02, -.12), P(box(1.1, .2, .8), '#33464d', 0, .1, -.6)], cabinMat, false), head);
+// curved control desk with a sloped top
+const desk = [], btns = [], slope = .38;
+for (let i = -3; i <= 3; i++) {
+  const a = i * .36, x = Math.sin(a) * 1.5, z = Math.cos(a) * 1.5 - .02;
+  desk.push(P(box(.6, .5, .62), '#26393f', x, .22, z, slope, a, 0), P(box(.56, .05, .58), i % 2 ? '#4a626a' : '#566f77', x, .49, z - .02, slope, a, 0));
+}
+cabin.add(merge(desk, cabinMat, false), grey);
+const BTN = { off: {}, on: {} }, btnCol = (c, on) => BTN[on ? 'on' : 'off'][c] = BTN[on ? 'on' : 'off'][c] || new T.MeshBasicMaterial({ color: lin(c).multiplyScalar(on ? 1.5 : .62), transparent: true });
+const topAt = (a, r, up = .55) => new T.Vector3(Math.sin(a) * r, up - (r - 1.42) * .42, Math.cos(a) * r);
+function button(a, r, size, color, geo = cyl(size, size * 1.1, .1, 12)) {
+  const m = new T.Mesh(geo, btnCol(color)), p = topAt(a, r); m.position.copy(p); m.rotation.set(slope, a, 0, 'YXZ'); cabin.add(m); const b = { m, p, color, lit: 0 }; btns.push(b); return b;
+}
+const bigBeam = button(-.5, 1.42, .23, '#dcff7a'), bigFire = button(.5, 1.42, .23, '#ff4a22'), bigCloak = button(.95, 1.42, .17, '#6fdcff');
+for (const [a, r, c] of [[-1.1, 1.34, '#ffc873'], [-1.1, 1.58, '#ff4a22'], [-.88, 1.46, '#6fdcff'], [-.27, 1.63, '#ffc873'], [.27, 1.63, '#dcff7a'], [-.74, 1.65, '#ffc873'], [.72, 1.65, '#ffc873'], [1.12, 1.62, '#ff4a22']]) button(a, r, .085, c);
+const scr = document.createElement('canvas'); scr.width = 64; scr.height = 48; const sg = scr.getContext('2d'), scrTex = new T.CanvasTexture(scr); scrTex.encoding = T.sRGBEncoding;
+const screenM = new T.Mesh(new T.PlaneGeometry(.52, .38).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: scrTex, transparent: true })); screenM.position.copy(topAt(0, 1.4, .56)); screenM.rotation.x = slope; cabin.add(screenM);
+// thin arms stretched from shoulder to whichever button is being pressed
+const armGeo = cyl(.055, .075, 1, 7).rotateX(Math.PI / 2).translate(0, 0, .5);
+const hands = [-1, 1].map(q => {
+  const arm = merge([P(armGeo, skin)], cabinMat, false), hand = merge([P(ball(.12, 8, 6), skin, 0, .05, 0), ...[-1, 0, 1].map(i => P(cyl(.028, .035, .26, 5), skin, i * .09, .03, .12, 1.35, i * .4))], cabinMat, false);
+  cabin.add(arm, hand); return { q, arm, hand, from: new T.Vector3(q * .3, .74, -.45), at: new T.Vector3(q * .7, .8, 1), btn: null, t: rnd(.4), down: 0 };
+});
+function drive(dt) {
+  const act = G.mode === 'play' && !G.over || G.mode === 'title';
+  for (const b of btns) b.lit = Math.max(0, b.lit - dt);
+  for (const h of hands) {
+    const hold = !act ? null : h.q < 0 ? (u.beam ? bigBeam : null) : u.cloak ? bigCloak : G.loud > .9 ? bigFire : null;
+    h.t -= dt; if (hold) { h.btn = hold; h.t = .25; } else if (h.t <= 0 || !h.btn) { h.btn = pick(btns.filter(b => b.p.x * h.q > .1 && b !== bigFire && b !== bigBeam && b !== bigCloak)); h.t = rnd(.35, .8); }
+    const tap = hold === bigFire ? Math.sin(G.t * 38) > 0 : hold ? true : h.t < .2, p = h.btn.p; v3.set(p.x, p.y + (tap ? .1 : .34), p.z - .08);
+    h.at.lerp(v3, Math.min(1, dt * 18)); if (tap && h.at.distanceTo(v3) < .16) h.btn.lit = .12;
+    h.hand.position.copy(h.at); h.arm.position.copy(h.from); h.arm.scale.z = h.from.distanceTo(h.at); v3.copy(h.at); cabin.localToWorld(v3); h.arm.lookAt(v3);
+  }
+  for (const b of btns) { b.m.material = btnCol(b.color, b.lit > 0 || (b !== bigBeam && b !== bigFire && b !== bigCloak && Math.sin(G.t * 3 + b.p.x * 40) > .75)); b.m.position.y = b.p.y - (b.lit > 0 ? .04 : 0); }
+  // lean into turns, look at the hands, blink, rattle when hit
+  const sx = u.vx * Math.cos(YAW) - u.vz * Math.sin(YAW), k = Math.min(1, dt * 6), hit = u.flash * .22;
+  grey.rotation.z = lerp(grey.rotation.z, -sx * .011, k); head.rotation.y = lerp(head.rotation.y, clamp(sx * .03, -.4, .4) + (u.beam ? -.2 : G.loud > .9 ? .2 : 0), k); head.rotation.z = Math.sin(G.t * 1.3) * .04 + rnd(-hit, hit); head.position.y = 1.62 + Math.sin(G.t * 2.6) * .03;
+  const bl = G.t % 3.7 < .13 ? .12 : 1; for (const e of eyes) e.scale.y = bl;
+  sg.fillStyle = u.flash > .1 ? '#8b1d10' : '#07302b'; sg.fillRect(0, 0, 64, 48); sg.strokeStyle = '#8dffd0'; sg.lineWidth = 3; sg.beginPath(); for (let x = 0; x <= 64; x += 4) sg.lineTo(x, 24 + Math.sin(x * .22 + G.t * 9) * (u.beam ? 17 : 8)); sg.stroke(); scrTex.needsUpdate = true;
+}
+const domeMat = new T.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { a: { value: 1 }, c: { value: lin('#c9f6ff') } },
+  vertexShader: 'varying vec3 n,e,w;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-p.xyz);w=normal;gl_Position=projectionMatrix*p;}',
+  fragmentShader: 'varying vec3 n,e,w;uniform float a;uniform vec3 c;void main(){vec3 N=normalize(n);float f=pow(1.-abs(dot(N,normalize(e))),2.2);float s=smoothstep(.93,.96,dot(N,normalize(vec3(-.62,.62,.5))))*.75;float b=smoothstep(.985,.992,dot(N,normalize(vec3(.62,.3,.72))))*.5;gl_FragColor=vec4(c+s+b,a*clamp(.07+f*.85+s+b,0.,1.));}'
+});
+const dome = new T.Mesh(new T.SphereGeometry(2.14, 40, 20, 0, TAU, 0, Math.PI / 2).scale(1, 1.3, 1), domeMat); dome.position.y = .9; dome.renderOrder = 5;
 const rim = new T.Group(), rimMats = ['#dcff7a', '#ffc873', '#ff6a45'].map(c => new T.MeshBasicMaterial({ color: lin(c), transparent: true }));
-for (let i = 0; i < 12; i++) { const b = new T.Mesh(ball(.2, 7, 5), rimMats[i % 3]); b.position.set(Math.cos(i * TAU / 12) * 3.05, .3, Math.sin(i * TAU / 12) * 3.05); rim.add(b); }
-hull.receiveShadow = blah.castShadow = false;
-ship.add(hull, blah, dome, rim); scene.add(ship);
+for (let i = 0; i < 12; i++) { const b = new T.Mesh(ball(.19, 8, 6), rimMats[i % 3]); b.position.set(Math.cos(i * TAU / 12) * 3.2, .36, Math.sin(i * TAU / 12) * 3.2); rim.add(b); }
+hull.receiveShadow = false; ship.scale.setScalar(1.15);
+ship.add(hull, cabin, dome, rim); scene.add(ship);
 
 const beamMat = new T.ShaderMaterial({
   transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
@@ -751,8 +864,8 @@ function stepShip(dt) {
 }
 function drawShip(dt) {
   const bob = Math.sin(G.t * 2.2) * .22, crash = G.over && G.why === 'shot' ? Math.min(FLY - 1, G.over * G.over * 6) : 0, rise = G.over && G.why === 'win' ? G.over * G.over * 14 : 0;
-  ship.position.set(u.x, FLY + bob - crash + rise, u.z); ship.rotation.set(u.vz * .022 + (crash ? .5 : 0), 0, -u.vx * .022); rim.rotation.y += dt * (u.beam ? 5 : 1.6); blah.rotation.y = YAW + clamp(u.vx * .03, -.5, .5);
-  const o = u.cloak ? .22 : 1; hullMat.opacity = lerp(hullMat.opacity, o, Math.min(1, dt * 9)); rimMats.forEach(m => m.opacity = hullMat.opacity); hull.castShadow = !u.cloak;
+  ship.position.set(u.x, FLY + bob - crash + rise, u.z); ship.rotation.set(u.vz * .022 + (crash ? .5 : 0), 0, -u.vx * .022); rim.rotation.y += dt * (u.beam ? 5 : 1.6); drive(dt);
+  const o = u.cloak ? .22 : 1; hullMat.opacity = lerp(hullMat.opacity, o, Math.min(1, dt * 9)); const op = hullMat.opacity; rimMats.forEach(m => m.opacity = op); cabinMat.opacity = Math.max(.45, op); screenM.material.opacity = op; domeMat.uniforms.a.value = Math.max(.5, op); for (const s of ['on', 'off']) for (const c in BTN[s]) BTN[s][c].opacity = op; hull.castShadow = !u.cloak;
   u.flash = Math.max(0, u.flash - dt * 3); $('hurt').style.opacity = u.flash * .7;
   const R = beamR(); beamMat.uniforms.t.value = G.t; liftMat.uniforms.t.value = G.t * .7; beamMat.uniforms.a.value = lerp(beamMat.uniforms.a.value, u.beam ? 1.5 : 0, Math.min(1, dt * 14)); beam.visible = beamMat.uniforms.a.value > .02;
   beam.position.set(u.x, (FLY - .6) / 2, u.z); beam.scale.set(R, FLY - .6, R); beamLight.position.set(u.x, 6, u.z); beamLight.intensity = lerp(beamLight.intensity, u.beam ? 2.6 : .5 * o, Math.min(1, dt * 10));
@@ -765,7 +878,7 @@ const hotC = lin('#ff4a22'), calmR = lin('#efe9d8');
 /* ---------- camera ---------- */
 const camPos = new T.Vector3(10, 0, 20);
 function stepCam(dt) {
-  const portrait = innerHeight > innerWidth, D = portrait ? 70 : 56, pitch = .9, k = Math.min(1, dt * 4);
+  const portrait = innerHeight > innerWidth, D = (portrait ? 70 : 56) * (G.mode === 'title' ? .66 : 1), pitch = .9, k = Math.min(1, dt * 4);
   camPos.x = lerp(camPos.x, u.x + u.vx * .35, k); camPos.z = lerp(camPos.z, u.z + u.vz * .35, k); G.shake = Math.max(0, (G.shake || 0) - dt * 1.6);
   const s = G.shake * G.shake * 1.6, h = Math.cos(pitch) * D, ty = G.mode === 'title' ? 7 : 4;
   cam.position.set(camPos.x + Math.sin(YAW) * h + rnd(-s, s), ty + Math.sin(pitch) * D + rnd(-s, s), camPos.z + Math.cos(YAW) * h); cam.lookAt(camPos.x, ty, camPos.z);
@@ -833,7 +946,7 @@ function paper() {
   if (won && G.peak < 25) [H, S, C] = pick([['Nothing happened last night', `${G.got} residents presumed to be on vacation`, 'Our photographer reports a very normal sky.'], ['Quiet night in Dull Creek', `Diner notes ${G.got} fewer breakfast orders, blames weather`, 'File photo of nothing.']]);
   else if (won && G.peak < 60) [H, S, C] = pick([['Lights blamed on swamp gas', `County admits it has no swamp. ${G.got} people still not home`, 'Experts say this is a goose.'], ['Sheriff suspects raccoons', `“Big ones,” he adds, as ${G.got} are reported missing`, 'A raccoon, according to the sheriff.']]);
   else if (won) [H, S, C] = pick([['Air Force: “It was a drill”', `Drill involved real explosions and ${G.got} missing people`, 'A drill, seen from below.'], ['Something was up there', `${G.got} gone. Army asks town to stop asking`, 'The Army has asked us not to print this.']]);
-  else if (G.why === 'shot') [H, S, C] = ['Weather balloon shot down', 'Balloon had horns and was “extremely rude,” says farmer', 'The balloon, moments before impact.'];
+  else if (G.why === 'shot') [H, S, C] = ['Weather balloon shot down', 'Balloon had enormous eyes and was “extremely rude,” says farmer', 'The balloon, moments before impact.'];
   else [H, S, C] = ['They are here', 'Everyone saw everything. Full pictures on pages 2 to 40', 'Not a weather balloon.'];
   $('dNight').textContent = 'Night ' + G.night; $('head').textContent = H; $('sub').textContent = S; $('cap').textContent = C;
   const rows = [['People taken', G.got], ['Points for people', G.caught], ['Best streak', 'x' + Math.max(1, G.bestStreak)], ['Cows taken', G.moo], ['Aircraft downed', G.downs], ['Calls that got through', G.calls], ['Peak discovery', Math.round(G.peak) + '%']]; if (won) rows.push(['Quiet bonus', '+' + quiet]);
@@ -888,7 +1001,7 @@ function size() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, in
 addEventListener('resize', size);
 function step(dt) {
   G.t += dt;
-  if (G.mode === 'title') { // attract mode: Blah cruises over Main Street
+  if (G.mode === 'title') { // attract mode: the saucer cruises over Main Street
     const a = G.t * .16; u.vx = Math.cos(a) * 5; u.vz = -Math.sin(a) * 4; u.x = 12 + Math.sin(a) * 30; u.z = 2 + Math.cos(a) * 22; u.beam = Math.sin(G.t * .5) > .2;
     for (const h of G.people) { h.moving = false; pose(h, G.t); } for (const c of G.cows) pose(c, G.t);
   } else if (G.over) { G.over += dt; u.vx *= .96; u.vz *= .96; for (const h of G.people) pose(h, G.t); if (G.why === 'shot') puff(u.x, ship.position.y, u.z, pick(['#ffb060', '#4a5458']), 1, 2, 1.3, .8, 2); if (G.over > 1.7) G.snap = true; }
