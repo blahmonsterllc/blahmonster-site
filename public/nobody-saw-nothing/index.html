@@ -111,7 +111,7 @@ svg.i{width:1em;height:1em;display:block;fill:currentColor}
 
 /* screens */
 .screen{position:fixed;inset:0;display:flex;overflow:auto;touch-action:pan-y}
-#banner .city{color:#ffd65c;font-weight:800}.night span.city{display:block;padding:3px 6px 0;font-weight:700;font-size:14px;line-height:1.1;color:#ffd65c}#title{padding:max(4vh,18px) max(5vw,20px);transition:opacity .35s}#title.go{opacity:0;pointer-events:none}
+#banner .city{color:#ffd65c;font-weight:800}.night span.city{display:block;padding:3px 6px 0;font-weight:700;font-size:14px;line-height:1.1;color:#ffd65c}#title{padding:max(4vh,18px) max(5vw,20px);transition:opacity .35s}#title.go{opacity:0;pointer-events:none}#title.glassy h1{opacity:0}body:has(#title.glassy:not([hidden])) #vig{opacity:.2}h1 i{font-style:normal;display:inline-block}h1 i+br+i+br+i{color:var(--beam)}
 #menu{margin:auto 0;width:min(430px,100%)}
 h1{margin:0 0 22px;font:400 clamp(46px,7.4vw,92px)/.86 'Bowlby One','Arial Black',sans-serif;letter-spacing:-.02em;color:#fbf5e2;text-shadow:0 .035em 0 #a9bcc6,0 .075em 0 #0b2933,0 .1em 24px #04141b;transform:rotate(-3deg);transform-origin:0 50%}
 h1 span{color:var(--beam)}
@@ -156,7 +156,7 @@ i.two::after{content:"";position:absolute;inset:0;background:var(--b) 50% 40%/co
 #iris{position:fixed;left:50%;top:50%;width:250vmax;height:250vmax;margin:-125vmax;border-radius:50%;box-shadow:0 0 0 200vmax #06202a;pointer-events:none;visibility:hidden;z-index:4}
 @media(prefers-reduced-motion:no-preference){#iris.go{animation:iris .75s cubic-bezier(.5,0,.3,1)}@keyframes iris{from{visibility:visible;transform:scale(0)}to{visibility:visible;transform:scale(1)}}
 .pop:not([hidden]) .dash,#pause:not([hidden]) .dash,#help:not([hidden]) .dash{animation:popin .28s cubic-bezier(.2,1.5,.4,1)}@keyframes popin{from{opacity:0;transform:translateY(26px) scale(.94)}}
-#title:not([hidden]) h1{animation:drop .6s cubic-bezier(.2,1.5,.4,1)}@keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-9deg)}}#title:not([hidden]) .dash{animation:popin .5s .12s cubic-bezier(.2,1.4,.4,1) backwards}}
+#title:not([hidden]) h1{animation:drop .6s cubic-bezier(.2,1.5,.4,1)}h1 i{animation:hover 4.2s ease-in-out infinite alternate}h1 i:nth-of-type(2){animation-duration:3.5s;animation-delay:-1.3s}h1 i:nth-of-type(3){animation-duration:3.9s;animation-delay:-2.6s}@keyframes hover{from{transform:translateY(-.05em) rotate(-.5deg)}to{transform:translateY(.05em) rotate(.6deg)}}@keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-9deg)}}#title:not([hidden]) .dash{animation:popin .5s .12s cubic-bezier(.2,1.4,.4,1) backwards}}
 @media(max-width:700px){#nightList{grid-template-columns:repeat(2,minmax(0,1fr))}#shelf{grid-template-columns:repeat(4,minmax(0,1fr))}.pop .dash{padding:16px 13px 20px}}
 @media(max-height:500px){#title .dash{grid-template-columns:1fr 1fr}#title #menu{width:min(390px,50%)}#title .go,#title .tiles{grid-column:1/-1}#title h1 br{display:none}#title h1{font-size:min(34px,4.2vw);white-space:nowrap}#title .tile{padding:7px 4px;font-size:13px}#title .tile .knob{width:30px;height:30px;font-size:16px}#title #best{align-items:center;order:1}#title .tiles{order:2}#shelf{grid-template-columns:repeat(7,minmax(0,1fr))}#nightList{grid-template-columns:repeat(3,minmax(0,1fr))}#pause .dash{width:min(700px,100%);grid-template-columns:1fr 1fr;align-items:start}#pause h2{grid-column:1/-1}#pOrders{grid-row:3/5}}
 
@@ -182,7 +182,7 @@ i.two::after{content:"";position:absolute;inset:0;background:var(--b) 50% 40%/co
 #ups button:hover,#ups button:focus-visible{background:var(--ink);color:var(--paper);outline-color:var(--ink)}
 #sheet .again{display:block;margin:18px auto 0;background:var(--ink);color:var(--paper);padding:14px 26px;font:400 20px/1 'Abril Fatface',Georgia,serif}
 @media(max-width:1000px){#tray{gap:18px;padding-inline:20px}.touch #tray{display:none}}
-@media(max-width:560px){#hud{padding-inline:12px}#quota{font-size:15px}#score{font-size:28px}#stage{font-size:15px}#seen,#clock{font-size:14px;line-height:1.2}#info .panel{min-width:0;padding:8px 11px}#expo{padding:8px 11px;grid-template-columns:38px 1fr;gap:0 9px}#eye{width:38px;height:38px}#eye i{width:18px;height:18px;margin:-9px}#heads{max-width:146px;gap:4px}#heads i{width:13px;height:16px}#heads i.on::before{left:2px;top:6px}#heads i.on::after{left:7px;top:6px}#tools{margin-top:14px}#toast{font-size:16px}#title{background:linear-gradient(#0b2c44d9 0,#0b2c4400 42%,#0b2c4400 56%,#0b2c44e6)}#menu{margin:0;display:flex;flex-direction:column;justify-content:space-between}h1{font-size:clamp(46px,15vw,64px)}#title p{display:none}#cast{gap:8px}#cast figure{font-size:12px;letter-spacing:-.02em}#cols,#ups{grid-template-columns:1fr}#ups button{min-height:0}#sheet{font-size:16px}}
+@media(max-width:560px){#hud{padding-inline:12px}#quota{font-size:15px}#score{font-size:28px}#stage{font-size:15px}#seen,#clock{font-size:14px;line-height:1.2}#info .panel{min-width:0;padding:8px 11px}#expo{padding:8px 11px;grid-template-columns:38px 1fr;gap:0 9px}#eye{width:38px;height:38px}#eye i{width:18px;height:18px;margin:-9px}#heads{max-width:146px;gap:4px}#heads i{width:13px;height:16px}#heads i.on::before{left:2px;top:6px}#heads i.on::after{left:7px;top:6px}#tools{margin-top:14px}#toast{font-size:16px}#title{background:linear-gradient(#0b2c4400 0,#0b2c4400 56%,#0b2c44e6)}#menu{margin:0;display:flex;flex-direction:column;justify-content:space-between}h1{font-size:clamp(46px,15vw,64px)}#title p{display:none}#cast{gap:8px}#cast figure{font-size:12px;letter-spacing:-.02em}#cols,#ups{grid-template-columns:1fr}#ups button{min-height:0}#sheet{font-size:16px}}
 @media(max-height:500px){.touch #toast{top:calc(8px + env(safe-area-inset-top));max-width:min(300px,38vw)}.touch #banner{top:58%}}
 @media(max-height:620px){#title p{display:none}h1{font-size:44px;margin-bottom:12px}.list{gap:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#heads i.on{animation:none}}
@@ -244,7 +244,7 @@ i.two::after{content:"";position:absolute;inset:0;background:var(--b) 50% 40%/co
 </div>
 
 <div class="screen" id="title"><div id="menu">
-  <div><h1>Nobody <br>saw <br><span>nothing</span></h1><p>Fill the ship with people before sunrise. If a witness gets to a phone, the Air Force comes looking.</p></div>
+  <div><h1><i>Nobody</i> <br><i>saw</i> <br><i>nothing</i></h1><p>Fill the ship with people before sunrise. If a witness gets to a phone, the Air Force comes looking.</p></div>
   <div class="dash list">
     <button class="go" id="start"><span class="knob"><img data-face="alien" alt=""></span><span><span id="startText">Start the night</span><small id="startSub"></small></span></button>
     <button class="alt" id="cont" hidden><span class="knob k-cloak"><svg class="i"><use href="#i-moon"/></svg></span>Pick a night</button>
@@ -2009,17 +2009,34 @@ space.add(new T.HemisphereLight(lin('#b9d2ff'), lin('#2b2447'), .75)); { const a
   Object.assign(sky0, { globe, clouds, luna, pin, ringP, twinkle, sun, dust, dustM, streak, tail, air, wink, shot: 3 });
 }
 const qa = new T.Quaternion(), qb = new T.Quaternion(), AX = new T.Vector3(1, 0, 0), AY = new T.Vector3(0, 1, 0), AZ = new T.Vector3(0, 0, 1), spot3 = (x, y, d) => { const h = Math.tan(19 * Math.PI / 180) * d; return new T.Vector3(x * h * camS.aspect, y * h, -d); }, dObj = new T.Object3D();
+const pageY = (e, end) => { let y = end ? e.offsetHeight : 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; }; // where it is laid out, ignoring its entrance animation
+// On a phone the game's name is part of the scene, so the ship can fly in front of it and the last letter shows through the dome.
+const sign = (() => { const m = new T.Group(), words = [0, 1, 2].map(() => { const c = document.createElement('canvas'), tex = new T.CanvasTexture(c), w = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .3, fog: false, toneMapped: false })); tex.encoding = T.sRGBEncoding; tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; w.renderOrder = -.5; w.userData = { c, tex }; m.add(w); return w; }); m.visible = false; space.add(m); return { words, m, key: '', g: [0, 0], h: 1, t0: 0, last: 0 }; })();
+function paintSign(h1) { // same type, colours and tilt as the heading it stands in for
+  const fs = parseFloat(getComputedStyle(h1).fontSize), W = innerWidth, x0 = pageX(h1), hh = h1.offsetHeight, key = [W, fs, x0, hh, document.fonts ? document.fonts.check("40px 'Bowlby One'") : 1].join(); if (key === sign.key) return; sign.key = key;
+  const k = Math.min(3, Math.max(2, devicePixelRatio || 1)), pad = 40; let g, all; sign.h = hh + pad * 2;
+  sign.words.forEach((word, n) => { const { c, tex } = word.userData; g = c.getContext('2d'); c.width = Math.round(W * k); c.height = Math.round(sign.h * k); g.scale(k, k); g.translate(x0, pad + hh / 2); g.rotate(-3 * Math.PI / 180); g.translate(0, -hh / 2); g.font = `400 ${fs}px 'Bowlby One','Arial Black',sans-serif`; g.textBaseline = 'alphabetic';
+  const f = g.measureText('Nobody'), up = f.fontBoundingBoxAscent || fs * 1.07, dn = f.fontBoundingBoxDescent || fs * .44, lh = fs * .86, rows = h1.innerText.trim().split(/\s+/).map((w, i) => { let x = 0; return [...w].map(ch => { const q = [ch, x, i * lh + (lh - up - dn) / 2 + up, i === 2 ? '#dcff7a' : '#fbf5e2']; x += g.measureText(ch).width - fs * .02; return q; }); }); all = rows[n];
+  const pass = (dy, col) => { for (const [ch, x, y, own] of all) { g.fillStyle = col || own; g.fillText(ch, x, y + dy * fs); } }; pass(.075, '#0b2933'); pass(.035, '#a9bcc6'); pass(0); tex.dispose(); tex.needsUpdate = true; });
+  const l = all[all.length - 1], w = g.measureText(l[0]).width, a = -3 * Math.PI / 180, px = l[1] + w / 2, py = l[2] - fs * .28 - hh / 2; sign.g = [x0 + px * Math.cos(a) - py * Math.sin(a), hh / 2 + px * Math.sin(a) + py * Math.cos(a), fs]; // where the G is
+}
+const pageX = e => { let x = 0; for (; e; e = e.offsetParent) x += e.offsetLeft; return x; };
 const DIVE = 2700; // the trip round the back of the Earth, in milliseconds
 function stepSpace(dt) { // everything is placed by where it should sit on the screen, so it works upright and sideways
   const S = sky0, t = G.t, tall = innerWidth < innerHeight, wide = !tall; camS.aspect = innerWidth / innerHeight; camS.updateProjectionMatrix();
-  const go = G.dive ? clamp((performance.now() - G.dive.at) / DIVE, 0, 1) : 0, g2 = go * go, D = Math.max(26, 9.4 / (.66 * .689 * camS.aspect)), E = wide ? 92 : 128;
-  const E0 = wide ? spot3(innerHeight < 500 ? .3 : .08, innerHeight < 500 ? .5 : .46, E) : spot3(-.44, .3, E), P0 = wide ? spot3(.52, -.3, D) : spot3(.27, -.13, D); P0.x += Math.sin(t * .7) * .25; P0.y += Math.sin(t * 1.1) * .3;
-  world.position.copy(E0); S.globe.rotation.y = t * .16 + 3.1; S.clouds.rotation.y = t * .21; S.luna.position.set(Math.cos(t * .05 + .35) * 21, 7 + Math.sin(t * .05) * 2, Math.sin(t * .05 + .35) * 9); S.luna.rotation.y = t * .1; S.sun.position.copy(wide ? spot3(-.95, .93, 300) : spot3(.8, .92, 300));
+  const go = G.dive ? clamp((performance.now() - G.dive.at) / DIVE, 0, 1) : 0, g2 = go * go, E = wide ? 92 : 150, W = innerWidth, H = innerHeight;
+  // held upright, the ship sits between the title and the menu, whatever size the phone is, with the G of the title behind its glass
+  const h1 = $('title').querySelector('h1'), phone = tall && W <= 560, gapA = tall ? pageY(h1, 1) : 0, gapB = tall ? pageY($('title').querySelector('.dash')) : H; if ($('title').classList.contains('glassy') !== phone) $('title').classList.toggle('glassy', phone); sign.m.visible = phone; if (phone) paintSign(h1);
+  const top = pageY(h1), gx = sign.g[0], gy = top + sign.g[1], wpx = phone ? clamp((gapB - 10 - (gy - sign.g[2] * .62)) / .69, W * .4, W * .67) : clamp((gapB - gapA + H * .03) / .74, W * .34, W * .62), D = tall ? 9.4 / (wpx / W * .689 * camS.aspect) : Math.max(26, 9.4 / (.66 * .689 * camS.aspect));
+  const shipX = phone ? Math.min(gx + wpx * .17, W - wpx * .4) : W - wpx / 2 - 10, shipY = phone ? gy - sign.g[2] * .62 + wpx * .485 : gapB - 12 - wpx * .3;
+  const E0 = wide ? spot3(innerHeight < 500 ? .3 : .08, innerHeight < 500 ? .5 : .46, E) : spot3(-.5, 1 - 2 * (gapA + (gapB - gapA) * .38) / H, E), P0 = wide ? spot3(.52, -.3, D) : spot3(2 * shipX / W - 1, 1 - 2 * shipY / H, D); P0.x += Math.sin(t * .7) * .25; P0.y += Math.sin(t * 1.1) * .3;
+  world.position.copy(E0); S.globe.rotation.y = t * .16 + 3.1; S.clouds.rotation.y = t * .21; S.luna.position.set(Math.cos(t * .05 + .35) * 21, 7 + Math.sin(t * .05) * 2, Math.sin(t * .05 + .35) * 9); S.luna.rotation.y = t * .1; S.luna.visible = !phone; S.sun.position.copy(wide ? spot3(-.95, .93, 300) : spot3(.8, .92, 300));
   const pulse = t * .8 % 1; S.ringP.scale.setScalar(.4 + pulse * 1.7); S.ringP.material.opacity = 1 - pulse; for (const m of S.twinkle) m.scale.setScalar(m.userData.k * (.45 + .55 * Math.abs(Math.sin(t * m.userData.s + m.userData.p))));
   // out to the right, round the far side, and gone: the Earth itself hides the ship
   const s = go ** 1.45, near = (x, y, z) => E0.clone().add(new T.Vector3(x, y, z)), way = go && new T.CatmullRomCurve3([P0, E0.clone().multiplyScalar(.66).add(new T.Vector3(11.5, -6, 0)), near(16.5, -4.5, 6), near(14.5, -1, -8), near(4, 2.5, -17), near(-6, 3, -17)], false, 'centripetal'), p = go ? way.getPointAt(s) : P0.clone(), size = 1 - .64 * ease(clamp(s * 1.25, 0, 1)), lean = Math.sin(Math.min(1, s * 1.3) * Math.PI);
   ship.position.copy(p); ship.scale.setScalar(1.3 * size); ship.quaternion.setFromAxisAngle(AZ, -.2 + Math.sin(t * .9) * .035 + lean * .42).multiply(qa.setFromAxisAngle(AX, .36 + Math.sin(t * 1.3) * .03 + lean * .12)).multiply(qb.setFromAxisAngle(AY, -1.35 + Math.sin(t * .5) * .08 + s * .7));
   camS.position.set(0, 0, 0).lerp(E0, ease(go) * .36); camS.position.x += Math.sin(t * .2) * .4; camS.rotation.set(0, 0, ease(go) * -.05); camS.updateMatrixWorld();
+  if (phone) { const now = performance.now(); if (now - sign.last > 600) sign.t0 = now; sign.last = now; const a = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : clamp((now - sign.t0) / 620, 0, 1), e = 1 + 2.4 * (a - 1) ** 3 + 1.4 * (a - 1) ** 2, d = 80, un = 2 * Math.tan(19 * Math.PI / 180) * d / H; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1, op = Math.min(a * 3, 1) * clamp(1 - go * 7, 0, 1); sign.words.forEach((w, i) => { w.scale.set(W * un, sign.h * un, 1); w.position.set(Math.sin(t * .8 + i * 1.9) * 1.6 * un * calm, Math.sin(t * 1.5 - i * 1.15) * 4.2 * un * calm, i * .2); w.rotation.z = Math.sin(t * 1.05 + i * 2.1) * .009 * calm; w.material.opacity = op; w.material.alphaTest = .3 * op; }); sign.m.position.copy(spot3(0, 1 - 2 * (top - 40 + sign.h / 2 - 60 * (1 - e)) / H, d)).add(camS.position); sign.m.visible = op > .02; }
   let away = Math.atan2(P0.y - E0.y * D / E, P0.x - E0.x * D / E); if (go) { const a = p.clone().project(camS), b = way.getPointAt(Math.min(1, s + .012)).project(camS), c = way.getPointAt(Math.max(0, Math.min(1, s + .012) - .012)).project(camS); away += wrap(Math.atan2(c.y - b.y, (c.x - b.x) * camS.aspect) - away) * clamp(go * 5, 0, 1); }
   const L = 46, q = S.tail, z = size; q.scale.set(L * z, 14 * z, 1); q.rotation.z = away; q.position.set(p.x + Math.cos(away) * L * z * .34, p.y + .5 * z + Math.sin(away) * L * z * .34, p.z - 1.5); q.material.uniforms.t.value = t; q.material.uniforms.k.value = .82 + Math.sin(t * 7) * .03 + Math.sin(go * Math.PI) * .4 - clamp((go - .86) / .1, 0, 1) * 1.3; q.visible = go < .95;
   // a last wink of light at the edge as it slips out of sight
@@ -2238,7 +2255,17 @@ for (const [id, k] of [['tBeam', 'beam'], ['tFire', 'fire'], ['tCloak', 'cloak']
 }
 
 /* ---------- loop ---------- */
-let ratio = Math.min(devicePixelRatio || 1, 2), slow = 0, last = 0;
+const SHARP = Math.min(devicePixelRatio || 1, 2), LOW = Math.min(SHARP, 1);
+let ratio = SHARP, last = 0; const tune = { mode: '', step: 0, n: 0, sum: 0, skip: 1, was: 0, keep: {} };
+function sharpness(raw) { // drop the picture size only if that really makes it smoother: a phone saving battery runs at half speed whatever we draw
+  const q = tune, m = G.mode === 'title' ? 'title' : 'play', set = v => { if (v !== ratio) { ratio = v; size(); } q.skip = 1; };
+  if (m !== q.mode) { Object.assign(q, { mode: m, step: 0, n: 0, sum: 0 }); set(q.keep[m] || SHARP); return; }
+  if (raw > .5) return; q.sum += raw; if (++q.n < 45) return; const avg = q.sum / q.n; q.n = q.sum = 0; if (q.skip) { q.skip = 0; return; }
+  if (q.step === 0) { if (avg > .027 && ratio > LOW) { q.was = avg; q.back = ratio; q.step = 1; set(LOW); } }
+  else if (q.step === 1) { if (avg > q.was * .85) { q.step = 9; set(q.back); } else if (avg > .027) { q.step = 9; moon.castShadow = false; } else { q.step = 2; set((LOW + q.back) / 2); } }
+  else if (q.step === 2) { q.step = 9; if (avg > .024) set(LOW); }
+  if (q.step === 9) q.keep[m] = ratio;
+}
 function size() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', size);
 function step(dt) {
@@ -2254,11 +2281,11 @@ function step(dt) {
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (G.mode === 'pause' || G.mode === 'paper') return;
   step(dt); draw(); drawOver(dt); hud(dt); if (G.snap) { G.snap = false; snap(); paper(); }
-  slow = raw < .5 ? slow * .96 + raw * .04 : slow; if (slow > .027 && G.t > 4) { slow = .016; if (ratio > 1) { ratio = Math.max(1, ratio - .35); size(); } else if (moon.castShadow) moon.castShadow = false; else if (ratio > .65) { ratio -= .15; size(); } }
+  sharpness(raw);
 }
 if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) document.body.classList.add('touch');
 setLook(0); size(); title(); requestAnimationFrame(frame);
-window.nsn = { planFor, pilot, mate, btns, sticks, G, u, input, step, addFoe, startNight, blackout, setLook, win, raise, renderer, scene, space, camS, get NAV() { return NAV; }, get town() { return town; }, TOWNS, useTown, EVENTS }; // handy from the console
+window.nsn = { sharpness, get ratio() { return ratio; }, planFor, pilot, mate, btns, sticks, G, u, input, step, addFoe, startNight, blackout, setLook, win, raise, renderer, scene, space, camS, get NAV() { return NAV; }, get town() { return town; }, TOWNS, useTown, EVENTS }; // handy from the console
 }
 </script>
 </body>
