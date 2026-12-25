@@ -15,6 +15,7 @@ from kit import *  # loads bpy, which provides mathutils
 from mathutils.bvhtree import BVHTree
 import alien
 import folk
+import landmarks
 import planes
 import refits
 from alien import INK, SKIN
@@ -53,7 +54,7 @@ def fib(n):
 RAYS = fib(48)
 
 
-def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=False, shade=(), deep=1):
+def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=False, shade=(), deep=1, reach=.45):
     """budget is a triangle count shared between the objects by surface detail; shade objects only cast soft shadow."""
     pivot = V(pivot)
     for o in objs:
@@ -84,7 +85,7 @@ def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=
             n, k = v.normal, 1
             if ao and not g:
                 rays = [r if r.dot(n) > 0 else -r for r in RAYS]
-                hits = sum(1 for r in rays if tree.ray_cast(v.co + n * .006, r, .45)[0] is not None)
+                hits = sum(1 for r in rays if tree.ray_cast(v.co + n * .006, r, reach)[0] is not None)
                 k = (1 - ao * hits / len(rays)) ** deep
             P_.append(three((v.co - pivot) * scale))
             N.append(three(n))
@@ -235,6 +236,21 @@ def air_force():
         pack(n, getattr(planes, n)(), tris, 1, ao=.45)
 
 
+def army():
+    for n, tris in (('tank', 4200), ('tank_gun', 2400), ('launcher', 3200), ('rack', 1900)):
+        fresh()
+        pack(n, getattr(planes, n)(), tris, 1, ao=.55, reach=.8)
+
+
+def washington():
+    for n, f in landmarks.ALL.items():
+        fresh()
+        flat, rnd, ghost, lists = f()
+        pack(n, flat, 10 ** 6, ao=.4, shade=rnd + ghost, reach=1.6)
+        pack(n + '_r', rnd, 10 ** 6, ao=.4, shade=flat, reach=1.2) if rnd else None
+        OUT[n].update(lists)
+
+
 def people():
     budget = dict(body=4600, armL=900, armR=900, leg=620)
     for n, st in folk.FOLK.items():
@@ -250,7 +266,7 @@ def people():
 
 
 if __name__ == '__main__':
-    for f in (hull, crew, desk, parts, air_force, people):
+    for f in (hull, crew, desk, parts, air_force, army, washington, people):
         fresh()
         f()
     page = Path(sys.argv[1])

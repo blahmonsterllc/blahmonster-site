@@ -280,3 +280,81 @@ def rotor():
 
 def tail_rotor():  # spins about X
     return [ball((0, 0, 0), (.1, .12, .12), mat(RED), seg=16)] + [slab([(-.09, .08), (-.09, .72), (.09, .72), (.09, .08)], .05, mat(PALE), rot=(a, math.pi / 2, 0), bevel=.02) for a in (0, math.pi)]
+
+
+# ------------------------------------------------------------------ on the ground
+OLIVE, MOSS, SAND = '#7b8a4e', '#5f6e3c', '#c9b684'
+
+
+def treads(w, l, r=.52):
+    """Two rounded track units with road wheels."""
+    o = []
+    for q in (-1, 1):
+        ring = [(q * w, y, z) for y, z in [(-l, .62), (-l * .8, .2), (0, .12), (l * .8, .2), (l, .62), (l * .82, 1.02), (0, 1.06), (-l * .82, 1.02)]]
+        for side in (-.22, 0, .22):
+            o.append(tube([(x + side, y, z) for x, y, z in ring], .16, mat(DARK), close=True))
+        for i in range(14):  # grousers
+            a = i / 13
+            y = -l * .9 + a * l * 1.8
+            for z in (.05, 1.17):
+                o.append(box((q * w, y * (.94 if z > 1 else .86), z), (.74, .12, .1), mat('#1c2426'), bevel=0))
+        for i in range(5):
+            y = (i - 2) * l * .39
+            o.append(lathe([(0, 0), (.36, 0), (.36, .3), (.2, .36), (0, .36)], mat(MOSS), (q * (w + .02) - (0 if q > 0 else 0), y, .55), (0, q * math.pi / 2, 0), sub=0, seg=18))
+            o.append(ball((q * (w + .4), y, .55), (.07, .12, .12), mat(SAND), seg=10))
+        o.append(box((q * w, 0, 1.24), (.95, l * 2.05, .12), mat(OLIVE), bevel=.05))
+        o.append(box((q * (w + .44), 0, 1.06), (.07, l * 1.7, .34), mat(OLIVE), bevel=.03))
+    return o
+
+
+def tank():
+    g, m, d = mat(OLIVE), mat(MOSS), mat(DARK)
+    o = treads(1.3, 2.5)
+    o.append(blob([box((0, .1, 1.05), (2.0, 4.7, .85), bevel=.1), box((0, -2.1, .98), (1.9, .9, .6), rot=(.5, 0, 0), bevel=.1), box((0, .3, 1.42), (2.5, 3.6, .34), bevel=.1)], g, .05, 3))
+    for q in (-1, 1):
+        o += [ball((q * .98, -2.5, 1.36), (.15, .1, .15), mat('#ffe6a0', glow=1.4), seg=14), tube([(q * .98, -2.4, 1.36), (q * .98, -2.2, 1.34)], .17, d)]
+        o.append(box((q * 1.32, 1.7, 1.42), (.6, 1.1, .3), m, bevel=.05))
+        o.append(tube([(q * .6, 2.55, 1.2), (q * .6, 2.85, 1.35)], .12, d))
+    for i in range(6):
+        o.append(box((0, 1.4 + i * .16, 1.62), (1.2, .07, .07), d, bevel=.015))
+    o.append(box((0, -1.55, 1.62), (.7, .4, .1), m, bevel=.03))
+    o += [box((-.3 + i * .3, -2.62, 1.0), (.24, .1, .34), d, rot=(.5, 0, 0), bevel=.03) for i in range(3)]
+    return o
+
+
+def tank_gun():
+    """The turret, turning about its own ring; barrel along -Y."""
+    g, m, d = mat(OLIVE), mat(MOSS), mat(DARK)
+    o = [blob([ball((0, .15, .42), (1.12, 1.35, .46)), box((0, .75, .42), (1.5, 1.1, .5), bevel=.12), ball((0, -.75, .45), (.6, .5, .33))], g, .05, 3),
+         tube([(0, -.8, .5), (0, -1.7, .56), (0, -3.6, .7)], [.19, .15, .125], m), tube([(0, -3.5, .69), (0, -4.0, .73)], .2, d), tube([(0, -1.7, .56), (0, -2.1, .59)], .2, m), tube([(0, -3.98, .728), (0, -4.03, .732)], .1, mat('#0c1012'))]
+    o += [lathe([(0, 0), (.42, 0), (.44, .1), (.3, .2), (0, .22)], m, (-.38, .35, .82), sub=0, seg=22), lathe([(0, 0), (.36, 0), (.38, .08), (0, .14)], m, (.45, .4, .82), sub=0, seg=22)]
+    o += [box((.45, .1, 1.02), (.1, .3, .12), d, bevel=.02), tube([(.45, -.05, 1.08), (.45, -.85, 1.12)], .045, d), tube([(.75, 1.1, .7), (.85, 1.3, 2.6)], [.03, .012], d), ball((.85, 1.3, 2.62), .05, mat(RED), seg=8)]
+    o += badge(.3, (1.09, .3, .5), (math.pi / 2, 0, math.pi / 2)) + badge(.3, (-1.09, .3, .5), (math.pi / 2, 0, -math.pi / 2))
+    o += [box((0, 1.5, .42), (1.5, .3, .34), mat(SAND), bevel=.09)]
+    return o
+
+
+def launcher():
+    """Flat truck for the missile rack."""
+    g, m, d = mat(OLIVE), mat(MOSS), mat(DARK)
+    o = [box((0, .5, 1.0), (2.2, 5.6, .35), m, bevel=.06), blob([box((0, -2.45, 1.65), (2.2, 1.5, 1.5), bevel=.15), box((0, -3.1, 1.2), (2.1, .9, .75), bevel=.15)], g, .06, 3),
+         box((0, -3.18, 2.0), (1.8, .08, .6), mat('#8fc0cc', rough=.1), rot=(-.12, 0, 0), bevel=.03), box((0, -3.6, .85), (2.3, .25, .3), d, bevel=.05), lathe([(0, 0), (1.05, 0), (1.05, .25), (.8, .35), (0, .35)], d, (0, 1.2, 1.18), sub=0, seg=28)]
+    for q in (-1, 1):
+        o += [box((q * 1.12, -2.35, 2.0), (.06, .8, .55), mat('#8fc0cc', rough=.1), bevel=.02), ball((q * .75, -3.58, 1.2), (.15, .08, .15), mat('#ffe6a0', glow=1.4), seg=12)]
+        for y in (-2.5, .4, 1.6, 2.8):
+            o += [lathe([(0, 0), (.55, 0), (.58, .1), (.58, .3), (.5, .38), (.2, .32), (0, .36)], d, (q * .82, y, .58), (0, q * math.pi / 2, 0), sub=0, seg=22), ball((q * 1.17, y, .58), (.05, .2, .2), mat(SAND), seg=12)]
+        o.append(box((q * 1.0, 1.6, 1.22), (.5, 3.4, .1), g, bevel=.04))
+    return o
+
+
+def rack():
+    """Six tubes tipped at the sky, turning about the truck's ring; they face -Y."""
+    g, m, d = mat(OLIVE), mat(MOSS), mat(DARK)
+    up = Matrix.Translation((0, 0, .65)) @ Matrix.Rotation(-.62, 4, 'X')
+    o = [box((0, .2, 0), (2.1, 3.4, 1.25), g, bevel=.1), box((0, -1.35, 0), (2.2, .2, 1.35), m, bevel=.05), box((0, 1.6, 0), (2.2, .2, 1.35), m, bevel=.05)]
+    for x in (-.68, 0, .68):
+        for z in (-.3, .3):
+            o += [lathe([(.27, 0), (.27, .1), (.2, .1), (.2, -.12), (0, -.12)], d, (x, -1.42, z), (math.pi / 2, 0, 0), sub=0, seg=18), ball((x, -1.42, z), (.15, .2, .15), mat(RED), seg=12)]
+    for b in o:
+        b.data.transform(up)
+    return o + [box((q * .8, .3, .4), (.18, .7, .9), d, bevel=.04) for q in (-1, 1)]

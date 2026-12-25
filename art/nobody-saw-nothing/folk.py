@@ -249,6 +249,48 @@ def souwester(h):
     return [beard(h, '#e4e8e6', .06), moustache('#e4e8e6', .17, .05, .046), lathe([(0, .25), (.13, .24), (.225, .16), (.27, .02), (.36, -.03), (.46, -.05), (.465, -.03), (.36, .0), (.26, .05)], mat('#f2bd2c', rough=.35, coat=.4), (0, .04, 2.13), (-.1, 0, 0), flop)]
 
 
+def quiff(h):
+    c = '#eceae4'
+    return [hair_cap(c), blob([tube([(.2, -.12, 2.2), (.05, -.24, 2.3), (-.14, -.2, 2.3), (-.27, -.02, 2.18)], [.06, .1, .11, .06]), ball((0, -.04, 2.27), (.24, .2, .1))] + [ball((s * .262, .02, 1.97), (.035, .07, .1)) for s in (-1, 1)], mat(c, rough=.7, coat=.2), .013, 5)]
+
+
+def shades(h, c='#14181c', z=1.985):
+    y = front(h, 0, z) - .05
+    o = [blob([ball((s * .112, y + .035, z - .005), (.1, .045, .074)) for s in (-1, 1)] + [tube([(-.05, y + .01, z + .025), (.05, y + .01, z + .025)], .018)], mat(c, rough=.08, coat=1), .0095, 3)]
+    return o + [tube([(s * .2, y + .06, z + .015), (s * .272, -.04, z + .01), (s * .285, .05, z - .01)], .013, mat(c, rough=.2)) for s in (-1, 1)]
+
+
+def spook(h):
+    wire = [(.285, .02, 1.88), (.3, .05, 1.82), (.27, .07, 1.76), (.29, .08, 1.7), (.24, .1, 1.62), (.17, .1, 1.54)]
+    return [hair_cap('#1f1a18'), blob([ball((0, -.1, 2.25), (.2, .13, .07))], mat('#1f1a18', rough=.6), .013, 4)] + shades(h) + [tube(wire, .011, mat('#f4f0e6', rough=.4)), ball((.283, .0, 1.89), .03, mat('#f4f0e6', rough=.4), seg=14)]
+
+
+def ballcap(h):
+    red = cloth('#2b6fb0')
+    peak = lambda v: V((v.x, v.y, v.z - .5 * v.x * v.x))
+    brim = lathe([(0, .012), (.2, .012), (.215, 0), (.2, -.012), (0, -.012)], cloth('#f4f0e6'), sub=1)
+    for v in brim.data.vertices:
+        v.co = peak(V((v.co.x * 1.12, v.co.y * 1.1 - .28, v.co.z + 2.14 + .12 * (v.co.y + .2))))
+    return [hair_cap('#8a5a34'), blob([ball((0, .03, 2.17), (.282, .272, .2))], red, .0145, 6), brim, ball((0, .03, 2.37), .025, cloth('#f4f0e6'), seg=14), star((0, -.245, 2.23), .06, -.35)]
+
+
+def tin_hat(h):
+    g, net = mat('#6d7c45', rough=.7, coat=.1), mat('#4f5c33')
+    dome = lathe([(0, .33), (.16, .315), (.29, .23), (.345, .08), (.355, -.02), (.39, -.06), (.385, -.085), (.33, -.06), (.31, .05), (0, .2)], g, (0, .02, 2.1), (.1, 0, 0), sub=1, seg=40)
+    o = [hair_cap('#3a2a20'), dome, tube([(.352 * math.cos(a), .02 + .352 * math.sin(a), 2.135 - .035 * math.sin(a)) for a in [i / 28 * math.tau for i in range(28)]], .02, net, close=True), star((0, -.325, 2.24), .085, -.4)]
+    return o + [tube([(s * .3, -.04, 2.06), (s * .285, -.1, 1.86), (s * .14, -.2, 1.665), (0, -.235, 1.63)], .014, net) for s in (-1, 1)]
+
+
+def webbing(t, st):
+    dk, sand = cloth('#4f5c33'), cloth('#b9a874')
+    o = [tube(on(t, [(s * .15, 1.52), (s * .16, 1.4), (s * .14, 1.2), (s * .13, 1.0)], .01), .026, dk) for s in (-1, 1)]
+    for s in (-1, 1):
+        for x, z in ((.15, 1.3), (.2, .93)):
+            o.append(box((s * x, front(t, s * x, z) - .03, z), (.11, .07, .12), sand, bevel=.02))
+            o.append(box((s * x, front(t, s * x, z) - .045, z + .035), (.115, .06, .04), dk, bevel=.012))
+    return o + belt(t, st) + [star((0, front(t, 0, 1.36) - .02, 1.36), .04)]
+
+
 def helmet(h):
     o = [blob([ball((0, .04, 2.05), (.32, .32, .3)), ball((0, .1, 1.92), (.3, .26, .22))], mat('#e8f0ea', rough=.25, coat=.8), .0165, 6)]
     cut = box((0, -.42, 1.86), (.44, .62, .42), bevel=.1)
@@ -326,6 +368,35 @@ def flightsuit(t, st):
     return o + [tube(on(t, [(-.13, 1.18), (0, 1.17), (.13, 1.18)], .012), .024, cloth('#e8c24a'))] + belt(t, st)
 
 
+def suit(tie, lapel, pin=None):
+    def wear(t, st):
+        white, tc = cloth('#fbf8f0'), mat(tie, rough=.4, coat=.2)
+        o = [shell(t, .013, white, [box((0, -.3, 1.36), (.2, .6, .2), rot=(0, math.pi / 4, 0), bevel=.01), box((0, -.3, 1.44), (.17, .6, .16), bevel=.02)])]
+        o += [blob([tube([(s * .14, .01, 1.545), (s * .1, -.1, 1.515), (s * .03, front(t, .02, 1.44) - .012, 1.455)], [.034, .038, .02])], white, .011, 3) for s in (-1, 1)]
+        o.append(ball((0, -.045, 1.465), (.105, .105, .07), white, seg=20))
+        o.append(blob([tube([(0, front(t, 0, 1.42) - .02, 1.44), (0, front(t, 0, 1.36) - .018, 1.37), (0, front(t, 0, 1.24) - .02, 1.24)], [.036, .026, .036])], tc, .0105, 3))
+        for s in (-1, 1):  # lapels, pocket flaps
+            o.append(blob([tube(on(t, [(s * .15, 1.44), (s * .125, 1.36), (s * .07, 1.26), (s * .012, 1.16)], .006), [.03, .042, .036, .014])], cloth(lapel), .011, 3))
+            o.append(shell(t, .014, cloth(lapel), [box((s * .15, -.3, 1.0), (.11, .8, .05), bevel=.008)]))
+        o += [ball((0, front(t, 0, z) - .006, z), (.02, .011, .02), mat('#e8c24a' if pin else '#14181c', rough=.3), seg=14) for z in (1.1, .99)]
+        if pin:
+            o.append(ball((-.135, front(t, -.135, 1.39) - .035, 1.385), .02, mat(pin, rough=.3), seg=12))
+        return o
+    return wear
+
+
+def snapper(t, st):
+    """Loud shirt, camera on a strap, bum bag."""
+    y = front(t, 0, 1.12)
+    o = [tube(on(t, [(s * .05, 1.16), (s * .11, 1.3), (s * .14, 1.42)], .012) + [(s * .15, .03, 1.54), (s * .08, .16, 1.5)], .017, mat('#2b2320')) for s in (-1, 1)]
+    o += [box((0, y - .06, 1.12), (.22, .1, .15), mat('#2b2f36', rough=.4), bevel=.02), box((0, y - .062, 1.165), (.226, .1, .035), mat('#c9ced2', rough=.3), bevel=.01), box((.02, y - .06, 1.21), (.08, .07, .05), mat('#2b2f36', rough=.4), bevel=.015),
+          tube([(0, y - .1, 1.105), (0, y - .185, 1.105)], .056, mat('#14181c', rough=.3)), ball((0, y - .185, 1.105), (.044, .02, .044), mat('#7fc4e0', rough=.05, coat=1), seg=18), ball((.08, y - .115, 1.165), .018, mat('#ffd65c'), seg=10)]
+    for x, z in ((-.17, 1.32), (.18, 1.26), (-.2, 1.08), (.2, .98), (-.09, .98), (.09, 1.38), (-.12, 1.2)):  # flowers
+        q = V((x, front(t, x, z) - .004, z))
+        o += [ball(q + V((math.cos(a) * .024, 0, math.sin(a) * .024)), (.018, .007, .018), mat('#fff3d6'), seg=8) for a in [i / 5 * math.tau for i in range(5)]] + [ball(q, (.013, .012, .013), mat('#ffb52e'), seg=8)]
+    return o + belt(t, st)
+
+
 FOLK = dict(
     farmer=dict(shirt='#c8402f', pants='#3f67a0', top=straw, wear=bib, hair='#d9d2c0', browr=.024, brow=(2.115, 2.105), nose=.092, mouth='gasp', look=(0, .5), pose='panic', tone='#e8a27a'),
     sheriff=dict(shirt='#c9a566', pants='#5a3a26', shoe='#3a2418', top=stetson, wear=badge, w=1.28, b=1, fat=1, jaw=1.12, nose=.082, eye=.07, droop=.45, look=(0, 0), iris='#3a2416', hair='#2a1a12', brow=(2.045, 2.095), browr=.03, mouth='frown', pose='belt', tone='#a86f4c'),
@@ -336,6 +407,10 @@ FOLK = dict(
     cook=dict(shirt='#fbf7ee', pants='#5a6a80', shoe='#2b2320', top=toque, wear=apron, w=1.16, b=.7, fat=.7, nose=.088, hair='#2b2320', pose='relax', tone='#c98a62'),
     lumberjack=dict(shirt='#b5322b', pants='#4a5668', top=woodsman, wear=braces, w=1.22, b=.3, nose=.086, hair='#a3522a', browr=.028, brow=(2.08, 2.1), mouth='frown', pose='belt', tone='#e8a27a'),
     fisherman=dict(shirt='#f2bd2c', dress='#f2bd2c', shoe='#2f4a3c', boot=.1, short_hem=1, slick=1, top=souwester, wear=slicker, w=1.05, nose=.092, hair='#d9dedb', browr=.026, pose='relax', tone='#d98f68'),
+    senator=dict(iris='#5e3822', shirt='#2c3f66', pants='#2c3f66', shoe='#2b1d16', top=quiff, wear=suit('#d63a2c', '#364c78', '#d63a2c'), w=1.2, b=.9, fat=.8, jaw=1.08, nose=.088, hair='#eceae4', browr=.026, brow=(2.1, 2.115), droop=.3, pose='wave', tone='#eaa585'),
+    agent=dict(iris='#5e3822', shirt='#262a30', pants='#262a30', shoe='#14181c', top=spook, wear=suit('#14181c', '#343a42'), w=1.14, jaw=1.12, nose=.074, hair='#1f1a18', browr=.024, brow=(2.105, 2.1), look=(0, 0), mouth='frown', pose='belt', tone='#a86f4c'),
+    tourist=dict(iris='#5e3822', shirt='#f0763c', pants='#d8c79a', shoe='#f4f0e6', top=ballcap, wear=snapper, w=1.1, b=.8, fat=.5, nose=.08, eye=.082, hair='#8a5a34', short=1, mouth='gasp', look=(0, .4), pose='panic', tone='#f0b897'),
+    soldier=dict(iris='#5e3822', shirt='#7b8a4e', pants='#6d7a45', shoe='#2b2320', top=tin_hat, wear=webbing, w=1.1, jaw=1.06, nose=.076, hair='#3a2a20', browr=.022, look=(0, .15), mouth='frown', pose='belt', tone='#d99b74'),
     pilot=dict(shirt='#5d7a45', pants='#5d7a45', shoe='#2b2320', top=helmet, wear=flightsuit, mouth='gasp', pose='panic', tone='#e8a27a'),
 )
 

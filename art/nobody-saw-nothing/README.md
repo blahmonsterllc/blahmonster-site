@@ -24,3 +24,9 @@ The pictures on the night picker are small renders stored between `/*SHOTS*/` an
 `planes.py` holds the jet (after the "Let's race him" cartoon), scout plane, helicopter, missile, rotors and pilot. In the page, `craft(kind)` puts the pieces together: body, glass, a pilot who turns to watch the saucer, and whatever spins or burns.
 
 The title screen is its own scene (`space`, `stepSpace`), after the "out of the office" cartoon. Everything is placed by screen position so it fits upright and sideways phones. Starting a night flies the ship into Earth first (`G.dive`), except with reduced motion on.
+
+## Towns
+
+`landmarks.py` holds the Washington, D.C. buildings and statues. Columns, windows and railings are only stored as places; the page builds them (`landmark()` in `index.html`). Tanks and missile trucks are at the end of `planes.py`.
+
+In the page, `TOWNS` lists each town and `WHATS_ON` says which town and events each night uses. To add a town, write a `build` function like `buildDC`, add it to `TOWNS`, and give it nights. Towns are built the first time they are needed.
