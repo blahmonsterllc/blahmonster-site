@@ -40,6 +40,9 @@ const nextConfig = {
 			{ source: '/wordcrossing/:path*', destination: 'https://wordcrossing.blahmonster.com', permanent: true }
 		];
 	},
+	async rewrites() {
+		return [{ source: '/nobody-saw-nothing', destination: '/nobody-saw-nothing/index.html' }];
+	},
 	async headers() {
 		return [
 			{ source: '/admin', headers: adminSecurityHeaders },
