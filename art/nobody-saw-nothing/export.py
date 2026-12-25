@@ -15,6 +15,7 @@ from kit import *  # loads bpy, which provides mathutils
 from mathutils.bvhtree import BVHTree
 import alien
 import folk
+import planes
 import refits
 from alien import INK, SKIN
 
@@ -222,6 +223,18 @@ def parts():
         pack('r_' + n, getattr(refits, n)(), 1500, 1.15, ao=.5)
 
 
+def air_force():
+    for n, tris in (('jet', 6200), ('scout', 5200), ('heli', 6200)):
+        fresh()
+        o, glass, seat = getattr(planes, n)()
+        pack(n, o, tris, 1, ao=.5)
+        OUT[n]['seat'] = [round(c, 3) for c in three(seat)]
+        pack(n + '_glass', glass, 700, 1, ao=0)
+    for n, tris in (('missile', 900), ('spinner', 700), ('rotor', 500), ('tail_rotor', 260), ('aviator', 1500)):
+        fresh()
+        pack(n, getattr(planes, n)(), tris, 1, ao=.45)
+
+
 def people():
     budget = dict(body=4600, armL=900, armR=900, leg=620)
     for n, st in folk.FOLK.items():
@@ -237,7 +250,7 @@ def people():
 
 
 if __name__ == '__main__':
-    for f in (hull, crew, desk, parts, people):
+    for f in (hull, crew, desk, parts, air_force, people):
         fresh()
         f()
     page = Path(sys.argv[1])

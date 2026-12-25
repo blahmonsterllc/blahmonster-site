@@ -18,3 +18,9 @@ Rebuild (needs Python 3.13 and `pip install bpy==5.3.1`):
 
 Each night has something on in town (`EVENTS` and `WHATS_ON` in the game file): drive-in, county fair, UFO watch party, army camp.
 The pictures on the night picker are small renders stored between `/*SHOTS*/` and `/*END SHOTS*/`; redo them if an event changes.
+
+## Aircraft and the opening
+
+`planes.py` holds the jet (after the "Let's race him" cartoon), scout plane, helicopter, missile, rotors and pilot. In the page, `craft(kind)` puts the pieces together: body, glass, a pilot who turns to watch the saucer, and whatever spins or burns.
+
+The title screen is its own scene (`space`, `stepSpace`), after the "out of the office" cartoon. Everything is placed by screen position so it fits upright and sideways phones. Starting a night flies the ship into Earth first (`G.dive`), except with reduced motion on.
