@@ -784,8 +784,8 @@ function armTube() {
   g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(idx); const m = new T.Mesh(g, crewMat); m.frustumCulled = false; return m;
 }
 const aP = [0, 1, 2, 3, 4].map(() => new T.Vector3()), aT = new T.Vector3(), aN = new T.Vector3(), aB = new T.Vector3(), aC = new T.Vector3(), aD = new T.Vector3();
-function bendArm(m, sh, el, wr, q, into) {
-  aP[0].set(sh.x - q * .09, sh.y + .035, sh.z); aP[4].copy(wr).sub(el); aP[4].multiplyScalar(1 + into / (aP[4].length() || 1)).add(el); // tucked into the chest, and a little way into the hand
+function bendArm(m, root, sh, el, wr, into) {
+  aP[0].copy(root); aP[4].copy(wr).sub(el); aP[4].multiplyScalar(1 + into / (aP[4].length() || 1)).add(el); // tucked into the chest, and a little way into the hand
   aP[1].copy(sh).lerp(el, .66); aP[2].copy(el); aP[3].copy(el).lerp(wr, .34);
   aB.subVectors(el, sh).cross(aD.subVectors(wr, el)); if (aB.lengthSq() < 1e-8) aB.set(1, 0, 0); aB.normalize(); if (aB.x < 0) aB.negate();
   const at = (t, o) => { if (t < .15) return o.copy(aP[0]).lerp(sh, t / .15); if (t < .4) return o.copy(sh).lerp(aP[1], (t - .15) / .25); if (t > .6) return o.copy(aP[3]).lerp(aP[4], (t - .6) / .4); const k = (t - .4) / .2, i = 1 - k; return o.set(0, 0, 0).addScaledVector(aP[1], i * i).addScaledVector(aP[2], 2 * i * k).addScaledVector(aP[3], k * k); };
@@ -808,6 +808,7 @@ function crewman(mood) {
 }
 const pilot = crewman('grin'), mate = crewman('flat'), crew = [pilot, mate]; mate.show(false);
 const vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), zAxis = new T.Vector3(0, 0, 1), yAxis = new T.Vector3(0, 1, 0), reach = new T.Vector3(), yawQ = new T.Quaternion();
+const ARM = .43, REACH = ARM * 2 * .985, sit3 = new T.Vector3(), aim3 = new T.Vector3(); // upper arm and forearm never change length
 const ride = { x: null, z: null, f: 0 }, HIP = SIT.y - .92;
 function drive(dt) {
   const act = G.mode === 'play' && !G.over || G.mode === 'title', two = mate.g.visible, k = Math.min(1, dt * 6), hit = u.flash * .22, sx = u.vx * Math.cos(YAW) - u.vz * Math.sin(YAW);
@@ -821,27 +822,33 @@ function drive(dt) {
     B.wx -= gz * .2 * dt; B.wz += gx * .2 * dt; B.wnx -= gz * .34 * dt; B.wnz += gx * .34 * dt; B.wy += (Math.abs(gx) + Math.abs(gz)) * .012 * dt;
     spring(B, 'x', 'wx', 0, 60, 5, dt); spring(B, 'z', 'wz', 0, 60, 5, dt); spring(B, 'nx', 'wnx', 0, 48, 4, dt); spring(B, 'nz', 'wnz', 0, 48, 4, dt); spring(B, 'y', 'wy', 0, 150, 7, dt);
     stopAt(B, 'x', 'wx', -.1, .16); stopAt(B, 'z', 'wz', -room, room); stopAt(B, 'nx', 'wnx', -.3, .3); stopAt(B, 'nz', 'wnz', -.32, .32); stopAt(B, 'y', 'wy', -.05, .05);
-    c.body.rotation.set(B.x, 0, B.z); c.body.position.set(0, SIT.y - HIP + B.y, 0).applyEuler(c.body.rotation); c.body.position.y += HIP; c.head.position.copy(c.body.position);
+    // a far button is reached with the whole body: lean from the hips, turn the shoulder in, then press
+    let lx = 0, lz = 0, ly = 0; const far = c.hands.find(h => h.btn); if (far) {
+      sit3.set(c.x + far.q * .265, SIT.y - .4, c.g.position.z); aim3.copy(far.btn.p).sub(sit3); aim3.y += .12; const flat = Math.hypot(aim3.x, aim3.z) || 1, short = Math.max(0, Math.hypot(flat - .34, aim3.y) - REACH * .86), l = Math.min(two ? .5 : .62, short * 1.75 + .06);
+      lx = l * aim3.z / flat; lz = -l * aim3.x / flat; ly = -far.q * Math.min(.5, short * 1.3); c.eye = clamp(Math.atan2(far.btn.p.x - c.x, far.btn.p.z - c.g.position.z), -.7, .7);
+    }
+    const go = Math.min(1, dt * 9); c.lx = lerp(c.lx || 0, lx, go); c.lz = lerp(c.lz || 0, lz, go); c.ly = lerp(c.ly || 0, ly, go); c.busy = lerp(c.busy || 0, far ? 1 : 0, go);
+    c.body.rotation.set(B.x + c.lx, c.ly, B.z + c.lz); c.body.position.set(0, SIT.y - HIP + B.y, 0).applyEuler(c.body.rotation); c.body.position.y += HIP; c.head.position.copy(c.body.position);
     for (const h of c.hands) {
       const beam = act && u.beam && (two ? c === pilot : h.q < 0), fire = act && (two ? c === mate && (G.loud > .9 || c.firing) : h.q > 0 && G.loud > .9), cloak = act && u.cloak && h.q > 0 && (!two || c === mate);
       if (beam) bigBeam.lit = .12; if (fire && Math.sin(G.t * 38) > 0) bigFire.lit = .12;
       // now and then a free hand lets go to poke a button
-      h.t -= dt; if (cloak) { h.btn = bigCloak; h.t = .2; } else if (h.t <= 0) { if (h.btn) { h.btn = null; h.t = rnd(3, 7); } else { h.btn = pick(btns.filter(b => !bigs.includes(b) && (two ? h.q * c.x > 0 && b.p.x * c.x > 0 : b.p.x * h.q > .1))) || null; h.t = h.btn ? .75 : 4; } } if ((beam || fire) && !cloak) h.btn = null;
+      h.t -= dt; if (cloak) { h.btn = bigCloak; h.t = .2; } else if (h.t <= 0) { if (h.btn) { h.btn = null; h.t = rnd(3, 7); } else { h.btn = pick(btns.filter(b => !bigs.includes(b) && (two ? h.q * c.x > 0 && b.p.x * c.x > 0 : b.p.x * h.q > .1))) || null; h.t = h.btn ? 1.1 : 4; } } if ((beam || fire) && !cloak) h.btn = null;
       const kick = fire ? Math.sin(G.t * 38) * .05 : beam ? Math.sin(G.t * 22) * .025 : 0, sz = u.vx * Math.sin(YAW) + u.vz * Math.cos(YAW), S = sticks[two ? (c === pilot ? (h.q < 0 ? 2 : 0) : h.q < 0 ? 1 : 3) : h.q < 0 ? 0 : 1];
       S.rotation.x = lerp(S.rotation.x, clamp(sz * .02, -.32, .32) + (beam ? .16 : 0), k * 1.6) + kick; S.rotation.z = lerp(S.rotation.z, clamp(-sx * .02, -.32, .32), k * 1.6);
       vA.set(h.q * .265, -.4, .015).applyEuler(c.body.rotation).add(c.body.position).add(c.g.position); const yaw = clamp(Math.atan2(S.position.x - vA.x, S.position.z - vA.z), -.8, .8); // the wrist points back at the shoulder
-      if (h.btn) { const p = h.btn.p, tap = cloak || h.t < .4; v3.set(p.x, p.y + (tap ? .12 : .32), p.z - .34); } else v3.set(h.q * .07, .44, -.33).multiplyScalar(S.scale.x).applyAxisAngle(yAxis, yaw).applyEuler(S.rotation).add(S.position);
-      h.at.lerp(v3, Math.min(1, dt * (h.btn ? 14 : 22))); const near = h.at.distanceTo(v3); if (h.btn && near < .1) h.btn.lit = .12;
+      if (h.btn) { const p = h.btn.p, tap = cloak || h.t < .5, a = Math.atan2(p.x - vA.x, p.z - vA.z); h.way = a; v3.set(p.x - Math.sin(a) * .34, p.y + (tap ? .12 : .32), p.z - Math.cos(a) * .34); reach.subVectors(v3, vA); if (reach.length() > REACH) v3.copy(vA).addScaledVector(reach.normalize(), REACH); } else v3.set(h.q * .07, .44, -.33).multiplyScalar(S.scale.x).applyAxisAngle(yAxis, yaw).applyEuler(S.rotation).add(S.position);
+      h.at.lerp(v3, Math.min(1, dt * (h.btn ? 14 : 22))); reach.subVectors(h.at, vA); if (reach.length() > REACH) h.at.copy(vA).addScaledVector(reach.normalize(), REACH); const near = h.at.distanceTo(v3); if (h.btn && near < .1) h.btn.lit = .12;
       const grip = !h.btn && near < .22; if (grip) h.at.copy(v3); h.fist.visible = grip && c.g.visible; h.fist.position.set(0, .42 * S.scale.x, 0).applyEuler(S.rotation).add(S.position); h.fist.quaternion.setFromEuler(S.rotation).multiply(yawQ.setFromAxisAngle(yAxis, yaw)); h.hand.visible = !grip && c.g.visible;
       // skeleton: shoulder, elbow, wrist with two bones of fixed length; the elbow only ever drops down and slightly out
-      reach.subVectors(h.at, vA); const far = reach.length() || .01, bone = Math.max(.43, far * .503); reach.divideScalar(far);
-      h.lift = lerp(h.lift || 0, h.btn ? 1 : 0, Math.min(1, dt * 8)); vB.set(h.q * lerp(.35, .8, h.lift), lerp(-1, -.3, h.lift), lerp(-.1, -.5, h.lift)); /* reaching lifts the elbow over the rail */ vB.addScaledVector(reach, -vB.dot(reach)).normalize().multiplyScalar(Math.sqrt(Math.max(0, bone * bone - far * far / 4))).add(vA).addScaledVector(reach, far / 2); bendArm(h.arm, vA, vB, h.at, h.q, grip ? .05 : .015);
-      h.hand.position.copy(h.at); h.hand.rotation.set(.35, clamp(Math.atan2(h.at.x - vB.x, Math.max(.05, h.at.z - vB.z)), -1.1, 1.1), 0, 'YXZ');
+      reach.subVectors(h.at, vA); const far = reach.length() || .01, bone = Math.max(ARM, far * .5005); reach.divideScalar(far);
+      h.lift = lerp(h.lift || 0, h.btn ? 1 : 0, Math.min(1, dt * 8)); vB.set(h.q * lerp(.35, .8, h.lift), lerp(-1, -.3, h.lift), lerp(-.1, -.5, h.lift)); /* reaching lifts the elbow over the rail */ vB.addScaledVector(reach, -vB.dot(reach)).normalize().multiplyScalar(Math.sqrt(Math.max(0, bone * bone - far * far / 4))).add(vA).addScaledVector(reach, far / 2); sit3.set(h.q * .15, -.385, .02).applyEuler(c.body.rotation).add(c.body.position).add(c.g.position); bendArm(h.arm, sit3, vA, vB, h.at, grip ? .05 : .015);
+      h.hand.position.copy(h.at); h.hand.rotation.set(.35, h.way || 0, 0, 'YXZ');
     }
     // lean into turns, glance at the panel and each other, blink, rattle when hit
     const t = G.t + c.blink, glance = two && Math.sin(t * .5) > .8 ? -Math.sign(c.x) * .7 : 0;
-c.look = lerp(c.look || 0, clamp(sx * .03, -.4, .4) + glance, k); c.nod = lerp(c.nod ?? -.5, -.5 + (glance ? .12 : 0), k);
-    c.head.rotation.set(c.nod + c.rig.x + c.rig.nx, c.look, c.rig.z + c.rig.nz + Math.sin(t * 1.3) * .05 + rnd(-hit, hit) * .5); c.head.position.y += Math.sin(t * 2.6) * .012; c.eyes.scale.y = t % 3.7 < .13 ? .12 : 1;
+c.look = lerp(c.look || 0, lerp(clamp(sx * .03, -.4, .4) + glance, c.eye || 0, c.busy), k); c.nod = lerp(c.nod ?? -.5, -.5 + (glance ? .12 : 0), k);
+    c.head.rotation.set(c.nod + c.rig.x + c.rig.nx + c.lx * .35, c.look, c.rig.z + c.rig.nz + c.lz * .35 + Math.sin(t * 1.3) * .05 + rnd(-hit, hit) * .5); c.head.position.y += Math.sin(t * 2.6) * .012; c.eyes.scale.y = t % 3.7 < .13 ? .12 : 1;
     const worried = u.flash > .05 || G.over && G.why !== 'win' || G.expo > 60 || G.watched, happy = u.beam || G.streak > 1 || G.over && G.why === 'win'; c.grin.visible = !worried && (c.mood === 'grin' || happy); c.flat.visible = !c.grin.visible;
   }
   for (const b of btns) { const big = bigs.includes(b); b.m.material = btnCol(b.color, b.lit > 0 || (!big && Math.sin(G.t * 3 + b.p.x * 40) > .75)); b.m.position.y = b.p.y - (b.lit > 0 ? .04 : 0); }
@@ -1583,7 +1590,7 @@ function frame(now) {
 }
 if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) document.body.classList.add('touch');
 setLook(0); size(); title(); requestAnimationFrame(frame);
-window.nsn = { pilot, G, u, input, step, addFoe, startNight, blackout, setLook, win, raise, renderer, scene }; // handy from the console
+window.nsn = { pilot, mate, btns, sticks, G, u, input, step, addFoe, startNight, blackout, setLook, win, raise, renderer, scene }; // handy from the console
 }
 </script>
 </body>
