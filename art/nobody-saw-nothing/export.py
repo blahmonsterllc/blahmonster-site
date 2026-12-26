@@ -290,7 +290,7 @@ def yucatan(only=()):
     new_mexico({k: v for k, v in maya.ALL.items() if not only or k in only})
 
 
-def animals(only=('sheep', 'goat', 'dog', 'camel')):
+def animals(only=('sheep', 'goat', 'dog', 'camel', 'horse')):
     for n in only:
         fresh()
         pack(n, getattr(folk, n)(), 2600, 1.62, (0, .15, 0), ao=.5, people=True)

@@ -991,6 +991,46 @@ def dog():
     return o
 
 
+def horse():
+    """Seen the thing in the sky in 1947. Has been waiting for someone to ask."""
+    coat, dark, white, mane = '#a8623a', '#4a2c22', '#fbf1dd', '#f0d9a2'
+    # round barrel, strong neck that climbs forward, thighs that melt into the body, long clean legs
+    legs = [tube([(s * .155, y + (0 if y > 0 else 0), 1.04), (s * .205, y + (.05 if y > 0 else -.01), .74), (s * .205, y, .47), (s * .207, y + (.025 if y > 0 else 0), .3), (s * .207, y - .01, .1)], [.17, .1, .068, .052, .06]) for s in (-1, 1) for y in (-.27, .62)]
+    body = blob([ball((0, .2, 1.08), (.31, .56, .3)), ball((0, -.2, 1.08), (.29, .33, .34)), ball((0, .58, 1.12), (.3, .28, .31)), tube([(0, -.34, 1.16), (0, -.56, 1.4), (0, -.74, 1.68)], [.27, .205, .155])] + legs, skin(coat), .0165, 6, 'horse')
+    head = blob([ball((0, -.8, 1.78), (.185, .2, .2)), ball((0, -.94, 1.66), (.15, .19, .17)), ball((0, -1.1, 1.53), (.13, .17, .14)), ball((0, -1.2, 1.46), (.15, .13, .125))], skin(coat), .013, 6)
+    muz = shell(head, .006, skin('#6e4636'), [ball((0, -1.27, 1.42), (.2, .165, .17))])
+    o = [body, head, muz, shell(head, .008, skin(white), [blob([ball((0, -.96, 1.86), (.075, .09, .12)), ball((0, -1.08, 1.7), (.045, .12, .14)), ball((0, -1.22, 1.6), (.06, .09, .1))], skin(white), .015, 3)])]
+    for c, r in (((.32, .62, 1.24), .25), ((-.3, .1, .98), .27), ((.28, -.24, .96), .2)):  # pinto patches
+        o.append(shell(body, .006, skin(white), [blob([ball(c, r), ball(V(c) + V((0, r * .7, r * .3)), r * .65), ball(V(c) + V((0, -r * .5, -r * .45)), r * .6)], skin(white), .02, 4)]))
+    for s in (-1, 1):
+        for y in (-.27, .62):
+            if (s > 0) != (y > 0):
+                o.append(shell(body, .006, skin(white), [box((s * .207, y, .2), (.3, .3, .27), bevel=.03)]))
+            o.append(blob([lathe([(0, .17), (.058, .17), (.07, .13), (.098, .02), (.092, 0), (0, 0)], None, (s * .207, y - .025, 0))], mat(dark, rough=.4), .009, 2))
+        o += eye(head, s * .125, 1.8, .075, coat, (s * .35, .05), .2, '#4a2c18', None)
+        o += [blob([tube([(s * .1, -.7, 1.94), (s * .125, -.7, 2.05), (s * .115, -.72, 2.15)], [.055, .058, .018])], skin(coat), .011, 3), ball((s * .118, -.752, 2.035), (.028, .018, .062), skin('#e0a890'), (0, s * .1, 0), seg=14)]
+        o.append(ball((s * .075, front(head, s * .075, 1.49) + .004, 1.49), (.026, .018, .034), mat('#2f1c18'), (0, s * .5, 0)))
+    # a big square smile
+    lip = front(head, 0, 1.4)
+    o += [blob([ball((0, lip + .075, 1.355), (.115, .085, .035))], skin('#6e4636'), .01, 2), box((0, lip + .045, 1.4), (.175, .09, .06), mat('#4a2430'), bevel=.014)] + [box((x, lip + .004 + x * x * 3.2, 1.402), (.044, .036, .056), mat('#fff6dc'), (0, 0, x * 5), .006) for x in (-.069, -.023, .023, .069)]
+    # mane down the neck in overlapping locks, a forelock, a long tail
+    M = mat(mane, rough=.9)
+    crest = [(-.74, 1.93), (-.64, 1.86), (-.56, 1.76), (-.48, 1.66), (-.4, 1.56), (-.32, 1.47)]
+    o.append(blob([ball((0, y + .02, z - .02), (.065, .1, .1)) for y, z in crest] + [tube([(.02, y + .02, z), (.13, y, z - .06), (.19 + i * .008, y - .02, z - .24)], [.06, .062, .02]) for i, (y, z) in enumerate(crest)] + [tube([(0, -.74, 2.0), (.015, -.93, 1.99), (.03, -1.0, 1.87)], [.07, .055, .018]), tube([(0, -.74, 2.0), (-.04, -.91, 1.98), (-.06, -.97, 1.88)], [.06, .045, .015])], M, .013, 2))
+    o.append(blob([tube([(0, .8, 1.27), (0, .95, 1.24), (.01, 1.03, 1.0), (.0, 1.02, .66), (.02, .98, .46)], [.05, .075, .1, .085, .015]), tube([(0, .92, 1.2), (.06, 1.02, .9), (.07, 1.02, .56)], [.05, .06, .015])], M, .014, 2))
+    # striped blanket, Western saddle, halter
+    red, teal, cream = cloth('#c8402f'), cloth('#2f9a94'), cloth('#f6e3b8')
+    for g, c, w, z0 in ((.022, red, .66, .98), (.028, cream, .52, .98), (.034, teal, .4, .98), (.04, red, .1, .98)):
+        o.append(shell(body, g, c, [box((0, .16, z0 + .4), (1.2, w, .8), bevel=0)]))
+    hide = mat('#6b3d22', rough=.45)
+    o += [shell(body, .062, hide, [ball((0, .15, 1.36), (.4, .235, .22))]), blob([ball((0, .33, 1.47), (.2, .06, .095)), ball((0, .16, 1.42), (.13, .2, .05)), ball((0, -.02, 1.45), (.13, .06, .07)), tube([(0, -.04, 1.47), (0, -.07, 1.57)], [.035, .028]), ball((0, -.075, 1.585), (.052, .052, .024))], hide, .012, 3)]
+    for s in (-1, 1):
+        o += [tube([(s * .335, .12, 1.18), (s * .385, .1, .9)], .022, hide), tube([(s * .385 + 0, .1 + math.cos(a) * .055, .83 + math.sin(a) * .07) for a in [i / 10 * math.tau for i in range(10)]], .017, mat('#d9dde0', rough=.25, metal=.8), close=True)]
+    strap = mat('#2f7d8a', rough=.6)
+    o += [shell(head, .016, strap, [box((0, -1.08, 1.56), (.6, .5, .05), rot=(.75, 0, 0), bevel=0)]), shell(head, .016, strap, [box((0, -.76, 1.7), (.6, .045, .8), rot=(.2, 0, 0), bevel=0)])]
+    return o
+
+
 def camel():
     """Has seen dynasties come and go. Was not impressed by any of them."""
     fur, dark, cream = '#d9a45c', '#a8743c', '#efd6a4'

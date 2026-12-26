@@ -45,9 +45,11 @@ The title screen is its own scene (`space`, `stepSpace`), after the "out of the 
 
 Holding the beam still over corn or wheat presses a crop circle into it (`stepCrops`; the designs are in `DESIGNS`). `sow()` registers every field, so a new one works without extra code.
 
-Sheep, goats, dogs and camels are at the end of `folk.py`. They stand where the cow stands so they can share her skeleton; `BEAST` in `index.html` says how each one behaves and `beast` in `TOWNS` says which town it lives in.
+Sheep, goats, dogs, horses and camels are at the end of `folk.py`. They stand where the cow stands so they can share her skeleton; `BEAST` in `index.html` says how each one behaves and `beast` in `TOWNS` says which town it lives in.
 
 Past the edge of every town `outskirts()` in `index.html` raises hills and fills them with trees and far-off houses. `TOWN_HILL` says how high they are and where a river or runway leaves through a gap.
+
+The cabin faces the camera so the crew stay readable. Flying up the screen it turns to face the way it is going, then spins back (`turnShip`).
 
 The pilots' mouths open and close: `export.py` stores a `shut` and a `jaw` pose with the open grin, and `jaws()` in `index.html` blends them.
 
