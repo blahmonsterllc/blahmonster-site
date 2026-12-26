@@ -133,10 +133,10 @@ def torso_parts(w, b, dress=False):
     return p
 
 
-def arm_parts(sh, el, wr, r, short=0, aim=(0, 0, -1)):
+def arm_parts(sh, el, wr, r, short=0, aim=(0, 0, -1), cuff=.7):
     """(sleeve pieces, bare pieces). The sleeve is roomy and ends in a rolled lip; the wrist goes up inside it."""
     sh, el, wr = V(sh), V(el), V(wr)
-    cut = el.lerp(wr, .7) if not short else sh.lerp(el, .72)
+    cut = el.lerp(wr, cuff) if not short else sh.lerp(el, .72)
     way = (wr - el).normalized() if not short else (el - sh).normalized()
     pts = [sh, sh.lerp(el, .55), el, el.lerp(cut, .55), cut] if not short else [sh, sh.lerp(el, .4), cut]
     n = len(pts)
@@ -291,6 +291,25 @@ def webbing(t, st):
     return o + belt(t, st) + [star((0, front(t, 0, 1.36) - .02, 1.36), .04)]
 
 
+def foil(h):
+    """A home-made tin-foil hat, for keeping the voices out."""
+    f = mat('#cfdbe0', rough=.22, metal=.35)
+    crumple = lambda v: V((v.x * (1 + .05 * math.sin(v.z * 31 + math.atan2(v.y, v.x) * 5)), v.y * (1 + .05 * math.cos(v.z * 27 + math.atan2(v.y, v.x) * 4)), v.z + .016 * math.sin(math.atan2(v.y, v.x) * 7)))
+    cone = lathe([(0, .5), (.035, .47), (.1, .33), (.19, .17), (.275, .03), (.35, -.035), (.345, -.055), (.262, .0), (.2, .08)], f, (0, .03, 2.13), (-.1, .1, 0), crumple, sub=1, seg=26)
+    return [hair_cap('#c8742e'), blob([ball((s * .2, .12, 1.94), .1) for s in (-1, 1)] + [ball((0, .2, 1.9), .14)], mat('#c8742e', rough=.8), .0135, 4), cone, ball((.05, .08, 2.63), .045, f, seg=14)]
+
+
+def boffin(h):
+    """Bald on top, wild at the sides, round glasses."""
+    w, wire = mat('#eceae4', rough=.9), mat('#2b2f36', rough=.3)
+    tufts = [ball((s * (.27 + .045 * (i % 2)), .02 + .06 * i, 1.98 + .075 * ((i * 2) % 3)), .085) for s in (-1, 1) for i in range(4)] + [ball((x, .27, 2.02), .1) for x in (-.13, 0, .13)]
+    o = [blob(tufts, w, .013, 3), moustache('#eceae4', .15, .03, .04)]
+    y = front(h, .115, 1.98) - .068
+    for s in (-1, 1):
+        o += [tube([(s * .112 + math.cos(a) * .104, y + .02 * math.cos(a) * s, 1.975 + math.sin(a) * .1) for a in [i / 10 * math.tau for i in range(10)]], .0125, wire, close=True), tube([(s * .21, y + .03, 1.985), (s * .265, -.05, 1.98), (s * .285, .04, 1.96)], .01, wire)]
+    return o + [tube([(-.016, y, 1.99), (0, y - .012, 1.997), (.016, y, 1.99)], .011, wire)]
+
+
 def helmet(h):
     o = [blob([ball((0, .04, 2.05), (.32, .32, .3)), ball((0, .1, 1.92), (.3, .26, .22))], mat('#e8f0ea', rough=.25, coat=.8), .0165, 6)]
     cut = box((0, -.42, 1.86), (.44, .62, .42), bevel=.1)
@@ -368,6 +387,26 @@ def flightsuit(t, st):
     return o + [tube(on(t, [(-.13, 1.18), (0, 1.17), (.13, 1.18)], .012), .024, cloth('#e8c24a'))] + belt(t, st)
 
 
+def alien_tee(t, st):
+    """I WANT TO GO WITH THEM, in picture form."""
+    y = front(t, 0, 1.2)
+    o = [ball((0, y - .004, 1.225), (.115, .022, .115), mat('#8fdc4a', rough=.7), seg=22), ball((0, front(t, 0, 1.1) - .004, 1.115), (.062, .022, .07), mat('#8fdc4a', rough=.7), seg=18)]
+    o += [ball((s * .052, y - .022, 1.2), (.04, .014, .056), mat('#14181c', rough=.3), (0, s * -.5, 0), 16) for s in (-1, 1)]
+    return o + [tube([(math.cos(a) * .13, .035 + math.sin(a) * .14, 1.5 - .03 * (math.sin(a) < 0)) for a in [i / 12 * math.tau for i in range(12)]], .02, cloth('#8fdc4a'), close=True)]
+
+
+def labcoat(t, st):
+    white, blue = cloth('#fbfaf4'), cloth('#8fb4cc')
+    o = [shell(t, .013, blue, [box((0, -.3, 1.36), (.2, .6, .2), rot=(0, math.pi / 4, 0), bevel=.01), box((0, -.3, 1.44), (.17, .6, .16), bevel=.02)])]
+    o.append(blob([tube([(0, front(t, 0, 1.42) - .02, 1.44), (0, front(t, 0, 1.36) - .018, 1.37), (0, front(t, 0, 1.26) - .02, 1.26)], [.034, .024, .032])], mat('#c8402c', rough=.5), .0105, 3))
+    for s in (-1, 1):
+        o.append(blob([tube(on(t, [(s * .15, 1.44), (s * .13, 1.36), (s * .075, 1.26), (s * .012, 1.14)], .006), [.03, .044, .038, .014])], cloth('#dcdcd4'), .011, 3))
+        o.append(shell(t, .015, cloth('#dcdcd4'), [box((s * .15, -.3, .9), (.13, .8, .13), bevel=.01)]))
+    o += [ball((0, front(t, 0, z) - .006, z), (.02, .011, .02), mat('#5a6a72', rough=.3), seg=12) for z in (1.04, .9, .76, .62)]
+    y = front(t, .15, 1.28)
+    return o + [box((.15, y - .012, 1.25), (.1, .03, .1), cloth('#dcdcd4'), bevel=.01)] + [tube([(.12 + i * .03, y - .03, 1.27), (.12 + i * .03, y - .03, 1.34)], .011, mat(c)) for i, c in enumerate(('#c8402c', '#2b5fa0', '#2f8f4a'))] + [tube(on(t, [(0, 1.06 - i * .1) for i in range(6)], .004), .006, mat('#b9b9b0'))]
+
+
 def suit(tie, lapel, pin=None):
     def wear(t, st):
         white, tc = cloth('#fbf8f0'), mat(tie, rough=.4, coat=.2)
@@ -411,6 +450,8 @@ FOLK = dict(
     agent=dict(iris='#5e3822', shirt='#262a30', pants='#262a30', shoe='#14181c', top=spook, wear=suit('#14181c', '#343a42'), w=1.14, jaw=1.12, nose=.074, hair='#1f1a18', browr=.024, brow=(2.105, 2.1), look=(0, 0), mouth='frown', pose='belt', tone='#a86f4c'),
     tourist=dict(iris='#5e3822', shirt='#f0763c', pants='#d8c79a', shoe='#f4f0e6', top=ballcap, wear=snapper, w=1.1, b=.8, fat=.5, nose=.08, eye=.082, hair='#8a5a34', short=1, mouth='gasp', look=(0, .4), pose='panic', tone='#f0b897'),
     soldier=dict(iris='#5e3822', shirt='#7b8a4e', pants='#6d7a45', shoe='#2b2320', top=tin_hat, wear=webbing, w=1.1, jaw=1.06, nose=.076, hair='#3a2a20', browr=.022, look=(0, .15), mouth='frown', pose='belt', tone='#d99b74'),
+    believer=dict(iris='#5e3822', shirt='#5b3f8c', pants='#4a5668', shoe='#f4f0e6', top=foil, wear=alien_tee, w=1.1, b=.7, fat=.4, nose=.078, eye=.086, hair='#c8742e', short=1, mouth='gasp', look=(0, .6), pose='wave', tone='#f0b897'),
+    scientist=dict(iris='#5e3822', shirt='#f6f5ee', dress='#f6f5ee', shoe='#3a2a20', top=boffin, wear=labcoat, cuff=.93, hose='#4a4238', w=.98, nose=.084, eye=.074, hair='#eceae4', browr=.024, brow=(2.12, 2.13), look=(0, .3), pose='relax', tone='#a86f4c'),
     pilot=dict(shirt='#5d7a45', pants='#5d7a45', shoe='#2b2320', top=helmet, wear=flightsuit, mouth='gasp', pose='panic', tone='#e8a27a'),
 )
 
@@ -463,7 +504,7 @@ def figure(name, game=False):
     for s in (-1, 1):
         sh, el, wr, r, hd = arms(st, s, game)
         d = V(hd['aim']).normalized()
-        a, bare = arm_parts(sh, el, wr, r, st.get('short', 0), d)
+        a, bare = arm_parts(sh, el, wr, r, st.get('short', 0), d, st.get('cuff', .7))
         hnd = hand(V(wr) + d * .03, SKIN, size=1.13 if name != 'grandma' else .94, **hd)
         sk = blob(bare + [hnd], skin(SKIN), .0072 if not game else .0105, 13 if not game else 6, 'arm')
         if game:
@@ -495,7 +536,7 @@ def figure(name, game=False):
         if game and s > 0:
             break
         if dress:
-            low = [tube([(s * .115, .03, .5), (s * .12, .03, .14)], .064, skin(SKIN) if name != 'fisherman' else mat(st['shoe'], rough=.4))]
+            low = [tube([(s * .115, .03, .5), (s * .12, .03, .14)], .064, mat(st['hose'], rough=.8) if 'hose' in st else skin(SKIN) if name != 'fisherman' else mat(st['shoe'], rough=.4))]
             sx = .12
         elif game:
             low = [fuse(leg_parts(s, w), st['pants'], .0155, 5)]

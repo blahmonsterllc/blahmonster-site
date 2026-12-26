@@ -35,6 +35,25 @@ def long_hand(at, aim, up, side, s=1.0, curl=.35):
     return blob(p, skin(SKIN), .0085, 3, 'hand')
 
 
+JAW = lambda c: V((c.x, c.y, c.z - .05 * (lambda t: t * t * (3 - 2 * t))(max(0, min(1, (1.665 - c.z) / .085))) * (1 if c.y < .02 else 0)))  # chin drops
+
+
+def shut_mouth(head):
+    """How far each point of the open grin moves to close it: everything folds up onto the smile line, teeth and tongue tuck in."""
+    f = lambda x, z: front(head, x, z)
+    old = {}
+
+    def go(c, colour):
+        line_ = 1.655 + 2.3 * c.x * c.x
+        if c.z > line_ + .02 or abs(c.x) > .13:
+            return c.copy()  # the dimples stay
+        z = line_ + (c.z - line_) * (.16 if colour != LIP else .2)
+        x = max(-.14, min(.14, c.x))
+        d = c.y - f(x, c.z)
+        return V((c.x, f(x, z) + (d if colour in (LIP, '#3a1219') else abs(d) * .2 + .006), z))
+    return go
+
+
 def pilot_head(mood='grin'):
     """Returns (skull and marks, eyes, mouth)."""
     S = skin(SKIN)

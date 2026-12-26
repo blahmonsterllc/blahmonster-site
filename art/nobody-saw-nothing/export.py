@@ -18,6 +18,7 @@ import folk
 import landmarks
 import planes
 import refits
+import roswell
 from alien import INK, SKIN
 
 K = 1.2  # saucer units to ship units
@@ -54,7 +55,7 @@ def fib(n):
 RAYS = fib(48)
 
 
-def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=False, shade=(), deep=1, reach=.45):
+def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=False, shade=(), deep=1, reach=.45, morph=None):
     """budget is a triangle count shared between the objects by surface detail; shade objects only cast soft shadow."""
     pivot = V(pivot)
     for o in objs:
@@ -71,6 +72,7 @@ def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=
         allv += [v.co.copy() for v in o.data.vertices]
         allf += [tuple(b + i for i in p.vertices) for p in o.data.polygons]
     tree = BVHTree.FromPolygons(allv, allf)
+    moves = {k: [] for k in morph or {}}  # extra poses: where each point goes
     layers = {k: ([], [], [], []) for k in ('lit', 'glow', 'skin')}  # skin is stored white and tinted per person
     for o in objs:
         c, g = info(o)
@@ -89,6 +91,8 @@ def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=
                 k = (1 - ao * hits / len(rays)) ** deep
             P_.append(three((v.co - pivot) * scale))
             N.append(three(n))
+            for q, f in (morph or {}).items():
+                moves[q].append(three((f(v.co, c) - v.co) * scale))
             col = tint(v.co) if tint and g else rgb
             C.append([x * k for x in col])
         I += [base + i for t in me.loop_triangles for i in t.vertices]
@@ -105,6 +109,12 @@ def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=
                 + struct.pack(f'<{len(I)}H', *I))
         out[k] = [len(P_), len(I), round(m, 5), base64.b64encode(data).decode()]
         TRIS[name + ':' + k] = len(I) // 3
+    if morph:
+        assert len(out) == 1
+        out['morph'] = {}
+        for q, d in moves.items():
+            m = max(abs(x) for p in d for x in p)
+            out['morph'][q] = [round(m, 5), base64.b64encode(struct.pack(f'<{len(d) * 3}h', *[round(x / m * 32767) for p in d for x in p])).decode()]
     OUT[name] = out
 
 
@@ -133,9 +143,10 @@ def crew():
     h, e, grin = alien.pilot_head('grin')
     h2, e2, flat = alien.pilot_head('flat')
     piv, sc = (0, .04, 1.6), 1.38
-    pack('head', h, 6500, sc, piv, ao=.5)
+    jaw = lambda c, _: alien.JAW(c)
+    pack('grin', grin, 1800, sc, piv, ao=.3, morph=dict(shut=alien.shut_mouth(h[0]), jaw=jaw))  # first: it follows the face
+    pack('head', h, 6500, sc, piv, ao=.5, morph=dict(jaw=jaw))
     pack('eyes', e[::3], 2400, sc, (0, .04, 1.885), ao=0)
-    pack('grin', grin, 1800, sc, piv, ao=.3)
     pack('flat', flat, 300, sc, piv, ao=0)
     fresh()
     SHADE = mat('#808080')
@@ -251,6 +262,15 @@ def washington():
         OUT[n].update(lists)
 
 
+def new_mexico():
+    for n, f in roswell.ALL.items():
+        fresh()
+        flat, rnd, ghost, lists = f()
+        pack(n, flat, 10 ** 6, ao=.4, shade=rnd + ghost, reach=1.6)
+        pack(n + '_r', rnd, 10 ** 6, ao=.4, shade=flat, reach=1.2) if rnd else None
+        OUT[n].update(lists)
+
+
 def people():
     budget = dict(body=4600, armL=900, armR=900, leg=620)
     for n, st in folk.FOLK.items():
@@ -266,7 +286,7 @@ def people():
 
 
 if __name__ == '__main__':
-    for f in (hull, crew, desk, parts, air_force, army, washington, people):
+    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, people):
         fresh()
         f()
     page = Path(sys.argv[1])

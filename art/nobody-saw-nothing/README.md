@@ -29,4 +29,8 @@ The title screen is its own scene (`space`, `stepSpace`), after the "out of the 
 
 `landmarks.py` holds the Washington, D.C. buildings and statues. Columns, windows and railings are only stored as places; the page builds them (`landmark()` in `index.html`). Tanks and missile trucks are at the end of `planes.py`.
 
+`roswell.py` holds the Roswell buildings, the retired airliners, the rocks and the crashed saucer, using the same kit. `herd()` in `index.html` draws many copies of one of them as a single mesh.
+
+The pilots' mouths open and close: `export.py` stores a `shut` and a `jaw` pose with the open grin, and `jaws()` in `index.html` blends them.
+
 In the page, `TOWNS` lists each town and `WHATS_ON` says which town and events each night uses. To add a town, write a `build` function like `buildDC`, add it to `TOWNS`, and give it nights. Towns are built the first time they are needed.
