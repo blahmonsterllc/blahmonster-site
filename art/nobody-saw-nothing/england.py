@@ -143,40 +143,159 @@ def bridge_tower():
     return s.done()
 
 
+ROCK = ('#a3a7a1', '#8f9591', '#7f8683', '#b1b3aa', '#969a8f', '#878d84')
+MOSS, IVY = '#76805f', ('#476b3c', '#557a45', '#3b5c36')
+
+
+def masonry(s, p0, p1, top, rnd, t=1.2, z0=0, course=.82, holes=(), long=1.6):
+    """A wall laid stone by stone from p0 to p1. top(u) is how much of it is left standing; holes are (u, half width, sill, head)."""
+    a, b = V(p0), V(p1)
+    L, turn = (b - a).length, math.atan2(b.y - a.y, b.x - a.x)
+    n = max(1, round(L / long))
+    for k in range(40):
+        z = z0 + k * course
+        drawn = False
+        for i in range(n + k % 2):
+            u0, u1 = max(0, (i - (k % 2) / 2) / n), min(1, (i + 1 - (k % 2) / 2) / n)
+            u = (u0 + u1) / 2
+            if z + course * .6 > top(u) or any(abs(u - h) * L < w and lo < z + course / 2 < hi for h, w, lo, hi in holes):
+                continue
+            drawn = True
+            c = a.lerp(b, u)
+            s.bit(c.x, c.y, z, (u1 - u0) * L - .03, t + rnd.uniform(-.09, .09), course - .02, MOSS if z + course * 1.7 > top(u) and rnd.random() < .28 else rnd.choice(ROCK), turn)
+        if not drawn and k > 3:
+            break
+
+
+def turret(s, x, y, r, top, rnd, z0=0, n=11, course=.9, t=.75, holes=()):
+    """A round tower, also stone by stone. top(angle) lets the weather in."""
+    for k in range(40):
+        z, drawn = z0 + k * course, False
+        for i in range(n):
+            a = (i + (k % 2) / 2) / n * TAU
+            if z + course * .6 > top(a) or any(abs((a - h + math.pi) % TAU - math.pi) < w and lo < z + course / 2 < hi for h, w, lo, hi in holes):
+                continue
+            drawn = True
+            s.bit(x + math.sin(a) * r, y - math.cos(a) * r, z, TAU * (r + t / 2) / n * .985, t + rnd.uniform(-.06, .06), course - .02, MOSS if z + course * 1.7 > top(a) and rnd.random() < .28 else rnd.choice(ROCK), a)
+        if not drawn and k > 3:
+            break
+
+
+def ivy(s, x, y, z, w, h, turn, rnd, n=16):
+    """Ivy hanging on a wall that faces the way turn points."""
+    o = [ball((x + math.cos(turn) * q * w + math.sin(turn) * .1, y + math.sin(turn) * q * w - math.cos(turn) * .1, z + h * k), (rnd.uniform(.35, .62), rnd.uniform(.35, .62), rnd.uniform(.3, .55)), seg=8) for q, k in ((rnd.uniform(-.5, .5) * (1 - .5 * k), k) for k in (rnd.random() for _ in range(n)))]
+    s.round.append(low(blob(o, mat(rnd.choice(IVY)), .16, 1), 260))
+
+
+def rubble(s, x, y, spread, n, rnd):
+    for _ in range(n):
+        a, q = rnd.uniform(0, TAU), rnd.uniform(.2, 1) * spread
+        s.bit(x + math.cos(a) * q, y + math.sin(a) * q, -.1, rnd.uniform(.5, 1.3), rnd.uniform(.5, 1), rnd.uniform(.3, .75), rnd.choice(ROCK), rnd.uniform(0, 3))
+
+
 def castle():
-    """The Tower: a white keep with four caps, inside a wall, watched by ravens."""
-    s, W, W2 = Lot(), '#e6dfce', '#c3b99f'
+    """The Tower: an old grey keep with a round tower at each corner, inside a wall, watched by ravens."""
+    s, W, W2 = Lot(), '#a4a8a3', '#858c89'
+    rnd = random.Random(12)
     s.block(0, 0, 0, 12.4, 11, .7, W2)
     s.block(0, 0, .7, 11.4, 10, 6.6, W)
+    for t, w, off in ((0, 11.4, 5.0), (math.pi / 2, 10, 5.7), (math.pi, 11.4, 5.0), (-math.pi / 2, 10, 5.7)):  # odd stones standing proud of the wall
+        for _ in range(34):
+            a = rnd.uniform(-.5, .5) * (w - 4.4)
+            s.bit(math.sin(t) * off + math.cos(t) * a, -math.cos(t) * off + math.sin(t) * a, rnd.randrange(9) * .72 + .8, rnd.uniform(.6, 1.2), .1, .5, rnd.choice(ROCK), t)
+        wall_of_windows(s, w - 2.6, off + .02, t, 1.5, 2, 2.3, .8, 1.6, frame='#b9bcb3', seed=int(t * 9) + 3, arch=True)
     for i in range(12):
         for f in (-1, 1):
             if i % 2 == 0:
-                s.bit((i - 5.5) * .98, f * 4.8, 7.3, .7, .5, .6, W)
-                s.bit(f * 5.5, (i - 5.5) * .85, 7.3, .5, .6, .6, W)
+                s.bit((i - 5.5) * .98, f * 4.8, 7.3, .7, .5, .7, rnd.choice(ROCK))
+                s.bit(f * 5.5, (i - 5.5) * .85, 7.3, .5, .6, .7, rnd.choice(ROCK))
     s.block(0, 0, 7.2, 10.6, 9.2, .12, LEAD, 0)
     for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-        s.spin(a * 5.6, b * 4.9, 0, [(1.75, 0), (1.6, .6), (1.6, 7.8), (1.8, 7.9), (1.8, 8.2), (0, 8.2)], W, 12)
-        s.round.append(lathe([(0, 0), (1.7, 0), (1.5, .6), (.8, 1.15), (.15, 1.5), (.08, 2.2), (0, 2.3)], mat('#5f7f86'), (a * 5.6, b * 4.9, 8.2), sub=0, seg=14))
-        s.round.append(ball((a * 5.6, b * 4.9, 10.5), .16, mat('#e8c24a'), seg=8))
-    for t, w, off in ((0, 11, 5.02), (math.pi / 2, 9.6, 5.72), (math.pi, 11, 5.02), (-math.pi / 2, 9.6, 5.72)):
-        wall_of_windows(s, w - 2.6, off, t, 1.5, 2, 2.3, .85, 1.7, frame=CREAM, seed=int(t * 9) + 3, arch=True)
+        x, y, h = a * 5.6, b * 4.9, 10.4 if (a, b) == (-1, 1) else 8.8
+        s.spin(x, y, 0, [(1.85, 0), (1.62, .7), (1.6, h - .9), (1.92, h - .4), (1.92, h), (1.5, h), (1.5, h - .3), (0, h - .3)], W, 12)
+        for i in range(9):
+            s.bit(x + math.sin(i / 9 * TAU) * 1.72, y - math.cos(i / 9 * TAU) * 1.72, h, .62, .42, .6, rnd.choice(ROCK), i / 9 * TAU)
+        for _ in range(16):
+            q = rnd.uniform(0, TAU)
+            s.bit(x + math.sin(q) * 1.6, y - math.cos(q) * 1.6, rnd.uniform(.9, h - 1.8), .7, .12, .45, rnd.choice(ROCK), q)
+        for z in (3.4, 6.2):
+            s.bit(x + a * .72 * 1.62, y + b * .72 * 1.62 * (1 if b > 0 else 1), z, .2, .3, 1.1, '#1d2529', math.atan2(a, -b))
     # the outer wall, a gatehouse in the front
-    for x0, y0, x1, y1 in ((-14.5, -11.5, -3.2, -11.5), (3.2, -11.5, 14.5, -11.5), (-14.5, 11.5, 14.5, 11.5), (-14.5, -11.5, -14.5, 11.5), (14.5, -11.5, 14.5, 11.5)):
-        L = abs(x1 - x0) + abs(y1 - y0)
-        flat = y0 == y1
-        s.block((x0 + x1) / 2, (y0 + y1) / 2, 0, L if flat else 1.1, 1.1 if flat else L, 3, W2, .05)
-        for i in range(int(L / 1.5)):
-            t = (i + .5) / int(L / 1.5)
-            s.bit(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 3, .8 if flat else 1.1, 1.1 if flat else .8, .55, W2)
+    for p, q in (((-14.5, -11.5), (-3.2, -11.5)), ((3.2, -11.5), (14.5, -11.5)), ((-14.5, 11.5), (14.5, 11.5)), ((-14.5, -11.5), (-14.5, 11.5)), ((14.5, -11.5), (14.5, 11.5))):
+        L = (V(q) - V(p)).length
+        masonry(s, p, q, lambda u: 3.1 + .8 * (int(u * L / .95) % 2), rnd, 1.1, 0, .78, long=1.9)
     for x, y in ((-14.5, -11.5), (14.5, -11.5), (14.5, 11.5), (-14.5, 11.5), (-3.2, -11.5), (3.2, -11.5)):
         s.spin(x, y, 0, [(1.9, 0), (1.75, .4), (1.75, 4), (2.0, 4.1), (2.0, 4.8), (1.6, 4.8), (1.6, 4.4), (0, 4.4)], W2, 12)
         for i in range(8):
-            s.bit(x + math.cos(i / 8 * TAU) * 1.8, y + math.sin(i / 8 * TAU) * 1.8, 4.8, .5, .5, .4, W2, i / 8 * TAU)
+            s.bit(x + math.cos(i / 8 * TAU) * 1.8, y + math.sin(i / 8 * TAU) * 1.8, 4.8, .5, .5, .5, rnd.choice(ROCK), i / 8 * TAU)
+        for _ in range(9):
+            q = rnd.uniform(0, TAU)
+            s.bit(x + math.sin(q) * 1.76, y - math.cos(q) * 1.76, rnd.uniform(.5, 3.4), .7, .12, .45, rnd.choice(ROCK), q)
     s.block(0, -11.5, 2.9, 5, 1.4, 1.5, W2)
-    s.block(0, -8, 0, 4.4, 5.6, .1, '#b8a98c', 0)
-    for x, y, z in ((-4, -7.6, 0), (5, -8.4, 0), (8.4, -11.5, 3.55), (0, -11.5, 4.4)):
+    s.block(0, -8, 0, 4.4, 5.6, .1, '#9a9a8e', 0)
+    ivy(s, 9, -12, .2, 3.4, 3, 0, rnd)
+    ivy(s, -10, -12, .2, 2.2, 2.4, 0, rnd, 11)
+    ivy(s, 15.1, 3, .2, 4, 2.8, math.pi / 2, rnd)
+    ivy(s, 5.75, 1.6, .4, 3, 5.4, math.pi / 2, rnd, 20)
+    for x, y, z in ((-4, -7.6, 0), (5, -8.4, 0), (8.4, -11.5, 3.95), (0, -11.5, 4.4)):
         s.round.append(ball((x, y, z + .35), (.18, .34, .2), mat('#1b2026'), seg=8))
         s.round.append(ball((x, y - .3, z + .55), .14, mat('#1b2026'), seg=7))
+    return s.done()
+
+
+def ruin():
+    """A castle that lost an argument with a cannon about four hundred years ago."""
+    s, rnd = Lot(), random.Random(31)
+    jag = lambda u, k: math.sin(u * 17 + k) * .7 + math.sin(u * 41 + k * 2) * .45
+    turret(s, -10, 7, 2.7, lambda a: 10.6 + math.sin(a * 2 + 1) * 1.1 - 4.6 * max(0, math.cos(a - .9)) ** 3, rnd, holes=((.8, .2, 3, 5), (-.6, .2, 5.6, 7.6)))
+    turret(s, 10, 7, 2.5, lambda a: 6 + 2.4 * math.sin(a + 2.4) + jag(a, 1) * .6, rnd, holes=((.2, .22, 2.4, 4.4),))
+    turret(s, -10, -7, 2.5, lambda a: 3.6 + 2 * math.sin(a - .6) + jag(a, 2) * .5, rnd)
+    turret(s, 10, -7, 2.4, lambda a: 2 + 1.1 * math.sin(a + 1), rnd)
+    masonry(s, (-7.6, 7), (7.8, 7), lambda u: 6.6 - 3.8 * math.exp(-((u - .62) / .13) ** 2) + jag(u, 0) * .5, rnd, holes=((.2, .8, 2.4, 5), (.42, .8, 2.4, 5), (.86, .75, 2.4, 4.6)))
+    masonry(s, (-10, -4.6), (-10, 4.6), lambda u: 2.6 + 3.2 * u + jag(u, 3) * .6, rnd, holes=((.62, .65, 1.6, 3.6),))
+    masonry(s, (10, -4.8), (10, 4.8), lambda u: 1.2 + 3.6 * u * u + jag(u, 4) * .4, rnd)
+    masonry(s, (-7.6, -7), (-2.6, -7), lambda u: 3.4 + jag(u, 5) * .5, rnd)
+    masonry(s, (2.8, -7), (7.6, -7), lambda u: 2.6 - 1.6 * u + jag(u, 6) * .5, rnd)
+    for q in (-1, 1):  # the gate still stands, which is more than its door does
+        masonry(s, (q * 2.1 - .75, -7), (q * 2.1 + .75, -7), lambda u: 4.4, rnd, 1.7, long=.8)
+    for i in range(9):
+        a = (i + .5) / 9 * math.pi
+        s.round.append(box((-math.cos(a) * 2.1, -7, 4.1 + math.sin(a) * 1.9), (.95, 1.6, .78), mat(rnd.choice(ROCK)), (0, a - math.pi / 2, 0), .05))
+    # what is left of the great hall
+    masonry(s, (-5, -.6), (-5, 4.4), lambda u: 1.4 + 2 * u, rnd, .9)
+    masonry(s, (3.6, .4), (3.6, 4.6), lambda u: .9 + 1.2 * u + jag(u, 8) * .3, rnd, .9)
+    for x, y, h in ((-2.6, .4, 2.6), (.2, .4, 1.3), (-2.6, 3.4, 3.4), (.2, 3.4, .8)):
+        s.spin(x, y, 0, [(.55, 0), (.55, .3), (.38, .42), (.36, h), (0, h + .12)], ROCK[3], 10)
+    for x, y, r, n in ((4.6, -4.4, 2.6, 14), (2.4, 9.2, 2.2, 10), (7.6, -9.6, 1.8, 7), (-6.6, -9.2, 1.5, 6), (11.8, 1.2, 1.4, 6)):
+        rubble(s, x, y, r, n, rnd)
+    ivy(s, -10.8, 4.2, .1, 2.6, 6.4, .5, rnd, 26)
+    ivy(s, -4.6, 6.3, .1, 2.6, 4.8, 0, rnd, 18)
+    ivy(s, 8.9, 4.7, .1, 2.2, 3.6, -.4, rnd, 14)
+    ivy(s, -6.4, -7.7, .1, 2.2, 2.8, 0, rnd, 12)
+    ivy(s, 10.7, 2.6, .1, 3, 2.6, math.pi / 2, rnd, 12)
+    return s.done()
+
+
+def stronghold():
+    """The one on the hill, which nobody has managed to knock down."""
+    s, rnd = Lot(), random.Random(8)
+    for x, y in ((-9, -8), (9, -8), (9, 8), (-9, 8)):
+        h = 9 + (y > 0) * 2
+        turret(s, x, y, 2.3, lambda a: h + .9 * (int(a / TAU * 11 + .25) % 2), rnd, holes=((0, .16, 4, 6), (1.2, .16, 6, 8)))
+        s.spin(x, y, h - .6, [(2, 0), (0, .05)], LEAD, 10)
+    for p, q in (((-7, -8), (7, -8)), ((-7, 8), (7, 8)), ((-9, -6), (-9, 6)), ((9, -6), (9, 6))):
+        masonry(s, p, q, lambda u: 6 + .9 * (int(u * 9) % 2), rnd, 1.3, long=1.8, holes=((.5, 1.5, -1, 3.4),) if p[1] == q[1] == -8 else ())
+    masonry(s, (-3.6, 1), (3.6, 1), lambda u: 11.4 + .9 * (int(u * 6) % 2), rnd, .9, long=1.8)
+    masonry(s, (-3.6, 6), (3.6, 6), lambda u: 11.4 + .9 * (int(u * 6) % 2), rnd, .9, long=1.8)
+    for q in (-1, 1):
+        masonry(s, (q * 3.6, 1.4), (q * 3.6, 5.6), lambda u: 11.4 + .9 * (int(u * 4) % 2), rnd, .9, long=1.8)
+    s.block(0, 3.5, 10.6, 6.6, 4.6, .2, LEAD, 0)
+    wall_of_windows(s, 6, .48, 0, 5.4, 2, 2.4, .8, 1.5, frame='#b9bcb3', cy=1, lit=.8, seed=5, arch=True)
+    s.log((0, 3.5, 11), (0, 3.5, 16), .09, '#4a5358')
+    s.bit(1.2, 3.5, 14.5, 2.2, .08, 1.3, '#c8402f')
+    s.block(0, -8, 0, 2.8, 1.5, 3.2, '#3e2c22', .02)
+    ivy(s, -5, -8.7, .2, 3, 4.6, 0, rnd, 18)
+    ivy(s, 9.8, 0, .2, 4, 4, math.pi / 2, rnd, 18)
     return s.done()
 
 
@@ -499,5 +618,5 @@ def bus():
     return s.done()
 
 
-ALL = dict(parliament=parliament, big_ben=big_ben, bridge_tower=bridge_tower, castle_white=castle, palace=palace, stonehenge=stonehenge, pub=pub, cottage0=lambda: cottage(0), cottage1=lambda: cottage(1),
+ALL = dict(parliament=parliament, big_ben=big_ben, bridge_tower=bridge_tower, castle_white=castle, ruin=ruin, stronghold=stronghold, palace=palace, stonehenge=stonehenge, pub=pub, cottage0=lambda: cottage(0), cottage1=lambda: cottage(1),
            townhouse0=lambda: townhouse(0), townhouse1=lambda: townhouse(1), townhouse2=lambda: townhouse(2), church=church, globe=globe, gherkin=gherkin, lion=lion, bus=bus)

@@ -42,3 +42,5 @@ Past the edge of every town `outskirts()` in `index.html` raises hills and fills
 The pilots' mouths open and close: `export.py` stores a `shut` and a `jaw` pose with the open grin, and `jaws()` in `index.html` blends them.
 
 In the page, `TOWNS` lists each town and `WHATS_ON` says which town and events each night uses. To add a town, write a `build` function like `buildDC`, add it to `TOWNS`, and give it nights. Towns are built the first time they are needed.
+
+The old castles (`castle`, `ruin`, `stronghold` in `england.py`) are laid stone by stone with `masonry` and `turret`. Corn, wheat and bales are built in `index.html` (`sow`, `soil`, `bales`), and so is the weather: `banks` in `TOWNS` sets how many clouds drift through a town, `wet` turns on the rain.

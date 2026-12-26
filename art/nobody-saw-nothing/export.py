@@ -277,8 +277,8 @@ def rome():
     new_mexico(roma.ALL)
 
 
-def albion():
-    new_mexico(england.ALL)
+def albion(only=()):
+    new_mexico({k: v for k, v in england.ALL.items() if not only or k in only})
 
 
 def animals():
