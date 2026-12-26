@@ -196,7 +196,7 @@ def tiled(s, x, y, z, w, d, h, c=TILE, turn=0, over=.4, hip=True, chimney=0):
                 q.face([m @ (p + u * side * .14), m @ (e + u * side * .14), m @ (e + nn * .11), m @ (p + nn * .11)], TILE2 if c == TILE else c, m.to_3x3() @ (nn + u * side))
     q.face([m @ p for p in C], SHADE, (0, 0, -1))
     q.out(s)
-    s.log(m @ R[0], m @ R[1], .15, TILE2)
+    s.log(m @ R[0], m @ R[1], .15, TILE2 if c == TILE else SHADE)
 
 
 def robe(s, x, y, z, h, c=MARBLE, wings=False, turn=0, arm=1):

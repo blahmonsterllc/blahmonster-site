@@ -18,6 +18,7 @@ import folk
 import landmarks
 import planes
 import refits
+import england
 import roma
 import roswell
 from alien import INK, SKIN
@@ -276,6 +277,10 @@ def rome():
     new_mexico(roma.ALL)
 
 
+def albion():
+    new_mexico(england.ALL)
+
+
 def people():
     budget = dict(body=4600, armL=900, armR=900, leg=620)
     for n, st in folk.FOLK.items():
@@ -291,7 +296,7 @@ def people():
 
 
 if __name__ == '__main__':
-    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, rome, people):
+    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, rome, albion, people):
         fresh()
         f()
     page = Path(sys.argv[1])

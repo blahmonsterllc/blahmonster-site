@@ -387,6 +387,77 @@ def sash(t, st):
     return o + belt(t, st)
 
 
+def bearskin(h):
+    """A tall black fur hat, and no change of expression whatsoever."""
+    f = mat('#1d2026', rough=.95)
+    fur = blob([ball((0, .04, 2.18), (.3, .29, .18)), ball((0, .05, 2.42), (.31, .29, .26)), ball((0, .05, 2.62), (.26, .25, .2))] + [ball((math.cos(i * 2.4) * .28, .05 + math.sin(i * 2.4) * .26, 2.14 + i * .026), .06) for i in range(20)], f, .017, 2)
+    return [hair_cap('#3a2a20'), fur] + [tube([(s * .29, -.02, 2.1), (s * .27, -.1, 1.9), (s * .17, -.24, 1.74), (0, -.275, 1.7)], .016, mat('#d9a648', rough=.3, metal=.5)) for s in (-1, 1)] + [ball((.33, .05, 2.4), (.04, .06, .15), mat('#d8382c', rough=.9), seg=12)]
+
+
+def tunic(t, st):
+    """Scarlet, brass buttons in pairs, a white belt."""
+    white, brass, navy = mat('#f7f5ee', rough=.4, coat=.3), mat('#e8c24a', rough=.2, metal=.7), cloth('#1f2947')
+    o = [ball((k, front(t, k, z) - .01, z), (.024, .014, .024), brass, seg=12) for z in (1.4, 1.34, 1.2, 1.14, 1.0) for k in (0,)]
+    o.append(tube(on(t, [(0, 1.46 - i * .08) for i in range(7)], .004), .012, white))
+    for s in (-1, 1):
+        o.append(blob([tube([(s * .15, .02, 1.545), (s * .09, -.1, 1.52), (s * .025, front(t, .02, 1.43) - .01, 1.45)], [.036, .038, .022])], navy, .011, 3))
+        o.append(ball((s * .27, .02, 1.48), (.075, .08, .03), navy, seg=16))
+    b = belt(t, st)
+    b[0].data.materials.clear()
+    b[0].data.materials.append(white)
+    return o + b
+
+
+def bobby_hat(h):
+    navy, sil = cloth('#1c2540'), mat('#dfe6ea', rough=.2, metal=.6)
+    dome = lathe([(0, .46), (.05, .455), (.15, .41), (.23, .3), (.268, .14), (.28, .02), (.33, -.03), (.345, -.05), (.32, -.062), (.26, -.03)], navy, (0, .03, 2.12), (.05, 0, 0), sub=1, seg=36)
+    return [hair_cap('#8a5a34'), moustache('#8a5a34', .15, -.02, .036), dome, ball((0, .03, 2.6), .045, sil, seg=14), star((0, -.255, 2.28), .085, -.25), tube([(math.cos(a) * .283, .03 + math.sin(a) * .283, 2.155 - .013 * math.sin(a)) for a in [i / 24 * math.tau for i in range(24)]], .017, mat('#11151f', rough=.3), close=True)] + [tube([(s * .28, -.04, 2.08), (s * .265, -.1, 1.9), (s * .15, -.235, 1.7), (0, -.27, 1.665)], .013, mat('#11151f')) for s in (-1, 1)]
+
+
+def bobby_coat(t, st):
+    sil = mat('#dfe6ea', rough=.2, metal=.6)
+    o = [ball((0, front(t, 0, z) - .008, z), (.022, .013, .022), sil, seg=12) for z in (1.4, 1.27, 1.14, 1.01)]
+    o += [blob([tube([(s * .15, .02, 1.545), (s * .09, -.1, 1.52), (s * .025, front(t, .02, 1.43) - .01, 1.45)], [.038, .042, .024])], cloth('#1c2540'), .011, 3) for s in (-1, 1)]
+    o.append(tube(on(t, [(0, 1.27), (.06, 1.22), (.12, 1.22), (.17, 1.28)], .014), .009, sil))
+    return o + belt(t, st)
+
+
+def mohawk(h):
+    """Glue, patience and a bus pass."""
+    pink = mat('#ff3f8e', rough=.7)
+    o = [hair_cap('#5a3a34')]
+    for i in range(8):
+        a = -1.05 + i * .33
+        y, z = .04 - math.sin(-a) * -.27, 2.09 + math.cos(a) * .24
+        d = V((0, math.sin(a) * .9, math.cos(a))).normalized()
+        p = V((0, .04 + math.sin(a) * .25, 2.08 + math.cos(a) * .23))
+        o.append(tube([p, p + d * .16, p + d * (.36 - .02 * i)], [.066, .046, .006], pink))
+    return o + [tube([(.285, .0, 1.86), (.31, -.02, 1.83), (.3, 0, 1.8), (.28, .01, 1.83)], .01, mat('#dfe6ea', rough=.2, metal=.7), close=True)]
+
+
+def studs(t, st):
+    lea, sil = mat('#23262e', rough=.4, coat=.4), mat('#dfe6ea', rough=.2, metal=.7)
+    o = [shell(t, .022, lea, [box((s * .26, -.1, 1.24), (.34, 1.2, .72), bevel=.04)]) for s in (-1, 1)] + [shell(t, .022, lea, [box((0, .4, 1.24), (.9, .7, .72), bevel=.04)])]
+    for s in (-1, 1):
+        o += [ball((s * .13, front(t, s * .13, z) - .03, z), .017, sil, seg=8) for z in (1.42, 1.33, 1.24, 1.15, 1.06, .97)]
+    return o + [tube(on(t, [(-.06, 1.3), (.0, 1.24), (.06, 1.3), (0, 1.36)], .012), .012, mat('#e8402c'), close=True)] + belt(t, st)
+
+
+def druid(h):
+    """A hood, a wreath, a great deal of beard."""
+    leaf = mat('#5a8f4a', rough=.8)
+    wreath = [ball((math.cos(a) * .285, .03 + math.sin(a) * .275, 2.17), (.06, .035, .05), leaf, rot=(0, .6 * (-1) ** i, a), seg=10) for i, a in enumerate([i / 18 * math.tau for i in range(18)])]
+    return [hair_cap('#e6e3da'), blob([ball((s * .22, .1, 1.92), (.09, .13, .17)) for s in (-1, 1)] + [ball((0, .2, 1.86), (.2, .1, .2))], mat('#e6e3da', rough=.9), .0135, 4), beard(h, '#e6e3da', .3), moustache('#f0ede4', .17, .06, .046)] + wreath
+
+
+def sickle(t, st):
+    rope, gold = cloth('#c9a24a'), mat('#e8c24a', rough=.2, metal=.7)
+    b = belt(t, st)[:1]
+    b[0].data.materials.clear()
+    b[0].data.materials.append(rope)
+    return b + [tube([(.12, front(t, .12, .85) - .035, .88), (.13, front(t, .12, .7) - .05, .62)], .02, rope), tube([(-.16 + math.cos(a) * .08, front(t, -.16, .74) - .05, .74 + math.sin(a) * .08) for a in [.2 + i * .5 for i in range(9)]], [.006, .014, .018, .02, .02, .02, .018, .016, .014], gold)] + [blob([tube([(s * .14, .0, 1.55), (s * .1, -.12, 1.5), (0, front(t, 0, 1.38) - .01, 1.37)], [.05, .055, .03])], cloth('#e4ddcc'), .012, 4) for s in (-1, 1)]
+
+
 def helmet(h):
     o = [blob([ball((0, .04, 2.05), (.32, .32, .3)), ball((0, .1, 1.92), (.3, .26, .22))], mat('#e8f0ea', rough=.25, coat=.8), .0165, 6)]
     cut = box((0, -.42, 1.86), (.44, .62, .42), bevel=.1)
@@ -532,6 +603,10 @@ FOLK = dict(
     gladiator=dict(iris='#5e3822', shirt='#b5322b', pants='#c98a62', shoe='#7a4526', top=plume, wear=cuirass, w=1.2, b=.4, jaw=1.12, nose=.09, hair='#3a2416', browr=.028, short=1, mouth='frown', pose='belt', tone='#c98a62'),
     diva=dict(iris='#3f7a8c', shirt='#f6efe2', dress='#e9dcf5', shoe='#e8c24a', top=horns, wear=breastplate, w=1.24, b=1, fat=.9, nose=.058, eye=.084, hair='#d9a838', browr=.014, mouth='gasp', look=(0, .5), pose='wave', tone='#f0b897'),
     carabiniere=dict(iris='#3a2416', shirt='#1f2947', pants='#1f2947', shoe='#14181c', top=kepi, wear=sash, w=1.08, jaw=1.06, nose=.084, hair='#1f1a18', browr=.026, look=(0, 0), mouth='frown', pose='belt', tone='#d99b74'),
+    guard=dict(iris='#3a2416', shirt='#d8302a', pants='#1c2230', shoe='#14181c', top=bearskin, wear=tunic, w=1.04, jaw=1.06, nose=.08, hair='#3a2a20', browr=.022, look=(0, 0), mouth='frown', pose='relax', tone='#f0b897'),
+    bobby=dict(iris='#5e3822', shirt='#1f2947', pants='#1f2947', shoe='#14181c', top=bobby_hat, wear=bobby_coat, w=1.12, b=.4, jaw=1.08, nose=.088, hair='#8a5a34', browr=.026, look=(0, 0), mouth='frown', pose='belt', tone='#eaa585'),
+    punk=dict(iris='#3f7a8c', shirt='#e9e4d6', pants='#b5322b', shoe='#1b1e24', top=mohawk, wear=studs, w=.94, nose=.07, eye=.084, hair='#5a3a34', browr=.02, short=1, mouth='frown', pose='wave', tone='#f0b897'),
+    druid=dict(iris='#5a8a5c', shirt='#f3efe4', dress='#f3efe4', shoe='#7a5138', top=druid, wear=sickle, w=1.06, b=.4, nose=.09, eye=.074, hair='#e6e3da', browr=.03, brow=(2.11, 2.12), look=(0, .5), pose='zombie', tone='#e8a27a'),
     pilot=dict(shirt='#5d7a45', pants='#5d7a45', shoe='#2b2320', top=helmet, wear=flightsuit, mouth='gasp', pose='panic', tone='#e8a27a'),
 )
 
