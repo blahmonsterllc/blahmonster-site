@@ -726,3 +726,64 @@ def cow():
     # chewing on a daisy
     o += [tube([(.12, -1.13, 1.215), (.25, -1.2, 1.2), (.33, -1.22, 1.25)], .009, mat('#5f9a3f'))] + [ball((.34 + math.cos(a) * .035, -1.23, 1.27 + math.sin(a) * .035), (.022, .01, .022), mat('#ffffff'), seg=12) for a in [i / 7 * math.tau for i in range(7)]] + [ball((.34, -1.24, 1.27), .018, mat('#ffcb3d'), seg=12)]
     return o
+
+
+# ------------------------------------------------------------------ the other animals: they stand on the cow's skeleton
+def _legs(c, hoof, r=.09, top=.8, x=.2, paw=False):
+    o = [blob([tube([(s * x, y, top), (s * x * 1.05, y, .42), (s * x * 1.06, y, .12)], [r * 1.5, r, r * .95])], skin(c), .013, 4) for s in (-1, 1) for y in (-.27, .62)]
+    for s in (-1, 1):
+        for y in (-.27, .62):
+            o.append(blob([ball((s * x * 1.06, y - .06, .07), (r * 1.25, r * 1.6, .07))] if paw else [tube([(s * x * 1.06, y, .15), (s * x * 1.06, y - .015, .06)], [r * 1.05, r * 1.25])], mat(hoof, rough=.5), .012, 3))
+    return o
+
+
+def sheep():
+    wool, dark, pink = '#f7f1e2', '#4a4048', '#d99a96'
+    W = mat(wool, rough=.95)
+    puffs = [ball((0, .2, 1.0), (.42, .62, .4))]
+    for i in range(46):  # curls, spread evenly over the back and sides
+        t = (i + .5) / 46
+        a, z = i * 2.4, 1 - 1.72 * t
+        k = math.sqrt(max(0, 1 - z * z))
+        puffs.append(ball((math.cos(a) * k * .44, .2 + math.sin(a) * k * .62, 1.0 + z * .4), .15))
+    body = blob(puffs, W, .019, 2, 'wool')
+    head = blob([ball((0, -.74, 1.5), (.2, .22, .23)), ball((0, -.92, 1.36), (.15, .2, .15)), tube([(0, -.4, 1.15), (0, -.66, 1.4)], [.19, .17])], skin(dark), .015, 6)
+    o = [body, head] + _legs(dark, '#2a2428', .075, .75)
+    o.append(blob([ball((math.cos(i * 2.4) * .13, -.62 + math.sin(i * 2.4) * .12, 1.66 + (i % 3) * .03), .1) for i in range(9)] + [ball((0, -.62, 1.62), (.19, .17, .1))], W, .015, 2))
+    for s in (-1, 1):
+        o += eye(head, s * .105, 1.53, .068, dark, (s * .25, .05), .22, '#3a2416', None)
+        o += [blob([ball((s * .31, -.64, 1.5), (.16, .05, .07), rot=(0, s * .35, s * .2))], skin(dark), .012, 3), ball((s * .32, -.675, 1.495), (.1, .03, .04), skin(pink), (0, s * .35, s * .2)), ball((s * .05, front(head, s * .05, 1.38) + .006, 1.38), (.018, .012, .024), mat('#1f1a1e'))]
+    o += [tube(on(head, [(-.08, 1.285), (0, 1.27), (.08, 1.29)], 0), .009, mat('#1f1a1e')), blob([ball((0, .93, 1.02), (.1, .1, .12)), ball((0, .98, .92), .085)], W, .015, 2)]
+    return o
+
+
+def goat():
+    coat, brown, pink, horn = '#f1e9da', '#9a6a44', '#d99a96', '#8a7a68'
+    body = blob([ball((0, .22, 1.0), (.31, .54, .32)), ball((0, -.16, 1.02), (.29, .32, .33)), ball((0, .56, 1.04), (.28, .26, .3)), tube([(0, -.36, 1.12), (0, -.6, 1.4)], [.21, .165])] + [ball((s * .2, y, .8), (.12, .15, .2)) for s in (-1, 1) for y in (-.27, .62)], skin(coat), .018, 6, 'goat')
+    head = blob([ball((0, -.72, 1.54), (.18, .2, .2)), ball((0, -.93, 1.4), (.13, .2, .13)), ball((0, -1.06, 1.36), (.115, .1, .105))], skin(coat), .014, 6)
+    o = [body, head] + _legs('#6b4a34', '#2f2622', .072, .72)
+    o += [shell(src, .006, skin(brown), [blob([ball(c, r), ball(V(c) + V((0, r * .6, r * .3)), r * .7)], skin(brown), .02, 4)]) for c, r, src in (((0, .5, 1.2), .36, body), ((0, -.3, 1.0), .22, body), ((.13, -.76, 1.6), .17, head))]
+    for s in (-1, 1):
+        o += eye(head, s * .1, 1.56, .066, brown if s > 0 else coat, (s * .35, .1), .2, '#c98a2c', None)
+        o.append(tube([(s * .08, -.64, 1.7), (s * .1, -.55, 1.88), (s * .14, -.38, 1.97), (s * .19, -.22, 1.92), (s * .22, -.15, 1.82)], [.058, .054, .044, .03, .012], mat(horn, rough=.7)))
+        o += [blob([ball((s * .27, -.66, 1.53), (.15, .045, .065), rot=(0, s * .5, s * .1))], skin(brown), .012, 3), ball((s * .045, front(head, s * .045, 1.4) + .006, 1.4), (.016, .012, .02), mat('#8a5550'))]
+    o += [tube(on(head, [(-.08, 1.325), (0, 1.31), (.08, 1.33)], 0), .009, mat('#8a5550')), blob([tube([(0, -1.0, 1.29), (0, -1.03, 1.16), (.01, -1.0, 1.03)], [.06, .045, .012])], mat(coat, rough=.95), .012, 2), blob([tube([(0, .8, 1.2), (0, .93, 1.32), (0, .96, 1.42)], [.06, .055, .02])], skin(brown), .012, 3), tube([(math.cos(a) * .215, -.49 + math.sin(a) * .185, 1.27 + math.sin(a) * -.13) for a in [i / 12 * math.tau for i in range(12)]], .026, mat('#2f7d6a', rough=.6), close=True), ball((0, -.71, 1.12), (.05, .05, .055), mat('#f2c84b', rough=.2, metal=.8))]
+    return o
+
+
+def dog():
+    """A Roman street dog. Answers to several names, all of them food."""
+    tan, dark, cream = '#d9a05c', '#5a3a28', '#f7ead2'
+    body = blob([ball((0, .2, .98), (.25, .52, .25)), ball((0, -.18, 1.0), (.27, .32, .31)), ball((0, .56, 1.0), (.23, .24, .25)), tube([(0, -.36, 1.12), (0, -.6, 1.4)], [.2, .17])] + [ball((s * .17, y, .84), (.11, .15, .19)) for s in (-1, 1) for y in (-.27, .62)], skin(tan), .017, 7, 'dog')
+    head = blob([ball((0, -.7, 1.55), (.25, .24, .23)), ball((0, -.94, 1.45), (.14, .2, .12))], skin(tan), .015, 6)
+    muz = blob([ball((0, -.98, 1.435), (.145, .19, .115)), ball((.055, -1.05, 1.42), .085), ball((-.055, -1.05, 1.42), .085)], skin(cream), .013, 5)
+    o = [body, head, muz] + _legs(tan, cream, .08, .8, .18, True)
+    o += [shell(body, .006, skin(dark), [blob([ball((0, .3, 1.26), (.24, .4, .16)), ball((.1, .05, 1.2), .13)], skin(dark), .02, 4)]), shell(body, .005, skin(cream), [ball((0, -.46, .95), (.15, .2, .26))]), shell(head, .006, skin(dark), [ball((-.13, -.86, 1.63), .15)])]
+    for s in (-1, 1):
+        o += eye(head, s * .115, 1.6, .076, dark if s < 0 else tan, (s * .2, .1), .12, '#5e3822', None)
+        o.append(blob([tube([(s * .2, -.64, 1.72), (s * .32, -.66, 1.66), (s * .35, -.7, 1.48), (s * .33, -.72, 1.38)], [.07, .08, .075, .05])], skin(dark), .013, 3))
+    o += [ball((0, -1.17, 1.49), (.06, .045, .045), mat('#1f1a1e', rough=.15, coat=1)), tube(on(muz, [(-.1, 1.385), (0, 1.365), (.1, 1.385)], 0), .01, mat('#5a2f2a')), blob([tube([(.03, -1.08, 1.365), (.035, -1.14, 1.31), (.035, -1.15, 1.23)], [.042, .046, .034])], mat('#f0788a', rough=.35), .01, 3)]
+    o += [blob([tube([(0, .78, 1.1), (0, .95, 1.28), (.02, 1.0, 1.5), (.04, .93, 1.64)], [.06, .055, .05, .025])], skin(tan), .012, 3), blob([ball((.04, .93, 1.64), (.045, .045, .06))], skin(cream), .011, 2)]
+    red = mat('#d8382c', rough=.8)
+    o += [tube([(math.cos(a) * .222, -.49 + math.sin(a) * .2, 1.27 + math.sin(a) * -.14) for a in [i / 12 * math.tau for i in range(12)]], .036, red, close=True), blob([ball((0, -.66, 1.08), (.13, .045, .1)), ball((0, -.65, .99), (.06, .035, .08))], red, .012, 2)]
+    return o
