@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Nobody saw nothing</title>
+<title>Nobody saw nothin</title>
 <meta name="claude:search" content="A 3D alien abduction arcade game seen from a three-quarter view. You fly a saucer over a small town at night, lift people with a tractor beam, shoot down military planes with lasers, fill bonus orders, black out the town and stay hidden before witnesses phone it in. Stealth action UFO game with upgrades between nights, for keyboard and mouse or touch. A cartoon look with characters modelled in Blender.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,7 +218,7 @@ i.two::after{content:"";position:absolute;inset:0;background:var(--b) 50% 40%/co
 @media(max-width:560px) and (min-height:501px){#title{padding-bottom:0}#title .console{--ry:52px;margin-inline:calc(-1*max(5vw,20px));padding:28px 0 0;border-radius:50% 50% 0 0/var(--ry) var(--ry) 0 0}#title .console .well{padding:38px 10px max(12px,env(safe-area-inset-bottom));border-radius:50% 50% 0 0/var(--ry) var(--ry) 0 0}}
 @media(max-height:620px) and (min-height:501px){#title #cont{height:92px}.bezel{padding:18px 21px}#title .go{min-height:52px;font-size:22px}.launch{padding:14px 24px 19px}#title .console .well{gap:7px}#title .plate.tiles{padding:12px 18px 9px}#title .tile .knob{width:48px;height:38px;font-size:22px;border-radius:10px}}
 @media(min-width:561px) and (min-height:501px){#title h1{font-size:min(7.4vw,10.6vh,92px);margin-bottom:16px}#title p{margin-bottom:14px;font-size:17px}#title #cont{height:clamp(92px,15vh,150px)}}@media(min-width:561px) and (min-height:501px) and (max-height:820px){#title p{display:none}#title h1{font-size:min(7vw,9.4vh,76px);margin-bottom:10px}#title .go{min-height:54px}.launch{padding:14px 24px 19px}.bezel{padding:18px 22px}#title .console .well{gap:7px}#title .plate.tiles{padding:12px 20px 9px}#title .tile .knob{height:44px}}
-@media(max-height:500px){#title #best{display:none}#title .tile{white-space:nowrap;gap:7px}#title .console{--ry:26px;padding-top:21px}#rimlights{inset:5px 0 auto}#rimlights i{width:8px;height:8px}#title .console .well{grid-template-columns:1.25fr 1fr;gap:7px 9px;padding:19px 10px 8px}.bezel{padding:15px 21px}#title #cont{height:auto;min-height:84px}.launch{padding:12px 22px 18px;display:grid;align-items:center}#title .go{min-height:56px;font-size:19px;padding:4px 10px}#cont .what,#cont.long .what{font-size:15px}#title .plate.tiles{grid-column:1/-1;padding:8px 24px 10px;grid-template-columns:auto auto auto;justify-content:space-between;gap:8px}#title .tile{display:flex;align-items:center;justify-content:center;gap:9px;font-size:13px}#title .tile .knob{width:34px;height:28px;font-size:17px;border-radius:8px}}
+@media(max-height:500px){#title #best{display:none}#title .tile{white-space:nowrap;gap:7px}#title .console{--ry:26px;padding-top:21px}#rimlights{inset:5px 0 auto}#rimlights i{width:8px;height:8px}#title .console .well{grid-template-columns:1.25fr 1fr;gap:7px 9px;padding:19px 10px 8px}.bezel{padding:15px 21px}#title #cont{height:auto;min-height:84px}.launch{padding:12px 22px 18px;display:grid;align-items:center}#title .go{min-height:56px;font-size:19px;padding:4px 10px}#cont .what,#cont.long .what{font-size:15px}#title .plate.tiles{grid-column:1/-1;padding:8px 22px 10px;display:flex;justify-content:space-between;gap:6px}#title .tile{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;width:auto;flex:none;white-space:nowrap}#title .tile .knob{flex:none;width:28px;height:26px;font-size:17px;border-radius:8px}}
 </style>
 </head>
 <body>
@@ -277,7 +277,7 @@ i.two::after{content:"";position:absolute;inset:0;background:var(--b) 50% 40%/co
 </div>
 
 <div class="screen" id="title"><div id="menu">
-  <div><h1><i>Nobody</i> <br><i>saw</i> <br><i>nothing</i></h1><p>Fill the ship with people before sunrise. If a witness gets to a phone, the Air Force comes looking.</p></div>
+  <div><h1><i>Nobody</i> <br><i>saw</i> <br><i>nothin</i></h1><p>Fill the ship with people before sunrise. If a witness gets to a phone, the Air Force comes looking.</p></div>
   <div class="console dash"><div id="rimlights" aria-hidden="true"></div><div class="well">
     <div class="plate bezel"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i><div id="cont"><span id="tonight"></span><canvas id="feed" aria-hidden="true"></canvas><span class="glass"></span><span id="best" hidden>Best <b></b></span><span class="what"><b id="nightNo"></b><span id="startSub"></span></span></div></div>
     <div class="plate launch"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i><button class="go" id="start"><span id="startText">Start the night</span></button></div>
@@ -2826,8 +2826,8 @@ const lensed = (m, mid) => { m.onBeforeCompile = sh => { sh.uniforms.lInv = lens
 // On a phone the game's name is part of the scene, so the ship can fly in front of it and the last letter shows through the dome.
 const sign = (() => { const m = new T.Group(), words = [0, 1, 2].map(() => { const c = document.createElement('canvas'), tex = new T.CanvasTexture(c), mid = { value: new T.Vector2(.5, .5) }, w = new T.Mesh(new T.PlaneGeometry(1, 1), lensed(new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .3, fog: false, toneMapped: false }), mid)); tex.encoding = T.sRGBEncoding; tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; w.renderOrder = -.5; w.userData = { c, tex, mid }; m.add(w); return w; }); m.visible = false; space.add(m); return { words, m, key: '', g: [0, 0], h: 1, t0: 0, last: 0 }; })();
 // The lettering can arrive after the first picture is drawn (and an iPhone says it is ready too soon), so watch how wide it really measures and redraw when that changes.
-const ruler = document.createElement('canvas').getContext('2d'), signFont = fs => { ruler.font = '20px serif'; ruler.font = `400 ${fs}px 'Bowlby One','Arial Black',sans-serif`; return Math.round(ruler.measureText('Nobody saw nothing').width) + (sign.ready ? 'r' : 'w'); };
-if (document.fonts) document.fonts.load("400 60px 'Bowlby One'", 'Nobody saw nothing').then(f => { if (f.length) sign.ready = true; }, () => { sign.ready = true; }); else sign.ready = true; setTimeout(() => { sign.ready = true; }, 2500);
+const ruler = document.createElement('canvas').getContext('2d'), signFont = fs => { ruler.font = '20px serif'; ruler.font = `400 ${fs}px 'Bowlby One','Arial Black',sans-serif`; return Math.round(ruler.measureText('Nobody saw nothin').width) + (sign.ready ? 'r' : 'w'); };
+if (document.fonts) document.fonts.load("400 60px 'Bowlby One'", 'Nobody saw nothin').then(f => { if (f.length) sign.ready = true; }, () => { sign.ready = true; }); else sign.ready = true; setTimeout(() => { sign.ready = true; }, 2500);
 function paintSign(h1) { // same type, colours and tilt as the heading it stands in for
   const fs = parseFloat(getComputedStyle(h1).fontSize), W = innerWidth, x0 = pageX(h1), hh = h1.offsetHeight, key = [W, fs, x0, hh, signFont(fs)].join(); if (key === sign.key) return; sign.key = key;
   const k = Math.min(3, Math.max(2, devicePixelRatio || 1)), pad = PAD; let g, all; sign.h = hh + pad * 2;
