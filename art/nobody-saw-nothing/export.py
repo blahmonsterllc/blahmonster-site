@@ -18,7 +18,7 @@ import folk
 import landmarks
 import planes
 import refits
-import england
+import england, egypt
 import roma
 import roswell
 from alien import INK, SKIN
@@ -163,12 +163,13 @@ def crew():
     fresh()
     pale, rib = mat('#33424c', rough=.35), mat('#8a4a30')  # dark frame, so arms and armrests never blend
     # the whole chair: ribbed back, padded seat, armrests and a pedestal
-    fr = [(-.37, .3, .72), (-.41, .34, .95), (-.45, .42, 1.3), (-.38, .5, 1.72), (0, .53, 1.88), (.38, .5, 1.72), (.45, .42, 1.3), (.41, .34, .95), (.37, .3, .72)]
+    # the back stops at the shoulders and rolls away behind, so the big round skull has nothing to sink into
+    fr = [(-.37, .3, .72), (-.42, .35, .95), (-.46, .43, 1.2), (-.4, .54, 1.4), (-.2, .6, 1.47), (.2, .6, 1.47), (.4, .54, 1.4), (.46, .43, 1.2), (.42, .35, .95), (.37, .3, .72)]
     o = [tube(fr, .052, pale)]
-    for k in range(11):
+    for k in range(7):
         z = .8 + k * .1
-        w = .385 if z < 1.6 else .385 - (z - 1.6) * .62
-        yy = .32 + (z - .95) * .18
+        w = .4 if z < 1.35 else .34
+        yy = .32 + (z - .95) * .18 + max(0, z - 1.1) ** 2 * 1.5
         o.append(tube([(w * q / 6, yy + .04 * (1 - (q / 6) ** 2), z) for q in range(-6, 7)], .054, rib))
     for k in range(5):
         o.append(tube([(.06 * q, .24 - k * .125, .75 + .015 * (q / 6) ** 2) for q in range(-6, 7)], [.05] + [.062] * 11 + [.05], rib))
@@ -281,8 +282,12 @@ def albion(only=()):
     new_mexico({k: v for k, v in england.ALL.items() if not only or k in only})
 
 
-def animals():
-    for n in ('sheep', 'goat', 'dog'):
+def nile(only=()):
+    new_mexico({k: v for k, v in egypt.ALL.items() if not only or k in only})
+
+
+def animals(only=('sheep', 'goat', 'dog', 'camel')):
+    for n in only:
         fresh()
         pack(n, getattr(folk, n)(), 2600, 1.62, (0, .15, 0), ao=.5, people=True)
 
@@ -302,7 +307,7 @@ def people():
 
 
 if __name__ == '__main__':
-    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, rome, albion, animals, people):
+    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, rome, albion, nile, animals, people):
         fresh()
         f()
     page = Path(sys.argv[1])

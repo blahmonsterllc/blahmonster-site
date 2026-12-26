@@ -17,7 +17,11 @@ Rebuild (needs Python 3.13 and `pip install bpy==5.3.1`):
 ## Special nights
 
 Each night has something on in town (`EVENTS` and `WHATS_ON` in the game file): drive-in, county fair, UFO watch party, army camp.
-The pictures on the night picker are small renders stored between `/*SHOTS*/` and `/*END SHOTS*/`; redo them if an event changes.
+The pictures on the night picker are small renders stored between `/*SHOTS*/` and `/*END SHOTS*/`; redo them if an event changes. `HOTS`, beside them, holds a mask of the people in each picture and where they stand; the menu's monitor (`watchCam`) uses it for the thermal view.
+
+## The Army
+
+Every call that gets through brings a camp into town (`deploy`, `stepCamps`), up to four a night, plus more aircraft. `campSite` looks for open ground. Parachutes, for crews and crates, are made by `silk`.
 
 ## Aircraft and the opening
 
@@ -35,7 +39,9 @@ The title screen is its own scene (`space`, `stepSpace`), after the "out of the 
 
 `england.py` holds London, the village and Stonehenge.
 
-Sheep, goats and dogs are at the end of `folk.py`. They stand where the cow stands so they can share her skeleton; `BEAST` in `index.html` says how each one behaves and `beast` in `TOWNS` says which town it lives in.
+`egypt.py` holds the pyramids, the Sphinx, the temple and its kings, and the mud-brick houses. Flying tight circles there raises a sandstorm to hide in (`whirl`).
+
+Sheep, goats, dogs and camels are at the end of `folk.py`. They stand where the cow stands so they can share her skeleton; `BEAST` in `index.html` says how each one behaves and `beast` in `TOWNS` says which town it lives in.
 
 Past the edge of every town `outskirts()` in `index.html` raises hills and fills them with trees and far-off houses. `TOWN_HILL` says how high they are and where a river or runway leaves through a gap.
 
