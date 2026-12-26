@@ -1,4 +1,4 @@
-"""Sculpting helpers for the Nobody Saw Nothin cast (Blender 5, run with the bpy module).
+"""Sculpting helpers for the Nobody Saw Nothin’ cast (Blender 5, run with the bpy module).
 
 Characters face -Y, Z is up, and one unit is roughly a metre.
 """

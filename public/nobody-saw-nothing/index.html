@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Nobody saw nothin</title>
+<title>Nobody Saw Nothin’</title>
 <meta name="claude:search" content="A 3D alien abduction arcade game seen from a three-quarter view. You fly a saucer over a small town at night, lift people with a tractor beam, shoot down military planes with lasers, fill bonus orders, black out the town and stay hidden before witnesses phone it in. Stealth action UFO game with upgrades between nights, for keyboard and mouse or touch. A cartoon look with characters modelled in Blender.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -277,7 +277,7 @@ i.two::after{content:"";position:absolute;inset:0;background:var(--b) 50% 40%/co
 </div>
 
 <div class="screen" id="title"><div id="menu">
-  <div><h1><i>Nobody</i> <br><i>saw</i> <br><i>nothin</i></h1><p>Fill the ship with people before sunrise. If a witness gets to a phone, the Air Force comes looking.</p></div>
+  <div><h1><i>Nobody</i> <br><i>Saw</i> <br><i>Nothin’</i></h1><p>Fill the ship with people before sunrise. If a witness gets to a phone, the Air Force comes looking.</p></div>
   <div class="console dash"><div id="rimlights" aria-hidden="true"></div><div class="well">
     <div class="plate bezel"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i><div id="cont"><span id="tonight"></span><canvas id="feed" aria-hidden="true"></canvas><span class="glass"></span><span id="best" hidden>Best <b></b></span><span class="what"><b id="nightNo"></b><span id="startSub"></span></span></div></div>
     <div class="plate launch"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i><button class="go" id="start"><span id="startText">Start the night</span></button></div>
@@ -2826,15 +2826,15 @@ const lensed = (m, mid) => { m.onBeforeCompile = sh => { sh.uniforms.lInv = lens
 // On a phone the game's name is part of the scene, so the ship can fly in front of it and the last letter shows through the dome.
 const sign = (() => { const m = new T.Group(), words = [0, 1, 2].map(() => { const c = document.createElement('canvas'), tex = new T.CanvasTexture(c), mid = { value: new T.Vector2(.5, .5) }, w = new T.Mesh(new T.PlaneGeometry(1, 1), lensed(new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .3, fog: false, toneMapped: false }), mid)); tex.encoding = T.sRGBEncoding; tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; w.renderOrder = -.5; w.userData = { c, tex, mid }; m.add(w); return w; }); m.visible = false; space.add(m); return { words, m, key: '', g: [0, 0], h: 1, t0: 0, last: 0 }; })();
 // The lettering can arrive after the first picture is drawn (and an iPhone says it is ready too soon), so watch how wide it really measures and redraw when that changes.
-const ruler = document.createElement('canvas').getContext('2d'), signFont = fs => { ruler.font = '20px serif'; ruler.font = `400 ${fs}px 'Bowlby One','Arial Black',sans-serif`; return Math.round(ruler.measureText('Nobody saw nothin').width) + (sign.ready ? 'r' : 'w'); };
-if (document.fonts) document.fonts.load("400 60px 'Bowlby One'", 'Nobody saw nothin').then(f => { if (f.length) sign.ready = true; }, () => { sign.ready = true; }); else sign.ready = true; setTimeout(() => { sign.ready = true; }, 2500);
+const ruler = document.createElement('canvas').getContext('2d'), signFont = fs => { ruler.font = '20px serif'; ruler.font = `400 ${fs}px 'Bowlby One','Arial Black',sans-serif`; return Math.round(ruler.measureText('Nobody Saw Nothin’').width) + (sign.ready ? 'r' : 'w'); };
+if (document.fonts) document.fonts.load("400 60px 'Bowlby One'", 'Nobody Saw Nothin’').then(f => { if (f.length) sign.ready = true; }, () => { sign.ready = true; }); else sign.ready = true; setTimeout(() => { sign.ready = true; }, 2500);
 function paintSign(h1) { // same type, colours and tilt as the heading it stands in for
   const fs = parseFloat(getComputedStyle(h1).fontSize), W = innerWidth, x0 = pageX(h1), hh = h1.offsetHeight, key = [W, fs, x0, hh, signFont(fs)].join(); if (key === sign.key) return; sign.key = key;
   const k = Math.min(3, Math.max(2, devicePixelRatio || 1)), pad = PAD; let g, all; sign.h = hh + pad * 2;
   sign.words.forEach((word, n) => { const { c, tex } = word.userData; g = c.getContext('2d'); c.width = Math.round(W * k); c.height = Math.round(sign.h * k); g.scale(k, k); g.translate(x0, pad + hh / 2); g.rotate(-3 * Math.PI / 180); g.translate(0, -hh / 2); g.font = `400 ${fs}px 'Bowlby One','Arial Black',sans-serif`; g.textBaseline = 'alphabetic';
   const f = g.measureText('Nobody'), up = f.fontBoundingBoxAscent || fs * 1.07, dn = f.fontBoundingBoxDescent || fs * .44, lh = fs * .86, rows = h1.innerText.trim().split(/\s+/).map((w, i) => { let x = 0; return [...w].map(ch => { const q = [ch, x, i * lh + (lh - up - dn) / 2 + up, i === 2 ? '#dcff7a' : '#fbf5e2']; x += g.measureText(ch).width - fs * .02; return q; }); }); all = rows[n];
   const pass = (dy, col) => { for (const [ch, x, y, own] of all) { g.fillStyle = col || own; g.fillText(ch, x, y + dy * fs); } }; pass(.075, '#0b2933'); pass(.035, '#a9bcc6'); pass(0); tex.dispose(); tex.needsUpdate = true; });
-  const l = all[all.length - 1], w = g.measureText(l[0]).width, a = -3 * Math.PI / 180, px = l[1] + w / 2, py = l[2] - fs * .28 - hh / 2; sign.g = [x0 + px * Math.cos(a) - py * Math.sin(a), hh / 2 + px * Math.sin(a) + py * Math.cos(a), fs]; // where the G is
+  const l = all.filter(q => q[0] !== '’').pop(), w = g.measureText(l[0]).width, a = -3 * Math.PI / 180, px = l[1] + w / 2, py = l[2] - fs * .28 - hh / 2; sign.g = [x0 + px * Math.cos(a) - py * Math.sin(a), hh / 2 + px * Math.sin(a) + py * Math.cos(a), fs]; // where the G is
 }
 const pageX = e => { let x = 0; for (; e; e = e.offsetParent) x += e.offsetLeft; return x; };
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches, DIVE = 3600, TURN = .26; // the trip round the back of the Earth, in milliseconds, and the part of it spent turning to face the Earth before the jet lights
