@@ -31,6 +31,10 @@ The title screen is its own scene (`space`, `stepSpace`), after the "out of the 
 
 `roswell.py` holds the Roswell buildings, the retired airliners, the rocks and the crashed saucer, using the same kit. `herd()` in `index.html` draws many copies of one of them as a single mesh.
 
+`roma.py` holds Rome, built from the same kit; `bay()` cuts one arch in a wall and is what the Colosseum, the aqueduct and the triumphal arch are made of.
+
+Past the edge of every town `outskirts()` in `index.html` raises hills and fills them with trees and far-off houses. `TOWN_HILL` says how high they are and where a river or runway leaves through a gap.
+
 The pilots' mouths open and close: `export.py` stores a `shut` and a `jaw` pose with the open grin, and `jaws()` in `index.html` blends them.
 
 In the page, `TOWNS` lists each town and `WHATS_ON` says which town and events each night uses. To add a town, write a `build` function like `buildDC`, add it to `TOWNS`, and give it nights. Towns are built the first time they are needed.

@@ -18,6 +18,7 @@ import folk
 import landmarks
 import planes
 import refits
+import roma
 import roswell
 from alien import INK, SKIN
 
@@ -262,13 +263,17 @@ def washington():
         OUT[n].update(lists)
 
 
-def new_mexico():
-    for n, f in roswell.ALL.items():
+def new_mexico(what=None):
+    for n, f in (what or roswell.ALL).items():
         fresh()
         flat, rnd, ghost, lists = f()
         pack(n, flat, 10 ** 6, ao=.4, shade=rnd + ghost, reach=1.6)
         pack(n + '_r', rnd, 10 ** 6, ao=.4, shade=flat, reach=1.2) if rnd else None
         OUT[n].update(lists)
+
+
+def rome():
+    new_mexico(roma.ALL)
 
 
 def people():
@@ -286,7 +291,7 @@ def people():
 
 
 if __name__ == '__main__':
-    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, people):
+    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, rome, people):
         fresh()
         f()
     page = Path(sys.argv[1])
