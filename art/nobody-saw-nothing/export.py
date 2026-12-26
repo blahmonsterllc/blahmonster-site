@@ -18,7 +18,7 @@ import folk
 import landmarks
 import planes
 import refits
-import england, egypt
+import england, egypt, maya
 import roma
 import roswell
 from alien import INK, SKIN
@@ -286,6 +286,10 @@ def nile(only=()):
     new_mexico({k: v for k, v in egypt.ALL.items() if not only or k in only})
 
 
+def yucatan(only=()):
+    new_mexico({k: v for k, v in maya.ALL.items() if not only or k in only})
+
+
 def animals(only=('sheep', 'goat', 'dog', 'camel')):
     for n in only:
         fresh()
@@ -307,7 +311,7 @@ def people():
 
 
 if __name__ == '__main__':
-    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, rome, albion, nile, animals, people):
+    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, rome, albion, nile, yucatan, animals, people):
         fresh()
         f()
     page = Path(sys.argv[1])

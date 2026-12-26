@@ -644,6 +644,140 @@ def whites(t, st):
     return o + belt(t, st)
 
 
+def sombrero(h):
+    """Wide enough to shelter the trumpet section."""
+    black, gold = mat('#23262f', rough=.75, bump=.1), mat('#f0c04a', rough=.28, metal=.5)
+    curl = lambda v: V((v.x, v.y, v.z + .42 * max(0, v.xy.length - .34) ** 1.35))
+    o = [hair_cap('#1a1512'), moustache('#1a1512', .22, .0, .055)]
+    o += [blob([tube([(s * .255, .03, 2.05), (s * .262, 0, 1.93), (s * .25, -.03, 1.84)], [.04, .036, .02])], mat('#1a1512', rough=.8), .0125, 3) for s in (-1, 1)]
+    o.append(lathe([(0, .46), (.07, .45), (.13, .39), (.19, .22), (.262, .02), (.36, -.01), (.52, .0), (.66, .02), (.67, .045), (.64, .05), (.5, .03), (.25, .03)], black, (0, .05, 2.13), (-.1, 0, 0), curl, seg=40))
+    o.append(lathe([(.655, .02), (.685, .03), (.685, .055), (.65, .056)], gold, (0, .05, 2.13), (-.1, 0, 0), curl, sub=1, seg=40))
+    o.append(lathe([(.252, .04), (.272, .055), (.258, .1), (.235, .11)], gold, (0, .05, 2.13), (-.1, 0, 0), sub=1, seg=30))
+    for i in range(11):
+        a = i / 11 * math.tau
+        p = curl(V((math.cos(a) * .52, math.sin(a) * .52, .035)))
+        o.append(ball(Matrix.Rotation(-.1, 3, 'X') @ p + V((0, .05, 2.13)), (.036, .036, .014), gold, seg=8))
+    return o
+
+
+def charro(t, st):
+    """Short jacket, silver down the seams, a bow tie the size of a bat."""
+    gold, red, white = mat('#f0c04a', rough=.28, metal=.5), mat('#d8323c', rough=.5), cloth('#fbf8f0')
+    o = [shell(t, .012, white, [box((0, -.3, 1.2), (.17, .7, .56), bevel=.02)])]
+    y = front(t, 0, 1.42) - .035
+    o.append(blob([tube([(0, y, 1.42), (s * .1, y + .005, 1.45), (s * .165, y + .035, 1.42)], [.026, .05, .056]) for s in (-1, 1)] + [ball((0, y - .012, 1.42), .034)], red, .0105, 3))
+    for s in (-1, 1):
+        o.append(tube(on(t, [(s * .1, 1.46), (s * .1, 1.32), (s * .1, 1.16), (s * .13, 1.0), (s * .2, .96)], .01), .014, gold))
+        o += [ball((s * .155, front(t, s * .155, z) - .012, z), (.024, .014, .024), gold, seg=9) for z in (1.34, 1.23, 1.12)]
+        o.append(ball((s * .255 * st.get('w', 1), .02, 1.475), (.08, .085, .026), gold, seg=14))
+    return o + belt(t, st)
+
+
+def lucha(h):
+    """Has never been seen without it. His mother calls him by it."""
+    gold, white = mat('#ffc83c', rough=.3, coat=.6), mat('#fff6e0', rough=.3, coat=.4)
+    o = []
+    for s in (-1, 1):  # flames round the eyes
+        y = lambda x, z: front(h, x, z) - .008
+        ring = [(s * .108 + math.cos(a) * .108, 1.985 + math.sin(a) * .1) for a in [i / 18 * math.tau for i in range(18)]]
+        o.append(tube([(x, y(x, z) + .012, z) for x, z in ring], .022, gold, close=True))
+        for a, l in ((.5, .12), (1.15, .13), (-.1, .1)):
+            p, q = (s * .108 + s * math.cos(a) * .11, 1.985 + math.sin(a) * .1), (s * .108 + s * math.cos(a) * (.11 + l), 1.985 + math.sin(a) * (.1 + l))
+            q = (max(-.25, min(.25, q[0])), min(2.23, q[1]))
+            o.append(tube([(p[0], y(*p), p[1]), ((p[0] + q[0]) / 2, y((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) - .004, (p[1] + q[1]) / 2), (q[0], y(*q), q[1])], [.03, .022, .006], gold))
+    o.append(star((0, front(h, 0, 2.17) - .012, 2.17), .062, -.55))
+    mz = [(math.cos(a) * .115, 1.752 + math.sin(a) * .062) for a in [i / 18 * math.tau for i in range(18)]]
+    o.append(tube([(x, front(h, x, z) - .004, z) for x, z in mz], .021, white, close=True))
+    o.append(tube([(0, .02 + math.sin(a) * .27, 2.02 + math.cos(a) * .27) for a in [i * .24 for i in range(9)]], .022, white))
+    for i in range(4):  # laced up the back
+        z = 1.8 + i * .085
+        o.append(tube([(-.05, .27 + .02 * (i % 2), z), (.05, .275, z + .05)], .012, white))
+    return o
+
+
+def ringside(t, st):
+    """A cape, a belt he won in 1987, and not much else."""
+    gold, cape = mat('#ffc83c', rough=.25, metal=.4), cloth('#e8344a')
+    o = []
+    for s in (-1, 1):
+        o.append(tube(on(t, [(s * .05, 1.3), (s * .11, 1.265), (s * .18, 1.3)], .0), .011, mat('#a8693f', rough=.7)))
+        o.append(ball((s * .12, front(t, s * .12, 1.31) - .002, 1.31), (.02, .008, .016), mat('#8a5236'), seg=8))
+    o += [tube(on(t, [(x, z), (x * 1.1, z - .001)], .0), .008, mat('#a8693f')) for x, z in ((-.06, 1.16), (.06, 1.16), (-.06, 1.08), (.06, 1.08))]
+    w = st.get('w', 1)
+    vs, n, m = [], 11, 8  # the cape hangs from the shoulders and flares
+    for j in range(m + 1):
+        k = j / m
+        for i in range(n):
+            u = (i / (n - 1) - .5) * 2
+            vs.append((u * (.24 * w + .13 * k), .19 + .1 * math.cos(u * 1.2) * (.3 + k) + .03 * math.sin(u * 9) * k - .16 * abs(u) ** 3 * (1 - k), 1.5 - .98 * k))
+    me = bpy.data.meshes.new('cape')
+    me.from_pydata(vs, [], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(m) for i in range(n - 1)])
+    c = bpy.data.objects.new('cape', me)
+    bpy.context.collection.objects.link(c)
+    me.materials.append(cape)
+    sm = c.modifiers.new('t', 'SOLIDIFY')
+    sm.thickness = .022
+    c = apply(c)
+    for p in c.data.polygons:
+        p.use_smooth = True
+    o.append(c)
+    o.append(tube([(-.23 * w, .16, 1.49), (-.17, -.05, 1.52), (0, front(t, 0, 1.44) - .02, 1.43), (.17, -.05, 1.52), (.23 * w, .16, 1.49)], .024, gold))
+    o += belt(t, st)[:1]
+    o.append(ball((0, .02 - .205 - .05 * st.get('b', 0) - .04, .895), (.13, .03, .09), gold, seg=20))
+    o.append(star((0, .02 - .205 - .05 * st.get('b', 0) - .07, .895), .06))
+    return o
+
+
+def plaits(h):
+    """Two plaits, two ribbons, no nonsense."""
+    c = '#d9d6da'
+    o = [hair_cap(c), blob([ball((s * .1, -.13, 2.215), (.15, .11, .06)) for s in (-1, 1)], mat(c, rough=.7), .013, 4)]
+    for s in (-1, 1):
+        o.append(blob([ball((s * (.25 + .012 * i) + .018 * (-1) ** i, -.05 - .03 * i, 1.94 - .08 * i), .058 - .0025 * i) for i in range(7)], mat(c, rough=.7), .0125, 3))
+        o.append(blob([tube([(s * .33, -.235, 1.44), (s * .33 + q * .05, -.255, 1.475), (s * .33 + q * .075, -.25, 1.43)], [.018, .03, .02]) for q in (-1, 1)], mat('#e8408c', rough=.5), .0105, 3))
+        o.append(tube([(s * .275, .02, 1.82), (s * .3, 0, 1.78), (s * .29, .02, 1.745), (s * .268, .03, 1.78)], .012, mat('#f0c04a', rough=.2, metal=.6), close=True))
+    for i, k in enumerate((-.2, -.1, 0, .1, .2)):
+        o.append(ball((k, -.1 + abs(k) * .5 - .02, 2.31 - abs(k) * .25), (.062, .05, .055), mat(('#e8408c', '#ffb52e', '#e0503c', '#ffb52e', '#e8408c')[i], rough=.6), seg=10))
+    return o
+
+
+def huipil(t, st):
+    """White cotton, forty flowers, each one a grandchild."""
+    o, cs = [], ('#e8408c', '#ffb52e', '#e0503c', '#3f8fd0')
+    for i in range(9):  # an embroidered yoke
+        a = -math.pi / 2 + (i - 4) * .3
+        x, z = math.cos(a) * .19, 1.4 - .075 * math.cos((i - 4) * .33)
+        y = front(t, x, z) - .008
+        o += [ball((x + math.cos(b) * .021, y, z + math.sin(b) * .021), (.016, .009, .016), mat(cs[i % 4]), seg=6) for b in [k / 5 * math.tau for k in range(5)]] + [ball((x, y - .004, z), (.012, .01, .012), mat('#fff3a0'), seg=6)]
+    o.append(shell(t, .009, cloth('#e8408c'), [box((0, 0, .5), (1.4, 1.4, .055), bevel=0), box((0, 0, .68), (1.4, 1.4, .03), bevel=0)]))
+    o.append(shell(t, .009, cloth('#2f8f94'), [box((0, 0, .59), (1.4, 1.4, .06), bevel=0)]))
+    o.append(blob([tube([(-.27, .1, 1.3), (-.2, .16, 1.49), (0, .19, 1.535), (.2, .16, 1.49), (.27, .1, 1.3)], [.055, .06, .06, .06, .055])] + [tube(on(t, [(s * .25, 1.38), (s * .2, 1.2), (s * .17, 1.02), (s * .17, .86)], .02), [.05, .05, .046, .034]) for s in (-1, 1)], cloth('#2f8f94'), .012, 4))
+    return o
+
+
+def shades(h):
+    """Mirrored, at midnight. Has a whistle and a cousin in the mayor's office."""
+    navy, dark = cloth('#24406e'), mat('#14181c', rough=.08, coat=1)
+    o = [hair_cap('#1a1512'), moustache('#1a1512', .16, .06, .052)]
+    o.append(lathe([(.272, 0), (.284, .02), (.282, .09), (.3, .12), (.335, .17), (.325, .21), (.24, .245), (0, .25)], navy, (0, .03, 2.13), (.05, 0, 0), sub=1, seg=36))
+    peak = lathe([(0, .01), (.2, .012), (.214, 0), (.2, -.012), (0, -.01)], mat('#11151f', rough=.2, coat=.8), sub=1)
+    for v in peak.data.vertices:
+        v.co = V((v.co.x * 1.05, v.co.y * .78 - .2, v.co.z + 2.13 + .3 * (v.co.y + .1) - .5 * v.co.x ** 2))
+    return o + [peak, star((0, -.285, 2.27), .055, -.1)]
+
+
+def polo(t, st):
+    """Light blue, short sleeves, a whistle on a string."""
+    gold, navy = mat('#e8c24a', rough=.2, metal=.7), cloth('#24406e')
+    o = [star((.13, front(t, .13, 1.32) - .02, 1.32), .05), box((-.13, front(t, -.13, 1.33) - .008, 1.33), (.12, .016, .035), mat('#14181c'), bevel=.004)]
+    o += [ball((0, front(t, 0, z) - .006, z), (.016, .01, .016), mat('#f3efe4'), seg=8) for z in (1.4, 1.27, 1.14, 1.01)]
+    o += [ball((s * .27, .02, 1.49), (.075, .08, .026), navy, seg=14) for s in (-1, 1)]
+    o.append(blob([tube([(s * .15, .02, 1.545), (s * .09, -.1, 1.52), (s * .025, front(t, .02, 1.43) - .01, 1.45)], [.034, .036, .02]) for s in (-1, 1)], navy, .011, 3))
+    o.append(tube(on(t, [(-.1, 1.44), (-.07, 1.3), (-.04, 1.19)], .012), .009, mat('#e0503c')))
+    o.append(ball((-.04, front(t, -.04, 1.17) - .03, 1.165), (.034, .026, .026), gold, seg=10))
+    return o + belt(t, st)
+
+
 FOLK = dict(
     farmer=dict(shirt='#c8402f', pants='#3f67a0', top=straw, wear=bib, hair='#d9d2c0', browr=.024, brow=(2.115, 2.105), nose=.092, mouth='gasp', look=(0, .5), pose='panic', tone='#e8a27a'),
     sheriff=dict(shirt='#c9a566', pants='#5a3a26', shoe='#3a2418', top=stetson, wear=badge, w=1.28, b=1, fat=1, jaw=1.12, nose=.082, eye=.07, droop=.45, look=(0, 0), iris='#3a2416', hair='#2a1a12', brow=(2.045, 2.095), browr=.03, mouth='frown', pose='belt', tone='#a86f4c'),
@@ -671,6 +805,10 @@ FOLK = dict(
     merchant=dict(iris='#3a2416', shirt='#3f8f9c', dress='#3f8f9c', shoe='#8a5a34', top=turban, wear=robe, w=1.1, b=.6, fat=.5, nose=.092, eye=.078, hair='#2a1a12', browr=.026, look=(0, .3), pose='wave', tone='#b87a50'),
     mummy=dict(iris='#5a8a5c', shirt='#efe6cc', pants='#efe6cc', shoe='#e0d4b0', top=wraps, wear=bandage, w=.98, nose=.05, eye=.092, hair='#efe6cc', browr=.012, droop=.45, mouth='frown', look=(0, .3), pose='zombie', tone='#c4b083'),
     tourpol=dict(iris='#3a2416', shirt='#f4f3ea', pants='#f4f3ea', shoe='#1b1e24', top=beret, wear=whites, w=1.12, b=.5, jaw=1.08, nose=.086, hair='#1f1a18', browr=.026, look=(0, 0), mouth='frown', pose='belt', tone='#a86f4c'),
+    mariachi=dict(iris='#3a2416', shirt='#23262f', pants='#23262f', shoe='#3a2418', top=sombrero, wear=charro, w=1.14, b=.7, fat=.5, jaw=1.05, nose=.09, eye=.08, hair='#1a1512', browr=.028, look=(0, .3), pose='wave', tone='#c98a62'),
+    luchador=dict(iris='#5e3822', shirt='#c98a62', pants='#12a5a0', shoe='#ffc83c', boot=.1, top=lucha, wear=ringside, w=1.3, b=.8, fat=.4, jaw=1.12, nose=.05, eye=.078, hair='#ffc83c', browr=.001, mouth='frown', look=(0, .1), pose='belt', tone='#12a5a0'),
+    abuela=dict(iris='#3a2416', shirt='#fdf8ec', dress='#fdf8ec', shoe='#a8542c', top=plaits, wear=huipil, w=1.06, b=.5, fat=.4, nose=.07, eye=.072, hair='#b8b4ba', browr=.015, brow=(2.115, 2.11), droop=.3, look=(0, .3), pose='relax', size=.86, big=1.14, tone='#b87a50'),
+    policia=dict(iris='#3a2416', shirt='#9cc4e0', pants='#24406e', shoe='#14181c', top=shades, wear=polo, w=1.2, b=1, fat=.8, jaw=1.08, nose=.09, eye=.074, droop=.4, hair='#1a1512', browr=.03, brow=(2.08, 2.1), short=1, look=(0, 0), mouth='frown', pose='belt', tone='#b87a50'),
     pilot=dict(shirt='#5d7a45', pants='#5d7a45', shoe='#2b2320', top=helmet, wear=flightsuit, mouth='gasp', pose='panic', tone='#e8a27a'),
 )
 

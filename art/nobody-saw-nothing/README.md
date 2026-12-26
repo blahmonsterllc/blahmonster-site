@@ -41,6 +41,10 @@ The title screen is its own scene (`space`, `stepSpace`), after the "out of the 
 
 `egypt.py` holds the pyramids, the Sphinx, the temple and its kings, and the mud-brick houses. Flying tight circles there raises a sandstorm to hide in (`whirl`).
 
+`maya.py` holds the Yucatán: the pyramids, the ball court, the observatory, the skull rack, the village huts and the town square.
+
+Holding the beam still over corn or wheat presses a crop circle into it (`stepCrops`; the designs are in `DESIGNS`). `sow()` registers every field, so a new one works without extra code.
+
 Sheep, goats, dogs and camels are at the end of `folk.py`. They stand where the cow stands so they can share her skeleton; `BEAST` in `index.html` says how each one behaves and `beast` in `TOWNS` says which town it lives in.
 
 Past the edge of every town `outskirts()` in `index.html` raises hills and fills them with trees and far-off houses. `TOWN_HILL` says how high they are and where a river or runway leaves through a gap.
