@@ -45,7 +45,9 @@ The title screen is its own scene (`space`, `stepSpace`), after the "out of the 
 
 Holding the beam still over corn or wheat presses a crop circle into it (`stepCrops`; the designs are in `DESIGNS`). `sow()` registers every field, so a new one works without extra code.
 
-Sheep, goats, dogs, horses and camels are at the end of `folk.py`. They stand where the cow stands so they can share her skeleton; `BEAST` in `index.html` says how each one behaves and `beast` in `TOWNS` says which town it lives in.
+Sheep, goats, dogs, horses, donkeys and camels are at the end of `folk.py`. They stand where the cow stands so they can share her skeleton; `BEAST` in `index.html` says how each one behaves and `beast` in `TOWNS` says which town it lives in.
+
+`hold.py` holds everything behind the seats: lockers, drawers, jars, the crate of stolen things, the plant, the dancer (`hula_*`, three pieces so she can sway) and one souvenir per town (`keep_*`), which appears once that town is finished. The lava lamp's foot and cap are modelled; its glass and wax are drawn in `index.html`.
 
 Past the edge of every town `outskirts()` in `index.html` raises hills and fills them with trees and far-off houses. `TOWN_HILL` says how high they are and where a river or runway leaves through a gap.
 

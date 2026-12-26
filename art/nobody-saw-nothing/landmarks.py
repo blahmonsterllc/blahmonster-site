@@ -459,7 +459,7 @@ def iwo():
     return s.done()
 
 
-def horse():
+def rider():
     """A general nobody can name, on a horse everybody likes."""
     s = Set()
     s.block(0, 0, 0, 2.6, 4.4, .4, SHADE, .06)
@@ -478,4 +478,4 @@ def horse():
     return s.done()
 
 
-ALL = dict(king=king, iwo=iwo, horse=horse, court=court, capitol=capitol, whitehouse=whitehouse, lincoln=lincoln, jefferson=jefferson, castle=castle)
+ALL = dict(king=king, iwo=iwo, rider=rider, court=court, capitol=capitol, whitehouse=whitehouse, lincoln=lincoln, jefferson=jefferson, castle=castle)

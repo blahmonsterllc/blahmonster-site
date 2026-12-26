@@ -192,7 +192,7 @@ def pillar():
     return s.done()
 
 
-def court():
+def ballcourt():
     """The great ball court. Hips only. The losing captain was asked to stay behind."""
     s, rnd = Lot(), random.Random(3)
     for q in (-1, 1):
@@ -270,7 +270,7 @@ def skull(s, x, y, z, k=1.0, a=0, c=BONE):
     s.bit(*f((0, -.49, .44)), .1 * k, .05, .14 * k, NIGHT, a)
 
 
-def rack():
+def skulls():
     """The skull platform. Everyone on it is smiling, which is more than you can say for the tourists."""
     s = Lot()
     slab(s, 0, 0, 0, 17, 7, 16.6, 6.6, .7, L3)
@@ -455,4 +455,4 @@ def palapa():
     return s.done()
 
 
-ALL = dict(castillo=castillo, steep=steep, warriors=warriors, pillar=pillar, court=court, caracol=caracol, rack=rack, calendar=calendar, stela=stela, casa0=lambda: casa(0), casa1=lambda: casa(1), casa2=lambda: casa(2), iglesia=iglesia, palapa=palapa)
+ALL = dict(castillo=castillo, steep=steep, warriors=warriors, pillar=pillar, ballcourt=ballcourt, caracol=caracol, skulls=skulls, calendar=calendar, stela=stela, casa0=lambda: casa(0), casa1=lambda: casa(1), casa2=lambda: casa(2), iglesia=iglesia, palapa=palapa)

@@ -18,7 +18,7 @@ import folk
 import landmarks
 import planes
 import refits
-import england, egypt, maya
+import england, egypt, maya, hold
 import roma
 import roswell
 from alien import INK, SKIN
@@ -117,6 +117,7 @@ def pack(name, objs, budget, scale=1, pivot=(0, 0, 0), ao=.5, tint=None, people=
         for q, d in moves.items():
             m = max(abs(x) for p in d for x in p)
             out['morph'][q] = [round(m, 5), base64.b64encode(struct.pack(f'<{len(d) * 3}h', *[round(x / m * 32767) for p in d for x in p])).decode()]
+    assert name not in OUT, f'two models are called {name}'
     OUT[name] = out
 
 
@@ -153,7 +154,7 @@ def crew():
     fresh()
     SHADE = mat('#808080')
     cushion = [box((0, -.03, .75), (.74, .62, .1), SHADE, (0, 0, 0), .01), box((0, .24, 1.3), (.74, .08, 1.1), SHADE, (-.16, 0, 0), .01)]
-    pack('torso', alien.pilot_torso() + alien.pilot_legs(), 3000, sc, piv, ao=.42, shade=cushion)
+    pack('torso', alien.pilot_torso() + alien.pilot_legs(), 3600, sc, piv, ao=.42, shade=cushion)
     fresh()
     for s, n in ((-1, 'handL'), (1, 'handR')):
         pack(n, [alien.long_hand((0, 0, 0), (0, -1, -.1), (0, 0, 1), -s, 1.6, .55)], 1400, 1, ao=.55)
@@ -232,6 +233,17 @@ def desk():
     pack('desk', o, 9500, 1, ao=.45)
 
 
+def store(only=()):
+    fresh()
+    pack('hold', hold.hold(), 15000, 1, ao=.5)
+    for n, t in (('base', 700), ('hips', 1300), ('top', 2400)):
+        fresh()
+        pack('hula_' + n, getattr(hold, 'hula_' + n)(), t, 1, ao=.35, reach=.06)
+    for n, f in hold.KEEPS.items():
+        fresh()
+        pack('keep_' + n, f(), 420, 1, ao=.4)
+
+
 def parts():
     for n in ('beam', 'pull', 'cell', 'guns', 'armour', 'jets', 'hush', 'dish'):
         fresh()
@@ -290,7 +302,7 @@ def yucatan(only=()):
     new_mexico({k: v for k, v in maya.ALL.items() if not only or k in only})
 
 
-def animals(only=('sheep', 'goat', 'dog', 'camel', 'horse')):
+def animals(only=('sheep', 'goat', 'dog', 'camel', 'horse', 'donkey')):
     for n in only:
         fresh()
         pack(n, getattr(folk, n)(), 2600, 1.62, (0, .15, 0), ao=.5, people=True)
@@ -311,7 +323,7 @@ def people():
 
 
 if __name__ == '__main__':
-    for f in (hull, crew, desk, parts, air_force, army, washington, new_mexico, rome, albion, nile, yucatan, animals, people):
+    for f in (hull, crew, desk, store, parts, air_force, army, washington, new_mexico, rome, albion, nile, yucatan, animals, people):
         fresh()
         f()
     page = Path(sys.argv[1])

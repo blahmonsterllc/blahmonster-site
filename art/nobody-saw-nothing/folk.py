@@ -755,7 +755,7 @@ def huipil(t, st):
     return o
 
 
-def shades(h):
+def patrol_cap(h):
     """Mirrored, at midnight. Has a whistle and a cousin in the mayor's office."""
     navy, dark = cloth('#24406e'), mat('#14181c', rough=.08, coat=1)
     o = [hair_cap('#1a1512'), moustache('#1a1512', .16, .06, .052)]
@@ -808,7 +808,7 @@ FOLK = dict(
     mariachi=dict(iris='#3a2416', shirt='#23262f', pants='#23262f', shoe='#3a2418', top=sombrero, wear=charro, w=1.14, b=.7, fat=.5, jaw=1.05, nose=.09, eye=.08, hair='#1a1512', browr=.028, look=(0, .3), pose='wave', tone='#c98a62'),
     luchador=dict(iris='#5e3822', shirt='#c98a62', pants='#12a5a0', shoe='#ffc83c', boot=.1, top=lucha, wear=ringside, w=1.3, b=.8, fat=.4, jaw=1.12, nose=.05, eye=.078, hair='#ffc83c', browr=.001, mouth='frown', look=(0, .1), pose='belt', tone='#12a5a0'),
     abuela=dict(iris='#3a2416', shirt='#fdf8ec', dress='#fdf8ec', shoe='#a8542c', top=plaits, wear=huipil, w=1.06, b=.5, fat=.4, nose=.07, eye=.072, hair='#b8b4ba', browr=.015, brow=(2.115, 2.11), droop=.3, look=(0, .3), pose='relax', size=.86, big=1.14, tone='#b87a50'),
-    policia=dict(iris='#3a2416', shirt='#9cc4e0', pants='#24406e', shoe='#14181c', top=shades, wear=polo, w=1.2, b=1, fat=.8, jaw=1.08, nose=.09, eye=.074, droop=.4, hair='#1a1512', browr=.03, brow=(2.08, 2.1), short=1, look=(0, 0), mouth='frown', pose='belt', tone='#b87a50'),
+    policia=dict(iris='#3a2416', shirt='#9cc4e0', pants='#24406e', shoe='#14181c', top=patrol_cap, wear=polo, w=1.2, b=1, fat=.8, jaw=1.08, nose=.09, eye=.074, droop=.4, hair='#1a1512', browr=.03, brow=(2.08, 2.1), short=1, look=(0, 0), mouth='frown', pose='belt', tone='#b87a50'),
     pilot=dict(shirt='#5d7a45', pants='#5d7a45', shoe='#2b2320', top=helmet, wear=flightsuit, mouth='gasp', pose='panic', tone='#e8a27a'),
 )
 
@@ -1029,6 +1029,46 @@ def horse():
     strap = mat('#2f7d8a', rough=.6)
     o += [shell(head, .016, strap, [box((0, -1.08, 1.56), (.6, .5, .05), rot=(.75, 0, 0), bevel=0)]), shell(head, .016, strap, [box((0, -.76, 1.7), (.6, .045, .8), rot=(.2, 0, 0), bevel=0)])]
     return o
+
+
+def donkey():
+    """Carries everything. Complains about all of it."""
+    fur, dark, pale = '#9a8b84', '#4a3c3a', '#f3e9d6'
+    legs = [tube([(s * .16, y, 1.0), (s * .2, y + (.03 if y > 0 else 0), .72), (s * .202, y, .46), (s * .204, y + (.02 if y > 0 else 0), .3), (s * .204, y - .01, .1)], [.16, .098, .07, .056, .062]) for s in (-1, 1) for y in (-.27, .62)]
+    body = blob([ball((0, .2, 1.02), (.34, .56, .34)), ball((0, -.2, 1.04), (.3, .32, .33)), ball((0, .58, 1.05), (.29, .26, .29)), tube([(0, -.34, 1.14), (0, -.55, 1.34), (0, -.7, 1.54)], [.25, .19, .16])] + legs, skin(fur), .0165, 6, 'donkey')
+    head = blob([ball((0, -.77, 1.62), (.2, .21, .21)), ball((0, -.94, 1.5), (.165, .19, .165)), ball((0, -1.1, 1.38), (.165, .16, .15))], skin(fur), .013, 6)
+    o = [body, head, shell(head, .008, skin(pale), [blob([ball((0, -1.18, 1.34), (.22, .15, .17))], skin(pale), .015, 3)]), shell(body, .005, skin(pale), [ball((0, .18, .68), (.24, .5, .14))])]
+    o.append(shell(body, .006, skin(dark), [box((0, .2, 1.4), (.05, 1.3, .3), bevel=.02), box((0, -.16, 1.2), (.9, .05, .5), bevel=.02)]))  # the cross every donkey wears
+    for s in (-1, 1):
+        for y in (-.27, .62):
+            o.append(blob([lathe([(0, .16), (.056, .16), (.068, .12), (.088, .02), (.082, 0), (0, 0)], None, (s * .204, y - .022, 0))], mat(dark, rough=.4), .009, 2))
+        o.append(shell(head, .01, skin(pale), [ball((s * .14, -.9, 1.655), (.11, .11, .105))]))
+        o += eye(head, s * .118, 1.655, .078, fur, (s * .2, .02), .42, '#4a2c18', None)
+        # ears with opinions of their own
+        q = 1 if s > 0 else .72
+        o += [blob([tube([(s * .12, -.68, 1.7), (s * .28, -.63, 1.84), (s * (.37 + (1 - q) * .35), -.62, 1.88 + .19 * q), (s * (.41 + (1 - q) * .8), -.63, 1.86 + .38 * q)], [.06, .086, .08, .022])], skin(fur), .012, 3), blob([tube([(s * .225, -.7, 1.81), (s * .285, -.705, 1.86), (s * (.37 + (1 - q) * .35), -.69, 1.89 + .18 * q)], [.02, .045, .03])], skin('#e0a890'), .009, 2)]
+        o.append(ball((s * .07, front(head, s * .07, 1.42) + .002, 1.42), (.024, .018, .03), mat('#4a3030'), (0, s * .4, 0)))
+    lip = front(head, 0, 1.3)
+    o += [box((0, lip + .03, 1.3), (.15, .07, .05), mat('#4a2430'), bevel=.012)] + [box((s * .026, lip + .0, 1.303), (.047, .036, .06), mat('#fff6dc'), (0, 0, s * .1), .006) for s in (-1, 1)]
+    M = mat(dark, rough=.9)
+    crest = [(-.62, 1.79), (-.55, 1.69), (-.48, 1.59), (-.4, 1.5), (-.32, 1.42)]
+    o.append(blob([ball((0, y, z), (.045, .075, .1)) for y, z in crest], M, .013, 2))
+    o += [blob([tube([(0, .8, 1.14), (.02, .92, 1.0), (.03, .94, .74)], [.045, .03, .026])], skin(fur), .011, 2), blob([ball((.03, .94, .66), (.055, .055, .11))], M, .012, 2)]
+    # a serape with bobbles, a basket of flowers on each side, a straw hat with room for the ears
+    pink, gold, teal, cream = cloth('#e0457f'), cloth('#f2c04a'), cloth('#2f9a94'), cloth('#fbf0d8')
+    for g, c, w in ((.022, pink, .74), (.028, gold, .58), (.034, teal, .44), (.04, cream, .27), (.046, pink, .15)):
+        o.append(shell(body, g, c, [box((0, .19, 1.33), (1.2, w, .8), bevel=0)]))
+    for s in (-1, 1):
+        o += [ball((s * .355, -.13 + i * .128, .93), .03, (gold, teal, pink)[i % 3], seg=10) for i in range(6)]
+        o.append(lathe([(0, .0), (.1, .0), (.15, .22), (.165, .22), (.165, .25), (.13, .25), (0, .19)], mat('#c9964e', rough=.8), (s * .46, .19, .84), seg=16, sub=0))
+        o += [tube([(s * .46 + math.cos(q) * r, .19 + math.sin(q) * r, z) for q in [k / 12 * math.tau for k in range(12)]], .012, mat('#a8743c', rough=.8), close=True) for r, z in ((.118, .9), (.14, .98))]
+        o += [ball((s * .46 + math.cos(k * 1.26) * .085, .19 + math.sin(k * 1.26) * .085, 1.1 + (k % 2) * .03), (.055, .055, .042), mat(('#ff7ab8', '#ffb02e', '#fbf4e6', '#ff6a3c', '#c77dff')[k]), seg=12) for k in range(5)] + [ball((s * .46, .19, 1.14), .055, mat('#ffb02e'), seg=12)]
+        o.append(tube([(s * .4, .19, 1.08), (s * .28, .19, 1.38), (0, .19, 1.46)], .017, mat('#6b3d22')))
+    straw = mat('#ecc877', rough=.8)
+    hat = [lathe([(0, .17), (.07, .165), (.1, .12), (.115, .02), (.26, -.01), (.275, .012), (.26, .022), (.12, .04), (0, .04)], straw, seg=26, sub=1), lathe([(.112, .03), (.121, .03), (.115, .075), (.106, .075)], mat('#e0457f'), seg=22, sub=0)]
+    for h in hat:
+        h.data.transform(Matrix.LocRotScale(V((0, -.83, 1.835)), Euler((.2, 0, 0)), V((.66, .8, .95))))
+    return o + hat
 
 
 def camel():
